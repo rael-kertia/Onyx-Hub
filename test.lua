@@ -17,6 +17,7 @@ end
 local running, stopped, busy = false, false, false
 local connections = {}
 local visited = setmetatable({}, {__mode = "k"})
+local firstGift = true
 
 local function connect(signal, callback)
     local c = signal:Connect(callback)
@@ -163,8 +164,10 @@ local function setRunning(value)
     if value then
         setStatus("Mendeteksi hadiah Santa...")
         visited = setmetatable({}, {__mode = "k"})
+        firstGift = true
     else
         visited = setmetatable({}, {__mode = "k"})
+        firstGift = true
         setStatus("Auto Kado dihentikan")
     end
 end
@@ -307,8 +310,25 @@ task.spawn(function()
             local model, touch = findNextGift(folder)
             if model and touch then
                 busy = true
-                setStatus("Berjalan menuju hadiah Santa...")
-                local collected = walkToGift(model, touch)
+                local collected = false
+                if firstGift then
+                    -- Hadiah pertama tetap memakai teleport karena sudah terbukti berhasil.
+                    setStatus("Teleport ke hadiah Santa pertama...")
+                    local root = getRoot()
+                    if root and model.Parent and touch.Parent then
+                        root.CFrame = touch.CFrame * CFrame.new(0, 3, 0)
+                        local deadline = os.clock() + 2.5
+                        while running and not stopped and model.Parent and os.clock() < deadline do
+                            task.wait(0.1)
+                        end
+                        collected = not model.Parent
+                    end
+                    -- Hadiah berikutnya memakai pathfinding.
+                    firstGift = false
+                else
+                    setStatus("Berjalan menuju hadiah Santa...")
+                    collected = walkToGift(model, touch)
+                end
 
                 if collected or not model.Parent then
                     visited[model] = true

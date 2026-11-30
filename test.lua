@@ -14,8 +14,8 @@ if type(env.ONYX_SANTA_STOP) == "function" then
 end
 
 local running, stopped, busy = false, false, false
-local queue, connections = {}, {}
-local queued = setmetatable({}, {__mode = "k"})
+local connections = {}
+local visited = setmetatable({}, {__mode = "k"})
 
 local function connect(signal, callback)
     local c = signal:Connect(callback)
@@ -34,12 +34,15 @@ local function getSentuh(model)
     return part and part:IsA("BasePart") and part or nil
 end
 
-local function enqueue(model)
-    if stopped or not running or not model or not model:IsA("Model") then return end
-    if queued[model] then return end
-    if not getSentuh(model) then return end
-    queued[model] = true
-    table.insert(queue, model)
+local function findNextGift(folder)
+    if not folder then return nil end
+    for _, model in ipairs(folder:GetChildren()) do
+        if model:IsA("Model") and not visited[model] then
+            local touch = getSentuh(model)
+            if touch then return model, touch end
+        end
+    end
+    return nil
 end
 
 -- GUI
@@ -158,12 +161,9 @@ local function setRunning(value)
         or Color3.fromRGB(127, 29, 29)
     if value then
         setStatus("Mendeteksi hadiah Santa...")
-        local folder = Workspace:FindFirstChild("KadoSanta")
-        if folder then
-            for _, model in ipairs(folder:GetChildren()) do enqueue(model) end
-        end
+        visited = setmetatable({}, {__mode = "k"})
     else
-        table.clear(queue)
+        visited = setmetatable({}, {__mode = "k"})
         setStatus("Auto Kado dihentikan")
     end
 end
@@ -171,7 +171,6 @@ end
 local function forceStop()
     if stopped then return end
     stopped, running = true, false
-    table.clear(queue)
     for _, c in ipairs(connections) do
         pcall(function() c:Disconnect() end)
     end
@@ -215,31 +214,35 @@ connect(UIS.InputChanged, function(input)
     end
 end)
 
--- Folder hadiah dan worker teleport
+-- Worker: scan terus supaya hadiah berikutnya tetap terdeteksi
 local folder = Workspace:WaitForChild("KadoSanta", 15)
-if folder then
-    connect(folder.ChildAdded, function(model)
-        task.wait(0.15)
-        if running and not stopped then enqueue(model) end
-    end)
-else
-    setStatus("Folder KadoSanta tidak ditemukan")
-end
 
 task.spawn(function()
     while not stopped do
-        if running and not busy and #queue > 0 then
-            busy = true
-            local model = table.remove(queue, 1)
-            if model and model.Parent then
-                local touch, root = getSentuh(model), getRoot()
-                if touch and root and running and not stopped then
-                    root.CFrame = touch.CFrame * CFrame.new(0, 3, 0)
-                    setStatus("Menuju hadiah Santa...")
-                    task.wait(0.8)
-                end
+        if running and not busy then
+            if not folder or not folder.Parent then
+                folder = Workspace:FindFirstChild("KadoSanta")
             end
-            busy = false
+
+            local model, touch = findNextGift(folder)
+            if model and touch then
+                busy = true
+                visited[model] = true
+                local root = getRoot()
+
+                if root and running and not stopped and model.Parent then
+                    setStatus("Menuju hadiah Santa...")
+                    root.CFrame = touch.CFrame * CFrame.new(0, 3, 0)
+                    task.wait(2.5)
+                else
+                    task.wait(0.15)
+                end
+
+                busy = false
+            else
+                setStatus("Mencari hadiah Santa...")
+                task.wait(0.25)
+            end
         else
             task.wait(0.1)
         end

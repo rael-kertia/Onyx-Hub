@@ -30,7 +30,7 @@ local legacyPlayerGui = game:GetService("Players").LocalPlayer:FindFirstChildOfC
 local legacyFarmGui = legacyPlayerGui and legacyPlayerGui:FindFirstChild("RaelFarmFeedConvert")
 if legacyFarmGui then legacyFarmGui:Destroy() end
 
-local url = "https://raw.githubusercontent.com/rael-kertia/Onyx-Hub/main/onyx_hub.lua?v=onyx-autoclean-house-lock-20261201-v11"
+local url = "https://raw.githubusercontent.com/rael-kertia/Onyx-Hub/main/onyx_hub.lua?v=onyx-autoclean-house-lock-20261201-v12"
 local response = game:HttpGet(url)
 assert(type(response) == "string" and #response > 10000, "ONYX HUB: core gagal diunduh")
 
@@ -369,6 +369,7 @@ local santaInitOK, santaInitError = pcall(function()
     local session = {}
     env.ONYX_SANTA_SESSION = session
     env.ONYX_SANTA_PRIORITY = false
+    env.ONYX_SANTA_MOVING = false
     if env.ONYX_HOMEWORK_TP_BUSY == nil then
         env.ONYX_HOMEWORK_TP_BUSY = false
     end
@@ -376,9 +377,6 @@ local santaInitOK, santaInitError = pcall(function()
     local running, stopped, busy = false, false, false
     local connections = {}
     local visited = setmetatable({}, {__mode = "k"})
-    local firstGift = true
-    local collectedAny = false
-    local emptySince = nil
     local folderMissingSince = nil
 
     local function santaAlive()
@@ -452,6 +450,7 @@ local santaInitOK, santaInitError = pcall(function()
         if stopped then return end
         stopped = true
         running = false
+        env.ONYX_SANTA_MOVING = false
         setPriority(false)
 
         for _, connection in ipairs(connections) do
@@ -548,14 +547,10 @@ local santaInitOK, santaInitError = pcall(function()
         running = value == true
         if running then
             visited = setmetatable({}, {__mode = "k"})
-            firstGift = true
-            collectedAny = false
-            emptySince = nil
             folderMissingSince = nil
             setPriority(true)
             setStatus("MENGAMBIL PRIORITAS | MENUNGGU TELEPORT HOMEWORK SELESAI")
         else
-            emptySince = nil
             if busy then
                 setStatus("MENGHENTIKAN GERAKAN | HOMEWORK MASIH MENUNGGU")
             else
@@ -647,46 +642,27 @@ local santaInitOK, santaInitError = pcall(function()
         local folder = Workspace:FindFirstChild("KadoSanta")
         if not folder then
             folderMissingSince = folderMissingSince or os.clock()
-            setStatus("MENUNGGU FOLDER KADOSANTA")
-            if os.clock() - folderMissingSince >= 15 then
-                running = false
-                setPriority(false)
-                paintToggle()
-                setStatus("FOLDER KADOSANTA TIDAK DITEMUKAN | HOMEWORK DILANJUTKAN")
-            end
+            setStatus("MENUNGGU FOLDER KADOSANTA | AUTO COLLECT TETAP ON")
             return
         end
         folderMissingSince = nil
 
         local model, touch = findNextGift(folder)
         if not model or not touch then
-            if collectedAny and not hasPendingGiftModel(folder) then
-                emptySince = emptySince or os.clock()
-                if os.clock() - emptySince >= 5 then
-                    running = false
-                    setPriority(false)
-                    paintToggle()
-                    setStatus("SEMUA HADIAH TERKUMPUL | HOMEWORK DILANJUTKAN")
-                else
-                    setStatus("MEMASTIKAN TIDAK ADA HADIAH TERSISA...")
-                end
-            elseif hasPendingGiftModel(folder) then
-                emptySince = nil
+            if hasPendingGiftModel(folder) then
                 setStatus("MENUNGGU BAGIAN SENTUH HADIAH...")
             else
-                emptySince = nil
-                setStatus("MENUNGGU HADIAH SANTA...")
+                setStatus("MENUNGGU HADIAH SANTA | AUTO COLLECT TETAP ON")
             end
             return
         end
-
-        emptySince = nil
         busy = true
 
         while santaAlive() and running
             and (env.ONYX_HOMEWORK_TP_BUSY == true
-                or env.ONYX_HOMEWORK_ACTION_BUSY == true) do
-            setStatus("MENUNGGU HOMEWORK MENYELESAIKAN TELEPORT...")
+                or env.ONYX_HOMEWORK_ACTION_BUSY == true
+                or env.ONYX_SANTA_MOVING == true) do
+            setStatus("MENUNGGU GILIRAN GERAK HOMEWORK...")
             task.wait(0.05)
         end
 
@@ -697,32 +673,46 @@ local santaInitOK, santaInitError = pcall(function()
         end
 
         local collected = false
-        if firstGift then
-            setStatus("TELEPORT KE HADIAH SANTA PERTAMA...")
+        env.ONYX_SANTA_MOVING = true
+        local moveOK, moveResult = pcall(function()
             local root = getRoot()
-            if root and model.Parent and touch.Parent then
-                root.CFrame = touch.CFrame * CFrame.new(0, 3, 0)
-                local deadline = os.clock() + 2.5
-                while santaAlive() and running and model.Parent and os.clock() < deadline do
-                    task.wait(0.1)
-                end
-                collected = not model.Parent
+            if not root or not model.Parent or not touch.Parent then return false end
+
+            setStatus("TELEPORT 7 STUDS DARI KADO...")
+            local offset = root.Position - touch.Position
+            local horizontal = Vector3.new(offset.X, 0, offset.Z)
+            if horizontal.Magnitude < 0.01 then
+                horizontal = Vector3.new(1, 0, 0)
+            else
+                horizontal = horizontal.Unit
             end
-            if collected then
-                firstGift = false
+
+            local stagingPosition = touch.Position
+                + horizontal * 7
+                + Vector3.new(0, 2.5, 0)
+            root.CFrame = CFrame.lookAt(stagingPosition, touch.Position)
+            task.wait(0.2)
+
+            if not santaAlive() or not running or not model.Parent or not touch.Parent then
+                return false
             end
+
+            setStatus("PATHFINDING MENUJU KADO...")
+            return walkToGift(model, touch)
+        end)
+        env.ONYX_SANTA_MOVING = false
+        if moveOK then
+            collected = moveResult == true
         else
-            setStatus("PATHFINDING MENUJU HADIAH SANTA...")
-            collected = walkToGift(model, touch)
+            error(moveResult)
         end
 
         if collected or not model.Parent then
             visited[model] = true
-            collectedAny = true
-            setStatus("HADIAH DIAMBIL | MENCARI BERIKUTNYA...")
+            setStatus("KADO DIAMBIL | MENCARI BERIKUTNYA...")
             task.wait(0.25)
         elseif running then
-            setStatus("BELUM TERAMBIL | MENCOBA LAGI...")
+            setStatus("KADO BELUM TERAMBIL | COBA ULANG...")
             task.wait(0.8)
         end
         busy = false
@@ -745,15 +735,14 @@ local santaInitOK, santaInitError = pcall(function()
                 local ok, workerError = pcall(workerStep)
                 if not ok then
                     busy = false
-                    running = false
-                    setPriority(false)
-                    paintToggle()
-                    setStatus("ERROR: " .. tostring(workerError):sub(1, 110))
-                    onyxSantaReport("WORKER ERROR: " .. tostring(workerError):sub(1, 180))
+                    env.ONYX_SANTA_MOVING = false
+                    setStatus("ERROR SEMENTARA | MENCOBA ULANG: " .. tostring(workerError):sub(1, 80))
+                    onyxSantaReport("WORKER RETRY: " .. tostring(workerError):sub(1, 180))
                 end
             end
             task.wait(0.1)
         end
+        env.ONYX_SANTA_MOVING = false
         setPriority(false)
     end)
 

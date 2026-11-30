@@ -12,7 +12,7 @@ local diagnosticGui = nil
 local function bootOnyxHub()
 diagnosticStatus("MENGAMBIL CORE...", false)
 
-local url = "https://raw.githubusercontent.com/rael-kertia/Onyx-Hub/main/main_obfuscated.lua?v=onyx-autoacc-20261128-v16"
+local url = "https://raw.githubusercontent.com/rael-kertia/Onyx-Hub/main/main_obfuscated.lua?v=onyx-santa-priority-20261201-v1"
 local response = game:HttpGet(url)
 assert(type(response) == "string" and #response > 1000, "Gagal mengambil core ONYX HUB")
 
@@ -581,14 +581,16 @@ do
     exitButton.Parent = header
     Instance.new("UICorner", exitButton).CornerRadius = UDim.new(0, 7)
     connect(exitButton.Activated, function()
-        -- STOP ALL: matikan seluruh worker Farm/Feed/Convert sebelum GUI ditutup.
+            -- Hentikan extension Onyx sebelum GUI utama ditutup.
         local env = getgenv()
-        -- STOP ALL: hentikan seluruh worker dari CORE dan Farm/Feed/Convert.
-        env.ONYX_STOP_ALL = true
+        if type(env.ONYX_SANTA_STOP) == "function" then
+            pcall(env.ONYX_SANTA_STOP)
+        end
+        env.ONYX_TEST_CLEAN_RUNNING = false
+        env.ONYX_TEST_CLEAN_ENABLED = false
         env.RaelV18Running = false
-        env.RFC_Running = false
 
-        for _, key in ipairs({"RaelV18Connections", "RFC_Connections"}) do
+        for _, key in ipairs({"RaelV18Connections", "ONYX_TEST_CLEAN_CONNECTIONS"}) do
             local connections = env[key]
             if connections then
                 for _, connection in ipairs(connections) do
@@ -598,7 +600,7 @@ do
             end
         end
 
-        for _, key in ipairs({"RaelV18Objects", "RFC_Objects"}) do
+        for _, key in ipairs({"RaelV18Objects"}) do
             local objects = env[key]
             if objects then
                 for _, object in ipairs(objects) do
@@ -627,7 +629,7 @@ do
 
         local playerGui = localPlayer:FindFirstChildOfClass("PlayerGui")
         if playerGui then
-            for _, guiName in ipairs({"RaelsTricksV18", "RaelFarmFeedConvert"}) do
+            for _, guiName in ipairs({"RaelsTricksV18"}) do
                 local oldGui = playerGui:FindFirstChild(guiName)
                 if oldGui then pcall(function() oldGui:Destroy() end) end
             end
@@ -749,7 +751,7 @@ do
     heroSub.Size = UDim2.new(1, -36, 0, 20)
     heroSub.Position = UDim2.fromOffset(23, 38)
     heroSub.BackgroundTransparency = 1
-    heroSub.Text = "AUTOMATION  •  FARM  •  CONTROL"
+    heroSub.Text = "AUTOMATION  •  CONTROL"
     heroSub.TextColor3 = Color3.fromRGB(142, 190, 199)
     heroSub.TextSize = 9
     heroSub.Font = Enum.Font.GothamBold
@@ -924,223 +926,8 @@ assert(chunk, "Wrapper compile gagal: " .. tostring(compileError))
 diagnosticStatus("MENJALANKAN CORE...", false)
 chunk()
 
--- Load the existing Farm/Feed/Convert engine without rewriting its working logic.
-diagnosticStatus("MENGINTEGRASIKAN FARM / FEED / CONVERT...", false)
-local farmOK, farmError = pcall(function()
-    -- CREATE FARM CONTROLS FIRST, OUTSIDE THE FARM ENGINE COMPILER.
-    -- This guarantees the controls render even if the engine source later fails to compile.
-    local Players = game:GetService("Players")
-    local playerGui = Players.LocalPlayer:WaitForChild("PlayerGui")
-    local mainGui = playerGui:WaitForChild("RaelsTricksV18", 15)
-    assert(mainGui, "GUI UTAMA ONYX TIDAK DITEMUKAN")
-    local scroll = mainGui:FindFirstChild("FeatureScroll", true)
-    assert(scroll and scroll:IsA("ScrollingFrame"), "FEATURESCROLL ONYX TIDAK DITEMUKAN")
-    -- Bersihkan semua sisa UI Farm versi lama, termasuk yang tersarang
-    -- di dalam card/frame; bukan hanya anak langsung FeatureScroll.
-    for _, stale in ipairs(scroll:GetDescendants()) do
-        if stale.Name == "FarmSectionHeader"
-        or stale.Name == "AutoFarm"
-        or stale.Name == "AutoFeed"
-        or stale.Name == "AutoConvert" then
-            stale:Destroy()
-        elseif stale:IsA("TextButton") then
-            local label = (stale.Text or ""):upper():gsub("%s+", " ")
-            if label:match("^AUTO FARM")
-            or label:match("^AUTO FEED")
-            or label:match("^AUTO CONVERT") then
-                stale:Destroy()
-            end
-        end
-    end
-    -- Hapus juga GUI Farm terpisah yang mungkin tertinggal dari versi sebelumnya.
-    local staleFarmGui = playerGui:FindFirstChild("RaelFarmFeedConvert")
-    if staleFarmGui then staleFarmGui:Destroy() end
-    for _, child in ipairs(scroll:GetChildren()) do
-        if child:IsA("GuiObject") and child.Name ~= "OnyxDashboardHero"
-        and child.Name ~= "FeatureSectionLabel" and child.Position.Y.Offset >= 116 then
-            child.Position = UDim2.new(child.Position.X.Scale, child.Position.X.Offset,
-                child.Position.Y.Scale, child.Position.Y.Offset + 160)
-        end
-    end
-    local farmSection = Instance.new("TextLabel")
-    farmSection.Name = "FarmSectionHeader"
-    farmSection.Size = UDim2.new(1, -24, 0, 20)
-    farmSection.Position = UDim2.fromOffset(12, 116)
-    farmSection.BackgroundTransparency = 1
-    farmSection.Text = "FARM AUTOMATION"
-    farmSection.TextColor3 = Color3.fromRGB(104, 220, 195)
-    farmSection.Font = Enum.Font.GothamBlack
-    farmSection.TextSize = 10
-    farmSection.TextXAlignment = Enum.TextXAlignment.Left
-    farmSection.ZIndex = 20
-    farmSection.Parent = scroll
-    local function createFarmToggle(name, label, y, color)
-        local button = Instance.new("TextButton")
-        button.Name = name
-        button.Size = UDim2.new(1, -24, 0, 36)
-        button.Position = UDim2.fromOffset(12, y)
-        button.BackgroundColor3 = color
-        button.TextColor3 = Color3.new(1, 1, 1)
-        button.Text = label .. "  [OFF]"
-        button.TextSize = 11
-        button.Font = Enum.Font.GothamBold
-        button.ZIndex = 20
-        button.Visible = true
-        button.Active = true
-        button.AutoButtonColor = true
-        button.Parent = scroll
-        Instance.new("UICorner", button).CornerRadius = UDim.new(0, 8)
-        local stroke = Instance.new("UIStroke")
-        stroke.Color = Color3.fromRGB(47, 88, 105)
-        stroke.Thickness = 1
-        stroke.Parent = button
-        return button
-    end
-    local autoFarmButton = createFarmToggle("AutoFarm", "AUTO FARM", 140, Color3.fromRGB(34, 94, 75))
-    local autoFeedButton = createFarmToggle("AutoFeed", "AUTO FEED", 182, Color3.fromRGB(44, 83, 128))
-    local autoConvertButton = createFarmToggle("AutoConvert", "AUTO CONVERT", 224, Color3.fromRGB(113, 77, 39))
-    -- Canvas harus mengikuti seluruh isi menu; jangan dipatok 420px.
-    -- Konten dashboard + tombol Farm bisa lebih panjang dari tinggi panel.
-    scroll.ScrollingDirection = Enum.ScrollingDirection.Y
-    scroll.ScrollingEnabled = true
-    scroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
-    scroll.CanvasSize = UDim2.new(0, 0, 0, 0)
-    getgenv().ONYX_FARM_UI = {
-        AutoFarm = autoFarmButton,
-        AutoFeed = autoFeedButton,
-        AutoConvert = autoConvertButton,
-        gui = mainGui,
-        scroll = scroll
-    }
-
-    local farmUrl = "https://raw.githubusercontent.com/rael-kertia/Onyx-Hub/main/farm_feed_convert.lua?v=onyx-farm-visible-fix13-20261125"
-    local farmSource = game:HttpGet(farmUrl)
-    assert(type(farmSource) == "string" and #farmSource > 20000, "FARM CORE KOSONG / GAGAL DIUNDUH")
-    farmSource = farmSource:gsub("RAEL // FARM SYSTEM", "ONYX // FARM SYSTEM")
-
-    local integratedUI = [=[
--- ONYX EMBEDDED FARM ENGINE UI BINDINGS
-local gui = playerGui:WaitForChild("RaelsTricksV18", 15)
-assert(gui, "GUI UTAMA ONYX TIDAK DITEMUKAN")
-local panel = gui:FindFirstChild("FeatureScroll", true)
-assert(panel and panel:IsA("ScrollingFrame"), "AREA SCROLL ONYX TIDAK DITEMUKAN")
-local farmUI = getgenv().ONYX_FARM_UI
-assert(type(farmUI) == "table", "KONTROL FARM ONYX BELUM DIBUAT")
-local farmButton = farmUI.AutoFarm
-local feedButton = farmUI.AutoFeed
-local convertButton = farmUI.AutoConvert
-assert(farmButton and feedButton and convertButton, "TOMBOL FARM ONYX TIDAK LENGKAP")
-local function setStatus(message) end
-local function paint(button, label, enabled, onColor, offColor)
-    button.Text = label .. (enabled and "  [ON]" or "  [OFF]")
-    button.BackgroundColor3 = enabled and onColor or offColor
-end
-local function updateUI()
-    paint(farmButton, "AUTO FARM", autoFarm, Color3.fromRGB(32,145,94), Color3.fromRGB(34,94,75))
-    paint(feedButton, "AUTO FEED", autoFeed, Color3.fromRGB(43,126,190), Color3.fromRGB(44,83,128))
-    paint(convertButton, "AUTO CONVERT", autoConvert, Color3.fromRGB(184,123,48), Color3.fromRGB(113,77,39))
-end
-]=]
-    local first = assert(farmSource:find("-- NEW GUI: three feature toggles only", 1, true), "BLOK GUI FARM ASLI TIDAK DITEMUKAN")
-    local last = assert(farmSource:find("-- DROPPING SCANNER", first, true), "AKHIR BLOK GUI FARM TIDAK DITEMUKAN")
-    assert(last > first, "RENTANG BLOK GUI FARM TIDAK VALID")
-    farmSource = farmSource:sub(1, first - 1) .. integratedUI .. "\n" .. farmSource:sub(last)
-    local farmChunk, farmCompileError = loadstring(farmSource)
-    assert(type(farmChunk) == "function", "FARM COMPILE GAGAL: " .. tostring(farmCompileError))
-    farmChunk()
-
-    local Players = game:GetService("Players")
-    local playerGui = Players.LocalPlayer:WaitForChild("PlayerGui")
-    local mainGui = playerGui:FindFirstChild("RaelsTricksV18")
-    assert(mainGui, "GUI UTAMA ONYX TIDAK DITEMUKAN")
-    local scroll = mainGui:FindFirstChild("FeatureScroll", true)
-    assert(scroll and scroll:IsA("ScrollingFrame"), "AREA SCROLL ONYX TIDAK DITEMUKAN")
-    for _, controlName in ipairs({"AutoFarm", "AutoFeed", "AutoConvert"}) do
-        local control = scroll:FindFirstChild(controlName)
-        assert(control and control:IsA("TextButton"), "KONTROL FARM TIDAK TERTANAM: " .. controlName)
-    end
-    assert(not playerGui:FindFirstChild("RaelFarmFeedConvert"), "GUI FARM TERPISAH MASIH ADA")
-
-    local mainFrame = mainGui:FindFirstChildWhichIsA("Frame")
-    assert(mainFrame, "PANEL UTAMA ONYX TIDAK DITEMUKAN")
-    local rail = mainGui:FindFirstChild("OnyxIconRail")
-    if rail then
-        local function makeShortcut(name, glyph, y)
-            local button = Instance.new("TextButton")
-            button.Name = name
-            button.Size = UDim2.fromOffset(34, 38)
-            button.Position = UDim2.fromOffset(6, y)
-            button.BackgroundColor3 = Color3.fromRGB(22, 42, 55)
-            button.BorderSizePixel = 0
-            button.Text = glyph
-            button.TextColor3 = Color3.fromRGB(105, 235, 205)
-            button.TextSize = 17
-            button.Font = Enum.Font.GothamBold
-            button.ZIndex = 41
-            button.Parent = rail
-            Instance.new("UICorner", button).CornerRadius = UDim.new(0, 8)
-            return button
-        end
-
-        local homeShortcut = makeShortcut("HomeShortcut", "⌂", 145)
-        local farmShortcut = makeShortcut("FarmShortcut", "♧", 191)
-        homeShortcut.Activated:Connect(function()
-            mainFrame.Visible = true
-            scroll.CanvasPosition = Vector2.new(0, 0)
-        end)
-        farmShortcut.Activated:Connect(function()
-            mainFrame.Visible = true
-            local farmHeader = scroll:FindFirstChild("FarmSectionHeader")
-            if farmHeader then
-                scroll.CanvasPosition = Vector2.new(0, farmHeader.Position.Y.Offset)
-            end
-        end)
-    end
-
-    -- FIX SCROLL: hitung batas konten dari posisi absolut SEMUA turunan,
-    -- bukan hanya anak langsung. Ini mencakup kartu/section AUTO GACHA dan PAID
-    -- yang mungkin berada di dalam container bertingkat.
-    scroll.AutomaticCanvasSize = Enum.AutomaticSize.None
-    scroll.ScrollingDirection = Enum.ScrollingDirection.Y
-    scroll.ScrollingEnabled = true
-    local function refreshOnyxCanvas()
-        if not scroll.Parent then return end
-        local bottom = 0
-        local scrollTop = scroll.AbsolutePosition.Y
-        local currentOffset = scroll.CanvasPosition.Y
-        for _, item in ipairs(scroll:GetDescendants()) do
-            if item:IsA("GuiObject") and item.Visible then
-                local itemBottom = item.AbsolutePosition.Y - scrollTop
-                    + currentOffset + item.AbsoluteSize.Y
-                if itemBottom > bottom then bottom = itemBottom end
-            end
-        end
-        bottom = math.max(0, math.ceil(bottom + 24))
-        local current = scroll.CanvasSize.Y.Offset
-        if math.abs(current - bottom) > 1 then
-            scroll.CanvasSize = UDim2.new(0, 0, 0, bottom)
-        end
-    end
-
-    -- Tunggu satu frame agar Roblox menghitung AbsolutePosition/AbsoluteSize.
-    task.spawn(function()
-        task.wait(0.2)
-        refreshOnyxCanvas()
-    end)
-    scroll.DescendantAdded:Connect(function()
-        task.defer(refreshOnyxCanvas)
-    end)
-    scroll:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
-        task.defer(refreshOnyxCanvas)
-    end)
-
-end)
-
-if not farmOK then
-    diagnosticStatus("FARM INTEGRASI GAGAL: " .. tostring(farmError):sub(1, 140), true)
-else
-    diagnosticStatus("ONYX + FARM TERINTEGRASI", false)
-end
+-- Core and Onyx dashboard are ready. main.lua adds the Santa and Cleaner extensions.
+diagnosticStatus("ONYX CORE BERHASIL DIMUAT", false)
 end
 
 local bootOK, bootError = pcall(bootOnyxHub)

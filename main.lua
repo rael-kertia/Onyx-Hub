@@ -30,7 +30,7 @@ local legacyPlayerGui = game:GetService("Players").LocalPlayer:FindFirstChildOfC
 local legacyFarmGui = legacyPlayerGui and legacyPlayerGui:FindFirstChild("RaelFarmFeedConvert")
 if legacyFarmGui then legacyFarmGui:Destroy() end
 
-local url = "https://raw.githubusercontent.com/rael-kertia/Onyx-Hub/main/onyx_hub.lua?v=onyx-autoclean-house-lock-20261201-v9"
+local url = "https://raw.githubusercontent.com/rael-kertia/Onyx-Hub/main/onyx_hub.lua?v=onyx-autoclean-house-lock-20261201-v10"
 local response = game:HttpGet(url)
 assert(type(response) == "string" and #response > 10000, "ONYX HUB: core gagal diunduh")
 

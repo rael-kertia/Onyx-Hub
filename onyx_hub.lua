@@ -588,9 +588,10 @@ do
         end
         env.ONYX_TEST_CLEAN_RUNNING = false
         env.ONYX_TEST_CLEAN_ENABLED = false
+        env.RFC_Running = false
         env.RaelV18Running = false
 
-        for _, key in ipairs({"RaelV18Connections", "ONYX_TEST_CLEAN_CONNECTIONS"}) do
+        for _, key in ipairs({"RaelV18Connections", "ONYX_TEST_CLEAN_CONNECTIONS", "RFC_Connections"}) do
             local connections = env[key]
             if connections then
                 for _, connection in ipairs(connections) do
@@ -600,7 +601,7 @@ do
             end
         end
 
-        for _, key in ipairs({"RaelV18Objects"}) do
+        for _, key in ipairs({"RaelV18Objects", "RFC_Objects"}) do
             local objects = env[key]
             if objects then
                 for _, object in ipairs(objects) do
@@ -629,7 +630,7 @@ do
 
         local playerGui = localPlayer:FindFirstChildOfClass("PlayerGui")
         if playerGui then
-            for _, guiName in ipairs({"RaelsTricksV18"}) do
+            for _, guiName in ipairs({"RaelsTricksV18", "RaelFarmFeedConvert"}) do
                 local oldGui = playerGui:FindFirstChild(guiName)
                 if oldGui then pcall(function() oldGui:Destroy() end) end
             end

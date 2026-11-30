@@ -227,13 +227,39 @@ task.spawn(function()
             local model, touch = findNextGift(folder)
             if model and touch then
                 busy = true
-                visited[model] = true
                 local root = getRoot()
 
                 if root and running and not stopped and model.Parent then
-                    setStatus("Menuju hadiah Santa...")
-                    root.CFrame = touch.CFrame * CFrame.new(0, 3, 0)
-                    task.wait(2.5)
+                    setStatus("Menyentuh hadiah Santa...")
+                    -- Dekatkan HRP ke part Sentuh, bukan 3 stud di atasnya.
+                    root.CFrame = touch.CFrame
+                    local collected = false
+                    local deadline = os.clock() + 2.5
+
+                    -- Tunggu hadiah benar-benar hilang sebelum lanjut ke hadiah berikutnya.
+                    while running and not stopped and model.Parent and os.clock() < deadline do
+                        root = getRoot()
+                        if root and touch.Parent then
+                            root.CFrame = touch.CFrame
+                            if typeof(firetouchinterest) == "function" then
+                                pcall(firetouchinterest, root, touch, 0)
+                                task.wait(0.05)
+                                pcall(firetouchinterest, root, touch, 1)
+                            end
+                        end
+                        task.wait(0.15)
+                    end
+
+                    collected = not model.Parent
+                    if collected then
+                        visited[model] = true
+                        setStatus("Hadiah diambil | Mencari berikutnya...")
+                        task.wait(0.25)
+                    else
+                        -- Jangan tandai selesai; coba lagi pada scan berikutnya.
+                        setStatus("Belum terambil | Mencoba lagi...")
+                        task.wait(0.2)
+                    end
                 else
                     task.wait(0.15)
                 end

@@ -5,6 +5,7 @@
 local Players = game:GetService("Players")
 local UIS = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
+local PathfindingService = game:GetService("PathfindingService")
 local player = Players.LocalPlayer
 local playerGui = player:WaitForChild("PlayerGui")
 local env = getgenv()
@@ -214,8 +215,87 @@ connect(UIS.InputChanged, function(input)
     end
 end)
 
--- Worker: scan terus supaya hadiah berikutnya tetap terdeteksi
+-- Worker: dekati hadiah dengan berjalan menggunakan PathfindingService
 local folder = Workspace:WaitForChild("KadoSanta", 15)
+
+local function walkToGift(model, touch)
+    local character = player.Character
+    local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+    local root = getRoot()
+    if not humanoid or not root or humanoid.Health <= 0 then
+        return false
+    end
+
+    local path = PathfindingService:CreatePath({
+        AgentRadius = 2,
+        AgentHeight = 5,
+        AgentCanJump = true,
+        AgentCanClimb = true,
+        WaypointSpacing = 4
+    })
+
+    local computed = pcall(function()
+        path:ComputeAsync(root.Position, touch.Position)
+    end)
+
+    if not computed or path.Status ~= Enum.PathStatus.Success then
+        setStatus("Jalur tidak ditemukan | Mencoba lagi...")
+        return false
+    end
+
+    local waypoints = path:GetWaypoints()
+    for _, waypoint in ipairs(waypoints) do
+        if stopped or not running or not model.Parent or not touch.Parent then
+            return false
+        end
+
+        character = player.Character
+        humanoid = character and character:FindFirstChildOfClass("Humanoid")
+        root = getRoot()
+        if not humanoid or not root or humanoid.Health <= 0 then
+            return false
+        end
+
+        if waypoint.Action == Enum.PathWaypointAction.Jump then
+            humanoid.Jump = true
+        end
+
+        humanoid:MoveTo(waypoint.Position)
+        local deadline = os.clock() + 5
+        repeat
+            task.wait(0.1)
+            root = getRoot()
+            if not root or not model.Parent then break end
+        until (root.Position - waypoint.Position).Magnitude <= 3
+            or os.clock() >= deadline
+            or stopped or not running
+
+        if not root or (root.Position - waypoint.Position).Magnitude > 5 then
+            return false
+        end
+    end
+
+    if stopped or not running or not model.Parent or not touch.Parent then
+        return false
+    end
+
+    -- Langkah terakhir: bergerak mendekati part Sentuh secara normal.
+    humanoid = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+    if not humanoid then return false end
+    humanoid:MoveTo(touch.Position)
+    local deadline = os.clock() + 3
+    while running and not stopped and model.Parent and os.clock() < deadline do
+        root = getRoot()
+        if not root then break end
+        if (root.Position - touch.Position).Magnitude <= 4 then
+            task.wait(1)
+            break
+        end
+        task.wait(0.1)
+    end
+
+    return not model.Parent
+end
 
 task.spawn(function()
     while not stopped do
@@ -227,43 +307,17 @@ task.spawn(function()
             local model, touch = findNextGift(folder)
             if model and touch then
                 busy = true
-                local root = getRoot()
+                setStatus("Berjalan menuju hadiah Santa...")
+                local collected = walkToGift(model, touch)
 
-                if root and running and not stopped and model.Parent then
-                    setStatus("Menyentuh hadiah Santa...")
-                    -- Dekatkan HRP ke part Sentuh, bukan 3 stud di atasnya.
-                    root.CFrame = touch.CFrame
-                    local collected = false
-                    local deadline = os.clock() + 2.5
-
-                    -- Tunggu hadiah benar-benar hilang sebelum lanjut ke hadiah berikutnya.
-                    while running and not stopped and model.Parent and os.clock() < deadline do
-                        root = getRoot()
-                        if root and touch.Parent then
-                            root.CFrame = touch.CFrame
-                            if typeof(firetouchinterest) == "function" then
-                                pcall(firetouchinterest, root, touch, 0)
-                                task.wait(0.05)
-                                pcall(firetouchinterest, root, touch, 1)
-                            end
-                        end
-                        task.wait(0.15)
-                    end
-
-                    collected = not model.Parent
-                    if collected then
-                        visited[model] = true
-                        setStatus("Hadiah diambil | Mencari berikutnya...")
-                        task.wait(0.25)
-                    else
-                        -- Jangan tandai selesai; coba lagi pada scan berikutnya.
-                        setStatus("Belum terambil | Mencoba lagi...")
-                        task.wait(0.2)
-                    end
+                if collected or not model.Parent then
+                    visited[model] = true
+                    setStatus("Hadiah diambil | Mencari berikutnya...")
+                    task.wait(0.25)
                 else
-                    task.wait(0.15)
+                    setStatus("Belum terambil | Mencoba lagi...")
+                    task.wait(0.8)
                 end
-
                 busy = false
             else
                 setStatus("Mencari hadiah Santa...")

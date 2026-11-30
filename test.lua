@@ -323,8 +323,10 @@ task.spawn(function()
                         end
                         collected = not model.Parent
                     end
-                    -- Hadiah berikutnya memakai pathfinding.
-                    firstGift = false
+                    -- Jangan beralih ke pathfinding sebelum hadiah pertama benar-benar terambil.
+                    if collected then
+                        firstGift = false
+                    end
                 else
                     setStatus("Berjalan menuju hadiah Santa...")
                     collected = walkToGift(model, touch)

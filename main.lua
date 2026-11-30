@@ -2,7 +2,12 @@
 -- Auto ACC diambil persis dari test.lua commit 441cb62.
 -- Fitur lain di main.lua dipertahankan.
 
-local url = "https://raw.githubusercontent.com/rael-kertia/Onyx-Hub/main/onyx_hub.lua?v=onyx-autoacc-20261128-v16"
+local bootstrapEnv = getgenv()
+if type(bootstrapEnv.ONYX_SANTA_STOP) == "function" then
+    pcall(bootstrapEnv.ONYX_SANTA_STOP)
+end
+
+local url = "https://raw.githubusercontent.com/rael-kertia/Onyx-Hub/main/onyx_hub.lua?v=onyx-santa-priority-20261201-v1"
 local response = game:HttpGet(url)
 assert(type(response) == "string" and #response > 10000, "ONYX HUB: core gagal diunduh")
 
@@ -310,9 +315,434 @@ assert(type(chunk) == "function", "ONYX HUB: kompilasi gagal: " .. tostring(comp
 chunk()
 
 -- =========================================================
+-- ONYX SANTA AUTO COLLECT - PRIORITAS DI ATAS HOMEWORK
+-- Hadiah pertama: teleport | hadiah berikutnya: PathfindingService
+-- =========================================================
+local function onyxSantaReport(message)
+    local report = "ONYX SANTA: " .. tostring(message)
+    pcall(function()
+        if typeof(setclipboard) == "function" then setclipboard(report) end
+    end)
+    pcall(function() warn(report) end)
+end
+
+local santaInitOK, santaInitError = pcall(function()
+    local Players = game:GetService("Players")
+    local Workspace = game:GetService("Workspace")
+    local PathfindingService = game:GetService("PathfindingService")
+    local player = Players.LocalPlayer
+    local playerGui = player:WaitForChild("PlayerGui")
+    local mainGui = playerGui:WaitForChild("RaelsTricksV18", 20)
+    assert(mainGui, "GUI UTAMA ONYX TIDAK DITEMUKAN")
+
+    local scroll = mainGui:FindFirstChild("FeatureScroll", true)
+    assert(scroll and scroll:IsA("ScrollingFrame"), "FEATURESCROLL ONYX TIDAK DITEMUKAN")
+
+    local env = getgenv()
+    if type(env.ONYX_SANTA_STOP) == "function" then
+        pcall(env.ONYX_SANTA_STOP)
+    end
+
+    local session = {}
+    env.ONYX_SANTA_SESSION = session
+    env.ONYX_SANTA_PRIORITY = false
+    if env.ONYX_HOMEWORK_TP_BUSY == nil then
+        env.ONYX_HOMEWORK_TP_BUSY = false
+    end
+
+    local running, stopped, busy = false, false, false
+    local connections = {}
+    local visited = setmetatable({}, {__mode = "k"})
+    local firstGift = true
+    local collectedAny = false
+    local emptySince = nil
+    local folderMissingSince = nil
+
+    local function santaAlive()
+        return not stopped
+            and env.ONYX_SANTA_SESSION == session
+            and env.RaelV18Running == true
+            and mainGui.Parent ~= nil
+    end
+
+    local function connect(signal, callback)
+        local connection = signal:Connect(callback)
+        table.insert(connections, connection)
+        return connection
+    end
+
+    local function getRoot()
+        local character = player.Character
+        return character and character:FindFirstChild("HumanoidRootPart")
+    end
+
+    local function getSentuh(model)
+        if not model or not model.Parent then return nil end
+        local part = model:FindFirstChild("Sentuh", true)
+        return part and part:IsA("BasePart") and part or nil
+    end
+
+    local function findNextGift(folder)
+        if not folder then return nil end
+        for _, model in ipairs(folder:GetChildren()) do
+            if model:IsA("Model") and not visited[model] then
+                local touch = getSentuh(model)
+                if touch then return model, touch end
+            end
+        end
+        return nil
+    end
+
+    local function hasPendingGiftModel(folder)
+        if not folder then return false end
+        for _, model in ipairs(folder:GetChildren()) do
+            if model:IsA("Model") and not visited[model] then
+                return true
+            end
+        end
+        return false
+    end
+
+    local section, toggle, statusLabel
+
+    local function setStatus(message)
+        if statusLabel and statusLabel.Parent then
+            statusLabel.Text = "STATUS: " .. tostring(message)
+        end
+    end
+
+    local function paintToggle()
+        if not toggle or not toggle.Parent then return end
+        toggle.Text = running and "AUTO COLLECT KADO  [ON]" or "AUTO COLLECT KADO  [OFF]"
+        toggle.BackgroundColor3 = running
+            and Color3.fromRGB(5, 145, 105)
+            or Color3.fromRGB(145, 48, 55)
+    end
+
+    local function setPriority(value)
+        if env.ONYX_SANTA_SESSION == session then
+            env.ONYX_SANTA_PRIORITY = value == true
+        end
+    end
+
+    local function forceStop()
+        if stopped then return end
+        stopped = true
+        running = false
+        setPriority(false)
+
+        for _, connection in ipairs(connections) do
+            pcall(function() connection:Disconnect() end)
+        end
+        table.clear(connections)
+
+        for _, object in ipairs({section, toggle, statusLabel}) do
+            if object and object.Parent then
+                pcall(function() object:Destroy() end)
+            end
+        end
+
+        if env.ONYX_SANTA_SESSION == session then
+            env.ONYX_SANTA_SESSION = nil
+        end
+        if env.ONYX_SANTA_STOP == forceStop then
+            env.ONYX_SANTA_STOP = nil
+        end
+    end
+    env.ONYX_SANTA_STOP = forceStop
+
+    local bottom = 0
+    for _, item in ipairs(scroll:GetDescendants()) do
+        if item:IsA("GuiObject") and item.Visible then
+            local relativeY = item.Position.Y.Offset
+            local parent = item.Parent
+            while parent and parent ~= scroll do
+                if parent:IsA("GuiObject") then
+                    relativeY += parent.Position.Y.Offset
+                end
+                parent = parent.Parent
+            end
+            bottom = math.max(bottom, relativeY + item.Size.Y.Offset)
+        end
+    end
+    local sectionY = math.max(260, bottom + 14)
+
+    section = Instance.new("TextLabel")
+    section.Name = "OnyxSantaSection"
+    section.Size = UDim2.new(1, -24, 0, 20)
+    section.Position = UDim2.fromOffset(12, sectionY)
+    section.BackgroundTransparency = 1
+    section.Text = "CHRISTMAS EVENT"
+    section.TextColor3 = Color3.fromRGB(104, 220, 195)
+    section.Font = Enum.Font.GothamBlack
+    section.TextSize = 10
+    section.TextXAlignment = Enum.TextXAlignment.Left
+    section.ZIndex = 30
+    section.Parent = scroll
+
+    toggle = Instance.new("TextButton")
+    toggle.Name = "OnyxSantaAutoCollect"
+    toggle.Size = UDim2.new(1, -24, 0, 36)
+    toggle.Position = UDim2.fromOffset(12, sectionY + 24)
+    toggle.BackgroundColor3 = Color3.fromRGB(145, 48, 55)
+    toggle.BorderSizePixel = 0
+    toggle.Text = "AUTO COLLECT KADO  [OFF]"
+    toggle.TextColor3 = Color3.new(1, 1, 1)
+    toggle.TextSize = 11
+    toggle.Font = Enum.Font.GothamBold
+    toggle.ZIndex = 30
+    toggle.Visible = true
+    toggle.Active = true
+    toggle.AutoButtonColor = true
+    toggle.Parent = scroll
+    Instance.new("UICorner", toggle).CornerRadius = UDim.new(0, 8)
+    local toggleStroke = Instance.new("UIStroke")
+    toggleStroke.Color = Color3.fromRGB(47, 88, 105)
+    toggleStroke.Thickness = 1
+    toggleStroke.Parent = toggle
+
+    statusLabel = Instance.new("TextLabel")
+    statusLabel.Name = "OnyxSantaStatus"
+    statusLabel.Size = UDim2.new(1, -24, 0, 28)
+    statusLabel.Position = UDim2.fromOffset(12, sectionY + 64)
+    statusLabel.BackgroundTransparency = 1
+    statusLabel.Text = "STATUS: MENUNGGU AKTIVASI"
+    statusLabel.TextColor3 = Color3.fromRGB(160, 180, 195)
+    statusLabel.TextSize = 9
+    statusLabel.Font = Enum.Font.GothamMedium
+    statusLabel.TextXAlignment = Enum.TextXAlignment.Left
+    statusLabel.TextWrapped = true
+    statusLabel.ZIndex = 30
+    statusLabel.Parent = scroll
+
+    scroll.ScrollingDirection = Enum.ScrollingDirection.Y
+    scroll.ScrollingEnabled = true
+    scroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
+    scroll.CanvasSize = UDim2.new(0, 0, 0, 0)
+
+    local function setRunning(value)
+        if stopped or not santaAlive() then return end
+        running = value == true
+        if running then
+            visited = setmetatable({}, {__mode = "k"})
+            firstGift = true
+            collectedAny = false
+            emptySince = nil
+            folderMissingSince = nil
+            setPriority(true)
+            setStatus("MENGAMBIL PRIORITAS | MENUNGGU TELEPORT HOMEWORK SELESAI")
+        else
+            emptySince = nil
+            if busy then
+                setStatus("MENGHENTIKAN GERAKAN | HOMEWORK MASIH MENUNGGU")
+            else
+                setPriority(false)
+                setStatus("AUTO COLLECT DIMATIKAN | HOMEWORK BOLEH LANJUT")
+            end
+        end
+        paintToggle()
+    end
+
+    local function walkToGift(model, touch)
+        local character = player.Character
+        local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+        local root = getRoot()
+        if not humanoid or not root or humanoid.Health <= 0 then
+            return false
+        end
+
+        local path = PathfindingService:CreatePath({
+            AgentRadius = 2,
+            AgentHeight = 5,
+            AgentCanJump = true,
+            AgentCanClimb = true,
+            WaypointSpacing = 4
+        })
+
+        local computed = pcall(function()
+            path:ComputeAsync(root.Position, touch.Position)
+        end)
+        if not computed or path.Status ~= Enum.PathStatus.Success then
+            setStatus("JALUR TIDAK DITEMUKAN | MENCOBA LAGI")
+            return false
+        end
+
+        local waypoints = path:GetWaypoints()
+        for _, waypoint in ipairs(waypoints) do
+            if not santaAlive() or not running or not model.Parent or not touch.Parent then
+                return false
+            end
+
+            character = player.Character
+            humanoid = character and character:FindFirstChildOfClass("Humanoid")
+            root = getRoot()
+            if not humanoid or not root or humanoid.Health <= 0 then
+                return false
+            end
+
+            if waypoint.Action == Enum.PathWaypointAction.Jump then
+                humanoid.Jump = true
+            end
+
+            humanoid:MoveTo(waypoint.Position)
+            local deadline = os.clock() + 5
+            repeat
+                task.wait(0.1)
+                root = getRoot()
+                if not root or not model.Parent then break end
+            until (root.Position - waypoint.Position).Magnitude <= 3
+                or os.clock() >= deadline
+                or not santaAlive() or not running
+
+            if not root or (root.Position - waypoint.Position).Magnitude > 5 then
+                return false
+            end
+        end
+
+        if not santaAlive() or not running or not model.Parent or not touch.Parent then
+            return false
+        end
+
+        humanoid = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+        if not humanoid then return false end
+        humanoid:MoveTo(touch.Position)
+        local deadline = os.clock() + 3
+        while santaAlive() and running and model.Parent and os.clock() < deadline do
+            root = getRoot()
+            if not root then break end
+            if (root.Position - touch.Position).Magnitude <= 4 then
+                task.wait(1)
+                break
+            end
+            task.wait(0.1)
+        end
+
+        return not model.Parent
+    end
+
+    local function workerStep()
+        local folder = Workspace:FindFirstChild("KadoSanta")
+        if not folder then
+            folderMissingSince = folderMissingSince or os.clock()
+            setStatus("MENUNGGU FOLDER KADOSANTA")
+            if os.clock() - folderMissingSince >= 15 then
+                running = false
+                setPriority(false)
+                paintToggle()
+                setStatus("FOLDER KADOSANTA TIDAK DITEMUKAN | HOMEWORK DILANJUTKAN")
+            end
+            return
+        end
+        folderMissingSince = nil
+
+        local model, touch = findNextGift(folder)
+        if not model or not touch then
+            if collectedAny and not hasPendingGiftModel(folder) then
+                emptySince = emptySince or os.clock()
+                if os.clock() - emptySince >= 5 then
+                    running = false
+                    setPriority(false)
+                    paintToggle()
+                    setStatus("SEMUA HADIAH TERKUMPUL | HOMEWORK DILANJUTKAN")
+                else
+                    setStatus("MEMASTIKAN TIDAK ADA HADIAH TERSISA...")
+                end
+            elseif hasPendingGiftModel(folder) then
+                emptySince = nil
+                setStatus("MENUNGGU BAGIAN SENTUH HADIAH...")
+            else
+                emptySince = nil
+                setStatus("MENUNGGU HADIAH SANTA...")
+            end
+            return
+        end
+
+        emptySince = nil
+        busy = true
+
+        while santaAlive() and running and env.ONYX_HOMEWORK_TP_BUSY == true do
+            setStatus("MENUNGGU HOMEWORK MENYELESAIKAN TELEPORT...")
+            task.wait(0.05)
+        end
+
+        if not santaAlive() or not running then
+            busy = false
+            setPriority(false)
+            return
+        end
+
+        local collected = false
+        if firstGift then
+            setStatus("TELEPORT KE HADIAH SANTA PERTAMA...")
+            local root = getRoot()
+            if root and model.Parent and touch.Parent then
+                root.CFrame = touch.CFrame * CFrame.new(0, 3, 0)
+                local deadline = os.clock() + 2.5
+                while santaAlive() and running and model.Parent and os.clock() < deadline do
+                    task.wait(0.1)
+                end
+                collected = not model.Parent
+            end
+            if collected then
+                firstGift = false
+            end
+        else
+            setStatus("PATHFINDING MENUJU HADIAH SANTA...")
+            collected = walkToGift(model, touch)
+        end
+
+        if collected or not model.Parent then
+            visited[model] = true
+            collectedAny = true
+            setStatus("HADIAH DIAMBIL | MENCARI BERIKUTNYA...")
+            task.wait(0.25)
+        elseif running then
+            setStatus("BELUM TERAMBIL | MENCOBA LAGI...")
+            task.wait(0.8)
+        end
+        busy = false
+        if not running then
+            setPriority(false)
+            paintToggle()
+        end
+    end
+
+    connect(toggle.Activated, function()
+        if not santaAlive() then return end
+        setRunning(not running)
+    end)
+
+    connect(mainGui.Destroying, forceStop)
+
+    task.spawn(function()
+        while santaAlive() do
+            if running and not busy then
+                local ok, workerError = pcall(workerStep)
+                if not ok then
+                    busy = false
+                    running = false
+                    setPriority(false)
+                    paintToggle()
+                    setStatus("ERROR: " .. tostring(workerError):sub(1, 110))
+                    onyxSantaReport("WORKER ERROR: " .. tostring(workerError):sub(1, 180))
+                end
+            end
+            task.wait(0.1)
+        end
+        setPriority(false)
+    end)
+
+    setStatus("SIAP | AUTO COLLECT OFF")
+end)
+
+if not santaInitOK then
+    onyxSantaReport("GAGAL: " .. tostring(santaInitError):sub(1, 220))
+end
+
+-- =========================================================
 -- ONYX TEST: AUTO CLEAN PORT DARI RAEL-TRICKS/base.lua
 -- main.lua Onyx dijalankan utuh; hanya menambahkan Auto Clean.
--- Tidak memuat ulang Farm/Feed/Convert dan tidak mengubah core Onyx.
+-- Tidak mengubah core Onyx selain extension yang dipasang oleh loader ini.
 -- =========================================================
 
 local function onyxCleanReport(message)
@@ -583,7 +1013,10 @@ local cleanInitOK, cleanInitError = pcall(function()
     task.spawn(function()
         while cleanAlive() do
             task.wait(SCAN_DELAY)
-            if not env.ONYX_TEST_CLEAN_ENABLED then continue end
+            if not env.ONYX_TEST_CLEAN_ENABLED
+            or env.ONYX_SANTA_PRIORITY == true then
+                continue
+            end
 
             local character = player.Character
             local root = character and character:FindFirstChild("HumanoidRootPart")

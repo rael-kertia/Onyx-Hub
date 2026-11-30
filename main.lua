@@ -660,7 +660,9 @@ local santaInitOK, santaInitError = pcall(function()
         emptySince = nil
         busy = true
 
-        while santaAlive() and running and env.ONYX_HOMEWORK_TP_BUSY == true do
+        while santaAlive() and running
+            and (env.ONYX_HOMEWORK_TP_BUSY == true
+                or env.ONYX_HOMEWORK_ACTION_BUSY == true) do
             setStatus("MENUNGGU HOMEWORK MENYELESAIKAN TELEPORT...")
             task.wait(0.05)
         end

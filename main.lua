@@ -6,6 +6,29 @@ local bootstrapEnv = getgenv()
 if type(bootstrapEnv.ONYX_SANTA_STOP) == "function" then
     pcall(bootstrapEnv.ONYX_SANTA_STOP)
 end
+-- Stop any Farm engine left running by an older Onyx version.
+bootstrapEnv.RFC_Running = false
+for _, key in ipairs({"RFC_Connections"}) do
+    local connections = bootstrapEnv[key]
+    if connections then
+        for _, connection in ipairs(connections) do
+            pcall(function() connection:Disconnect() end)
+        end
+        table.clear(connections)
+    end
+end
+for _, key in ipairs({"RFC_Objects"}) do
+    local objects = bootstrapEnv[key]
+    if objects then
+        for _, object in ipairs(objects) do
+            pcall(function() object:Destroy() end)
+        end
+        table.clear(objects)
+    end
+end
+local legacyPlayerGui = game:GetService("Players").LocalPlayer:FindFirstChildOfClass("PlayerGui")
+local legacyFarmGui = legacyPlayerGui and legacyPlayerGui:FindFirstChild("RaelFarmFeedConvert")
+if legacyFarmGui then legacyFarmGui:Destroy() end
 
 local url = "https://raw.githubusercontent.com/rael-kertia/Onyx-Hub/main/onyx_hub.lua?v=onyx-santa-priority-20261201-v1"
 local response = game:HttpGet(url)

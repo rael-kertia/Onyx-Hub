@@ -769,6 +769,7 @@ end
 
 local cleanInitOK, cleanInitError = pcall(function()
     local Players = game:GetService("Players")
+    local PathfindingService = game:GetService("PathfindingService")
     local player = Players.LocalPlayer
     local playerGui = player:WaitForChild("PlayerGui")
     local mainGui = playerGui:WaitForChild("RaelsTricksV18", 20)
@@ -854,7 +855,8 @@ local cleanInitOK, cleanInitError = pcall(function()
     cleanStroke.Parent = cleanButton
 
     local CLEAN_RANGE = 100
-    local TRASH_RANGE = 30
+    local TRASH_RANGE = 100
+    local WALK_START_DISTANCE = 9
     local SCAN_DELAY = 0.2
     local RETRY_DELAY = 1
     local DROPPING_RETRY = 2
@@ -962,6 +964,91 @@ local cleanInitOK, cleanInitError = pcall(function()
         return nearest
     end
 
+    -- Bergerak menuju target dengan pathfinding; prompt baru diaktifkan setelah dekat.
+    local function walkToPrompt(prompt)
+        if not cleanAlive() or not env.ONYX_TEST_CLEAN_ENABLED
+        or env.ONYX_SANTA_PRIORITY == true
+        or not prompt or not prompt.Parent or not prompt.Enabled then
+            return false
+        end
+
+        local character = player.Character
+        local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+        local root = character and character:FindFirstChild("HumanoidRootPart")
+        local target = getPosition(prompt)
+        if not humanoid or not root or humanoid.Health <= 0 or not target then
+            return false
+        end
+
+        if (root.Position - target).Magnitude > WALK_START_DISTANCE then
+            local path = PathfindingService:CreatePath({
+                AgentRadius = 2,
+                AgentHeight = 5,
+                AgentCanJump = true,
+                AgentCanClimb = true,
+                WaypointSpacing = 4
+            })
+            local computed = pcall(function()
+                path:ComputeAsync(root.Position, target)
+            end)
+            if not computed or path.Status ~= Enum.PathStatus.Success then
+                return false
+            end
+
+            for _, waypoint in ipairs(path:GetWaypoints()) do
+                if not cleanAlive() or not env.ONYX_TEST_CLEAN_ENABLED
+                or env.ONYX_SANTA_PRIORITY == true
+                or not prompt.Parent or not prompt.Enabled then
+                    return false
+                end
+
+                character = player.Character
+                humanoid = character and character:FindFirstChildOfClass("Humanoid")
+                root = character and character:FindFirstChild("HumanoidRootPart")
+                if not humanoid or not root or humanoid.Health <= 0 then
+                    return false
+                end
+                if (root.Position - waypoint.Position).Magnitude <= 3 then
+                    continue
+                end
+
+                if waypoint.Action == Enum.PathWaypointAction.Jump then
+                    humanoid.Jump = true
+                end
+                humanoid:MoveTo(waypoint.Position)
+
+                local deadline = os.clock() + 5
+                repeat
+                    task.wait(0.1)
+                    character = player.Character
+                    root = character and character:FindFirstChild("HumanoidRootPart")
+                    if not cleanAlive() or not env.ONYX_TEST_CLEAN_ENABLED
+                    or env.ONYX_SANTA_PRIORITY == true
+                    or not prompt.Parent or not prompt.Enabled then
+                        return false
+                    end
+                until not root
+                    or (root.Position - waypoint.Position).Magnitude <= 3
+                    or os.clock() >= deadline
+
+                if not root or (root.Position - waypoint.Position).Magnitude > 5 then
+                    return false
+                end
+            end
+        end
+
+        character = player.Character
+        root = character and character:FindFirstChild("HumanoidRootPart")
+        if not root or not prompt.Parent or not prompt.Enabled then
+            return false
+        end
+        local activationDistance = math.max(7, tonumber(prompt.MaxActivationDistance) or 0)
+        if (root.Position - target).Magnitude > activationDistance + 2 then
+            return false
+        end
+        return activatePrompt(prompt)
+    end
+
     -- Scanner kotoran dibatasi ke folder kandang milik pemain.
     -- Ini mencegah prompt kandang/sampah lain mengganggu alur keranjang.
     local function getDroppingFolder()
@@ -1052,7 +1139,7 @@ local cleanInitOK, cleanInitError = pcall(function()
 
             if prompt and env.ONYX_TEST_CLEAN_ENABLED then
                 lastAttempt[prompt] = os.clock()
-                activatePrompt(prompt)
+                walkToPrompt(prompt)
                 task.wait(0.1)
             end
         end

@@ -374,35 +374,6 @@ source = onyxPatchOnce(
     "HOMEWORK ACTION BRIDGE INSERT"
 )
 
-source = onyxPatchOnce(
-    source,
-    "local function hwDispose(house)",
-    "local function hwDisposeImpl(house)",
-    "HOMEWORK DISPOSE IMPLEMENTATION"
-)
-
-local hwDisposeBridge = [=[
-local function hwDispose(house)
-    env.ONYX_HOMEWORK_ACTION_BUSY = true
-    local ok, result = xpcall(function()
-        return hwDisposeImpl(house)
-    end, function(err)
-        return err
-    end)
-    env.ONYX_HOMEWORK_ACTION_BUSY = false
-    if not ok then error(result) end
-    return result
-end
-
-]=]
-
-source = onyxPatchOnce(
-    source,
-    "local function hwOwnsHouse(house)",
-    hwDisposeBridge .. "local function hwOwnsHouse(house)",
-    "HOMEWORK DISPOSE BRIDGE INSERT"
-)
-
 -- State must be valid before any extension starts.
 local bridgeEnv = getgenv()
 bridgeEnv.ONYX_HOMEWORK_ENABLED = false

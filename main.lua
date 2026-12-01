@@ -1095,7 +1095,10 @@ local cleanInitOK, cleanInitError = pcall(function()
             -- Homework owns house-clean prompts while it is ON.
             -- Auto Clean continues independently on the player's own manure.
             local homeworkActive = env.ONYX_HOMEWORK_ENABLED == true
-            local prompt = homeworkActive and nil or findNearest(root)
+            local prompt
+            if not homeworkActive then
+                prompt = findNearest(root)
+            end
             local droppingPrompt = findNearestDropping(root)
             if droppingPrompt and env.ONYX_HOMEWORK_ACTION_BUSY ~= true then
                 local droppingPosition = getPosition(droppingPrompt)
@@ -1106,7 +1109,8 @@ local cleanInitOK, cleanInitError = pcall(function()
                     prompt = droppingPrompt
                 end
             end
-            if prompt and env.ONYX_TEST_CLEAN_ENABLED then
+            if prompt and env.ONYX_TEST_CLEAN_ENABLED
+            and env.ONYX_HOMEWORK_ACTION_BUSY ~= true then
                 lastAttempt[prompt] = os.clock()
                 activatePrompt(prompt)
                 task.wait(0.1)

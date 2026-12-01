@@ -404,8 +404,9 @@ source = onyxPatchOnce(
 )
 
 -- State must be valid before any extension starts.
-env.ONYX_HOMEWORK_ENABLED = false
-env.ONYX_HOMEWORK_ACTION_BUSY = false
+local bridgeEnv = getgenv()
+bridgeEnv.ONYX_HOMEWORK_ENABLED = false
+bridgeEnv.ONYX_HOMEWORK_ACTION_BUSY = false
 ]====]
 ]==]
 

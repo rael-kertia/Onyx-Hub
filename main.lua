@@ -769,7 +769,6 @@ end
 
 local cleanInitOK, cleanInitError = pcall(function()
     local Players = game:GetService("Players")
-    local PathfindingService = game:GetService("PathfindingService")
     local player = Players.LocalPlayer
     local playerGui = player:WaitForChild("PlayerGui")
     local mainGui = playerGui:WaitForChild("RaelsTricksV18", 20)
@@ -854,9 +853,7 @@ local cleanInitOK, cleanInitError = pcall(function()
     cleanStroke.Thickness = 1
     cleanStroke.Parent = cleanButton
 
-    local CLEAN_RANGE = 100
-    local TRASH_RANGE = 100
-    local WALK_START_DISTANCE = 9
+    local CLEAN_RANGE = 50
     local SCAN_DELAY = 0.2
     local RETRY_DELAY = 1
     local DROPPING_RETRY = 2
@@ -964,127 +961,8 @@ local cleanInitOK, cleanInitError = pcall(function()
         return nearest
     end
 
-    -- Bergerak menuju target dengan pathfinding; prompt baru diaktifkan setelah dekat.
-    local function walkToPrompt(prompt)
-        if not cleanAlive() or not env.ONYX_TEST_CLEAN_ENABLED
-        or env.ONYX_SANTA_PRIORITY == true
-        or not prompt or not prompt.Parent or not prompt.Enabled then
-            return false
-        end
-
-        local character = player.Character
-        local humanoid = character and character:FindFirstChildOfClass("Humanoid")
-        local root = character and character:FindFirstChild("HumanoidRootPart")
-        local target = getPosition(prompt)
-        if not humanoid or not root or humanoid.Health <= 0 or not target then
-            return false
-        end
-
-        if (root.Position - target).Magnitude > WALK_START_DISTANCE then
-            local path = PathfindingService:CreatePath({
-                AgentRadius = 2,
-                AgentHeight = 5,
-                AgentCanJump = true,
-                AgentCanClimb = true,
-                WaypointSpacing = 4
-            })
-            local computed = pcall(function()
-                path:ComputeAsync(root.Position, target)
-            end)
-            if not computed or path.Status ~= Enum.PathStatus.Success then
-                return false
-            end
-
-            for _, waypoint in ipairs(path:GetWaypoints()) do
-                if not cleanAlive() or not env.ONYX_TEST_CLEAN_ENABLED
-                or env.ONYX_SANTA_PRIORITY == true
-                or not prompt.Parent or not prompt.Enabled then
-                    return false
-                end
-
-                character = player.Character
-                humanoid = character and character:FindFirstChildOfClass("Humanoid")
-                root = character and character:FindFirstChild("HumanoidRootPart")
-                if not humanoid or not root or humanoid.Health <= 0 then
-                    return false
-                end
-                if (root.Position - waypoint.Position).Magnitude <= 3 then
-                    continue
-                end
-
-                if waypoint.Action == Enum.PathWaypointAction.Jump then
-                    humanoid.Jump = true
-                end
-                humanoid:MoveTo(waypoint.Position)
-
-                local deadline = os.clock() + 5
-                repeat
-                    task.wait(0.1)
-                    character = player.Character
-                    root = character and character:FindFirstChild("HumanoidRootPart")
-                    if not cleanAlive() or not env.ONYX_TEST_CLEAN_ENABLED
-                    or env.ONYX_SANTA_PRIORITY == true
-                    or not prompt.Parent or not prompt.Enabled then
-                        return false
-                    end
-                until not root
-                    or (root.Position - waypoint.Position).Magnitude <= 3
-                    or os.clock() >= deadline
-
-                if not root or (root.Position - waypoint.Position).Magnitude > 5 then
-                    return false
-                end
-            end
-        end
-
-        character = player.Character
-        root = character and character:FindFirstChild("HumanoidRootPart")
-        if not root or not prompt.Parent or not prompt.Enabled then
-            return false
-        end
-        local activationDistance = math.max(7, tonumber(prompt.MaxActivationDistance) or 0)
-        if (root.Position - target).Magnitude > activationDistance + 2 then
-            return false
-        end
-        return activatePrompt(prompt)
-    end
-
-    -- Scanner kotoran dibatasi ke folder kandang milik pemain.
-    -- Ini mencegah prompt kandang/sampah lain mengganggu alur keranjang.
-    local function getDroppingFolder()
-        local kandang = player:GetAttribute("Ternak_Kandang")
-        if typeof(kandang) ~= "string" or not kandang:match("^Kandang_%d+$") then
-            return nil
-        end
-        local farm = workspace:FindFirstChild("TernakLokal")
-        local owner = farm and farm:FindFirstChild("KotoranSaya_" .. kandang)
-        return owner and owner:FindFirstChild("Kotoran")
-    end
-
-    local function findNearestDropping(root)
-        local folder = getDroppingFolder()
-        if not folder then return nil end
-        local nearest, shortest = nil, math.huge
-        local now = os.clock()
-        for _, prompt in ipairs(folder:GetDescendants()) do
-            if prompt:IsA("ProximityPrompt") and prompt.Enabled
-            and isDroppingPrompt(prompt) then
-                local ready = not lastAttempt[prompt]
-                    or now - lastAttempt[prompt] >= DROPPING_RETRY
-                if ready then
-                    local position = getPosition(prompt)
-                    if position then
-                        local distance = (root.Position - position).Magnitude
-                        if distance <= TRASH_RANGE and distance < shortest then
-                            nearest, shortest = prompt, distance
-                        end
-                    end
-                end
-            end
-        end
-        return nearest
-    end
-
+    -- Auto Clean hanya memproses prompt Bersihkan dalam radius 50 stud.
+    -- Prompt kandang/kotoran ternak dan TrashBag tidak disentuh.
     for _, object in ipairs(workspace:GetDescendants()) do
         addPrompt(object)
     end
@@ -1123,23 +1001,9 @@ local cleanInitOK, cleanInitError = pcall(function()
             local root = character and character:FindFirstChild("HumanoidRootPart")
             if not root then continue end
             local prompt = findNearest(root)
-            local droppingPrompt = findNearestDropping(root)
-
-            -- Pilih target kandang hanya dari folder kotoran milik pemain.
-            -- Alur prompt sampah/keranjang tetap memakai perilaku sebelumnya.
-            if droppingPrompt then
-                local droppingPosition = getPosition(droppingPrompt)
-                local normalPosition = getPosition(prompt)
-                if not prompt or (droppingPosition and normalPosition
-                    and (root.Position - droppingPosition).Magnitude
-                    < (root.Position - normalPosition).Magnitude) then
-                    prompt = droppingPrompt
-                end
-            end
-
             if prompt and env.ONYX_TEST_CLEAN_ENABLED then
                 lastAttempt[prompt] = os.clock()
-                walkToPrompt(prompt)
+                activatePrompt(prompt)
                 task.wait(0.1)
             end
         end

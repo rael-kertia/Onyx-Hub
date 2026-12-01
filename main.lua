@@ -853,6 +853,89 @@ local cleanInitOK, cleanInitError = pcall(function()
     cleanStroke.Thickness = 1
     cleanStroke.Parent = cleanButton
 
+    -- Tombol diagnostik: hanya membaca prompt, tidak mengaktifkannya.
+    local cleanDiagButton = Instance.new("TextButton")
+    cleanDiagButton.Name = "OnyxCleanDiagnostic"
+    cleanDiagButton.Size = UDim2.new(1, -24, 0, 32)
+    cleanDiagButton.Position = UDim2.fromOffset(12, sectionY + 66)
+    cleanDiagButton.BackgroundColor3 = Color3.fromRGB(48, 76, 96)
+    cleanDiagButton.BorderSizePixel = 0
+    cleanDiagButton.Text = "SALIN DIAGNOSTIK AUTO CLEAN"
+    cleanDiagButton.TextColor3 = Color3.new(1, 1, 1)
+    cleanDiagButton.TextSize = 10
+    cleanDiagButton.Font = Enum.Font.GothamBold
+    cleanDiagButton.ZIndex = 30
+    cleanDiagButton.Parent = scroll
+    Instance.new("UICorner", cleanDiagButton).CornerRadius = UDim.new(0, 7)
+
+    local function makeCleanDiagnostic()
+        local lines = {}
+        local total, relevant = 0, 0
+        local character = player.Character
+        local root = character and character:FindFirstChild("HumanoidRootPart")
+        lines[#lines + 1] = "ONYX AUTO CLEAN DIAGNOSTIC"
+        lines[#lines + 1] = "PlaceId=" .. tostring(game.PlaceId)
+        lines[#lines + 1] = "CharacterRoot=" .. (root and tostring(root.Position) or "MISSING")
+        lines[#lines + 1] = "fireproximityprompt=" .. tostring(typeof(fireproximityprompt))
+        for _, obj in ipairs(workspace:GetDescendants()) do
+            if obj:IsA("ProximityPrompt") then
+                total += 1
+                local action = tostring(obj.ActionText or "")
+                local object = tostring(obj.ObjectText or "")
+                local name = tostring(obj.Name or "")
+                local path = obj:GetFullName()
+                local hay = (action .. " " .. object .. " " .. name .. " " .. path):lower()
+                if hay:find("bersih", 1, true)
+                or hay:find("kotor", 1, true)
+                or hay:find("ternak", 1, true)
+                or hay:find("ambil", 1, true) then
+                    relevant += 1
+                    local pos = nil
+                    local okPos, value = pcall(function()
+                        local p = obj.Parent
+                        if p and p:IsA("Attachment") then return p.WorldPosition end
+                        local a = obj:FindFirstAncestorWhichIsA("Attachment")
+                        if a then return a.WorldPosition end
+                        local part = obj:FindFirstAncestorWhichIsA("BasePart")
+                        if part then return part.Position end
+                        local model = obj:FindFirstAncestorWhichIsA("Model")
+                        local mp = model and (model.PrimaryPart or model:FindFirstChildWhichIsA("BasePart", true))
+                        return mp and mp.Position or nil
+                    end)
+                    if okPos then pos = value end
+                    local distance = (root and pos) and string.format("%.2f", (root.Position - pos).Magnitude) or "N/A"
+                    lines[#lines + 1] = string.format(
+                        "[%d] Action=%q | Object=%q | Name=%q | Enabled=%s | MaxDist=%s | Hold=%s | Distance=%s | Path=%s",
+                        relevant, action, object, name, tostring(obj.Enabled),
+                        tostring(obj.MaxActivationDistance), tostring(obj.HoldDuration),
+                        distance, path
+                    )
+                end
+            end
+        end
+        table.insert(lines, 4, "TotalProximityPrompts=" .. tostring(total) .. " | Relevant=" .. tostring(relevant))
+        if relevant == 0 then
+            lines[#lines + 1] = "Tidak ada prompt dengan kata bersih/kotor/ternak/ambil pada ActionText, ObjectText, Name, atau path."
+        end
+        return table.concat(lines, "\n")
+    end
+
+    cleanDiagButton.Activated:Connect(function()
+        if not cleanAlive() then return end
+        local ok, report = pcall(makeCleanDiagnostic)
+        if not ok then
+            onyxCleanReport("DIAGNOSTIK GAGAL: " .. tostring(report):sub(1, 180))
+            cleanDiagButton.Text = "DIAGNOSTIK GAGAL"
+            return
+        end
+        local copied = false
+        if typeof(setclipboard) == "function" then
+            copied = pcall(function() setclipboard(report) end)
+        end
+        cleanDiagButton.Text = copied and "DIAGNOSTIK TERSALIN" or "SALIN GAGAL - CEK EXECUTOR"
+        onyxCleanReport("DIAGNOSTIK SELESAI | prompt relevan: " .. tostring(report:match("Relevant=(%d+)") or "?"))
+    end)
+
     local CLEAN_RANGE = 50
     local SCAN_DELAY = 0.2
     local RETRY_DELAY = 1
@@ -877,7 +960,7 @@ local cleanInitOK, cleanInitError = pcall(function()
             and (
                 object:find("kotoran", 1, true) ~= nil
                 or name:find("kotoran", 1, true) ~= nil
-                or path:find("kotorsan", 1, true) ~= nil
+                or path:find("kotoran", 1, true) ~= nil
                 or path:find("kotoran", 1, true) ~= nil
                 or path:find("ambilkotoran", 1, true) ~= nil
             )

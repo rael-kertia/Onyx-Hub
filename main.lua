@@ -874,8 +874,13 @@ local cleanInitOK, cleanInitError = pcall(function()
         end
         local isDirt = action:find("bersihkan", 1, true) ~= nil
         local isLivestockDropping = action:find("ambil", 1, true) ~= nil
-            and (object:find("kotoran", 1, true) ~= nil
-                or name:find("ambilkotoran", 1, true) ~= nil)
+            and (
+                object:find("kotoran", 1, true) ~= nil
+                or name:find("kotoran", 1, true) ~= nil
+                or path:find("kotorsan", 1, true) ~= nil
+                or path:find("kotoran", 1, true) ~= nil
+                or path:find("ambilkotoran", 1, true) ~= nil
+            )
         return isDirt or isLivestockDropping
     end
 
@@ -888,10 +893,14 @@ local cleanInitOK, cleanInitError = pcall(function()
     local function getPosition(prompt)
         if not prompt or not prompt.Parent then return nil end
         local parent = prompt.Parent
-        if parent:IsA("Attachment") then return parent.WorldPosition end
-        if parent:IsA("BasePart") then return parent.Position end
-        local model = parent:IsA("Model") and parent
-            or parent:FindFirstAncestorWhichIsA("Model")
+        if parent:IsA("Attachment") then
+            return parent.WorldPosition
+        end
+        local attachment = prompt:FindFirstAncestorWhichIsA("Attachment")
+        if attachment then return attachment.WorldPosition end
+        local ancestorPart = prompt:FindFirstAncestorWhichIsA("BasePart")
+        if ancestorPart then return ancestorPart.Position end
+        local model = prompt:FindFirstAncestorWhichIsA("Model")
         if model then
             local part = model.PrimaryPart
                 or model:FindFirstChildWhichIsA("BasePart", true)
@@ -913,9 +922,16 @@ local cleanInitOK, cleanInitError = pcall(function()
         local action = (prompt.ActionText or ""):lower()
         local object = (prompt.ObjectText or ""):lower()
         local name = (prompt.Name or ""):lower()
+        local path = prompt:GetFullName():lower()
+        local inDroppingFolder =
+            path:find("ternaklokal", 1, true) ~= nil
+            and path:find("kotoransaya_", 1, true) ~= nil
+            and path:find("kotoran", 1, true) ~= nil
+        local namedDropping = object:find("kotoran", 1, true) ~= nil
+            or name:find("kotoran", 1, true) ~= nil
+            or path:find("ambilkotoran", 1, true) ~= nil
         return action:find("ambil", 1, true) ~= nil
-            and (object:find("kotoran", 1, true) ~= nil
-                or name:find("ambilkotoran", 1, true) ~= nil)
+            and (inDroppingFolder or namedDropping)
     end
 
     local function activatePrompt(prompt)
@@ -938,6 +954,13 @@ local cleanInitOK, cleanInitError = pcall(function()
     local function findNearest(root)
         local now = os.clock()
         local nearest, shortest = nil, math.huge
+
+        -- Re-scan live descendants setiap siklus. Ini menangkap prompt yang
+        -- muncul sebelum/ketika event DescendantAdded terlewat atau terlambat.
+        for _, object in ipairs(workspace:GetDescendants()) do
+            addPrompt(object)
+        end
+
         for prompt in pairs(prompts) do
             if prompt.Parent and prompt.Enabled and isAllowed(prompt) then
                 -- Scan dua target Auto Clean: prompt Bersihkan dan prompt ambil kotoran ternak.
@@ -963,7 +986,8 @@ local cleanInitOK, cleanInitError = pcall(function()
         return nearest
     end
 
-    -- Auto Clean memindai prompt Bersihkan dan ambil kotoran ternak dalam radius 50 stud.
+    -- Auto Clean memindai prompt Bersihkan rumah dan Ambil kotoran ternak.
+    -- Scan live + DescendantAdded; target hanya diaktifkan dalam 50 stud.
     -- Tidak ada pathfinding/pergerakan karakter; TrashBag tetap tidak disentuh.
     for _, object in ipairs(workspace:GetDescendants()) do
         addPrompt(object)

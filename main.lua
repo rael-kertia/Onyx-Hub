@@ -808,13 +808,13 @@ if not santaInitOK then
 end
 
 -- =========================================================
--- ONYX TEST: AUTO CLEAN PORT DARI RAEL-TRICKS/base.lua
--- main.lua Onyx dijalankan utuh; hanya menambahkan Auto Clean.
--- Tidak mengubah core Onyx selain extension yang dipasang oleh loader ini.
--- =========================================================
+-- ONYX TEST: AUTO CLEANER PORT DARI RAEL'S TRICKS V18.2
+-- Hanya Bersihkan + Ambil kotoran dari kandang sendiri.
+-- Tidak membawa Farm, Feed, Homework, TrashBag, Buang, teleport, atau pathfinding.
+-- Worker ini tidak membaca flag Homework maupun prioritas Santa.
 
 local function onyxCleanReport(message)
-    local report = "ONYX TEST AUTO CLEAN: " .. tostring(message)
+    local report = "ONYX AUTO CLEAN: " .. tostring(message)
     pcall(function()
         if typeof(setclipboard) == "function" then setclipboard(report) end
     end)
@@ -825,8 +825,8 @@ local cleanInitOK, cleanInitError = pcall(function()
     local Players = game:GetService("Players")
     local player = Players.LocalPlayer
     local playerGui = player:WaitForChild("PlayerGui")
-    local mainGui = playerGui:WaitForChild("RaelsTricksV18", 20)
-    assert(mainGui, "GUI ONYX TIDAK DITEMUKAN")
+    local mainGui = playerGui:WaitForChild("RaelsTricksV18", 30)
+    assert(mainGui, "GUI ONYX TIDAK DITEMUKAN SETELAH 30 DETIK")
 
     local scroll = mainGui:FindFirstChild("FeatureScroll", true)
     assert(scroll and scroll:IsA("ScrollingFrame"), "FEATURESCROLL ONYX TIDAK DITEMUKAN")
@@ -841,6 +841,7 @@ local cleanInitOK, cleanInitError = pcall(function()
     env.ONYX_TEST_CLEAN_CONNECTIONS = {}
     env.ONYX_TEST_CLEAN_RUNNING = true
     env.ONYX_TEST_CLEAN_ENABLED = false
+
     local cleanSession = tick()
     env.ONYX_TEST_CLEAN_SESSION = cleanSession
 
@@ -856,7 +857,7 @@ local cleanInitOK, cleanInitError = pcall(function()
         return connection
     end
 
-    -- Letakkan Auto Clean setelah seluruh konten Onyx yang sudah ada.
+    -- Hitung posisi konten yang sudah ada agar tombol cleaner masuk ke scroll Onyx.
     local bottom = 0
     for _, item in ipairs(scroll:GetDescendants()) do
         if item:IsA("GuiObject") and item.Visible then
@@ -907,17 +908,36 @@ local cleanInitOK, cleanInitError = pcall(function()
     cleanStroke.Thickness = 1
     cleanStroke.Parent = cleanButton
 
+    -- Nilai jarak dan cooldown mengikuti kebutuhan Onyx.
     local RANGE_CLEAN = 50
     local RANGE_DROPPING = 50
     local SCAN_DELAY = 0.2
-    local RETRY_DELAY = 1
+    local CLEAN_RETRY = 1
     local DROPPING_RETRY = 2
     local prompts = setmetatable({}, {__mode = "k"})
     local lastAttempt = setmetatable({}, {__mode = "k"})
 
+    -- Filter Bersihkan mengikuti pola filter prompt V18.2.
     local function isHouseCleanPrompt(prompt)
-        return prompt and prompt:IsA("ProximityPrompt")
-            and (prompt.ActionText or ""):lower():find("bersihkan", 1, true) ~= nil
+        if not prompt or not prompt:IsA("ProximityPrompt") or not prompt.Parent then
+            return false
+        end
+        local action = (prompt.ActionText or ""):lower()
+        local object = (prompt.ObjectText or ""):lower()
+        local name = (prompt.Name or ""):lower()
+        local path = prompt:GetFullName():lower()
+
+        if action:find("keranjang", 1, true)
+            or object:find("keranjang", 1, true)
+            or name:find("keranjang", 1, true)
+            or path:find("keranjang", 1, true)
+            or object:find("trash", 1, true)
+            or name:find("trash", 1, true)
+            or path:find("trashbag", 1, true) then
+            return false
+        end
+
+        return action:find("bersihkan", 1, true) ~= nil
     end
 
     local function isDroppingPrompt(prompt)
@@ -930,15 +950,23 @@ local cleanInitOK, cleanInitError = pcall(function()
                 or name:find("ambilkotoran", 1, true) ~= nil)
     end
 
-    local function addPrompt(object)
-        if isHouseCleanPrompt(object) then prompts[object] = true end
+    local function registerPrompt(object)
+        if isHouseCleanPrompt(object) then
+            prompts[object] = true
+        end
     end
 
     local function getPosition(prompt)
         if not prompt or not prompt.Parent then return nil end
         local parent = prompt.Parent
-        if parent:IsA("Attachment") then return parent.WorldPosition end
-        if parent:IsA("BasePart") then return parent.Position end
+
+        if parent:IsA("Attachment") then
+            return parent.WorldPosition
+        end
+        if parent:IsA("BasePart") then
+            return parent.Position
+        end
+
         local model = parent:IsA("Model") and parent
             or parent:FindFirstAncestorWhichIsA("Model")
         if model then
@@ -946,27 +974,33 @@ local cleanInitOK, cleanInitError = pcall(function()
                 or model:FindFirstChildWhichIsA("BasePart", true)
             if part then return part.Position end
         end
+
         local part = parent:FindFirstChildWhichIsA("BasePart", true)
         return part and part.Position or nil
     end
 
+    -- Folder ini diambil ulang setiap scan agar perubahan kandang ikut terbaca.
     local function getDroppingFolder()
         local kandang = player:GetAttribute("Ternak_Kandang")
         if typeof(kandang) ~= "string"
-        or not kandang:match("^Kandang_%d+$") then return nil end
+            or not kandang:match("^Kandang_%d+$") then
+            return nil
+        end
+
         local farm = workspace:FindFirstChild("TernakLokal")
         local owner = farm and farm:FindFirstChild("KotoranSaya_" .. kandang)
         return owner and owner:FindFirstChild("Kotoran")
     end
 
-    local function findNearestHouse(root)
+    local function findNearest(root)
         local now = os.clock()
         local nearest, shortest = nil, math.huge
+
+        -- Prompt Bersihkan dari seluruh workspace.
         for prompt in pairs(prompts) do
             if prompt.Parent and prompt.Enabled and isHouseCleanPrompt(prompt) then
-                local ready = not lastAttempt[prompt]
-                    or now - lastAttempt[prompt] >= RETRY_DELAY
-                if ready then
+                local last = lastAttempt[prompt]
+                if not last or now - last >= CLEAN_RETRY then
                     local position = getPosition(prompt)
                     if position then
                         local distance = (root.Position - position).Magnitude
@@ -977,52 +1011,64 @@ local cleanInitOK, cleanInitError = pcall(function()
                 end
             end
         end
-        return nearest, shortest
-    end
 
-    local function findNearestDropping(root)
+        -- Prompt Ambil hanya dari folder kotoran kandang milik pemain.
         local folder = getDroppingFolder()
-        if not folder then return nil, math.huge end
-        local nearest, shortest = nil, math.huge
-        local now = os.clock()
-        for _, prompt in ipairs(folder:GetDescendants()) do
-            if prompt:IsA("ProximityPrompt") and prompt.Enabled
-            and isDroppingPrompt(prompt) then
-                local ready = not lastAttempt[prompt]
-                    or now - lastAttempt[prompt] >= DROPPING_RETRY
-                if ready then
-                    local position = getPosition(prompt)
-                    if position then
-                        local distance = (root.Position - position).Magnitude
-                        if distance <= RANGE_DROPPING and distance < shortest then
-                            nearest, shortest = prompt, distance
+        if folder then
+            for _, prompt in ipairs(folder:GetDescendants()) do
+                if prompt:IsA("ProximityPrompt")
+                    and prompt.Parent and prompt.Enabled
+                    and isDroppingPrompt(prompt) then
+                    local last = lastAttempt[prompt]
+                    if not last or now - last >= DROPPING_RETRY then
+                        local position = getPosition(prompt)
+                        if position then
+                            local distance = (root.Position - position).Magnitude
+                            if distance <= RANGE_DROPPING and distance < shortest then
+                                nearest, shortest = prompt, distance
+                            end
                         end
                     end
                 end
             end
         end
+
         return nearest, shortest
     end
 
+    -- Aktivasi mengikuti fungsi activatePrompt dari V18.2.
     local function activatePrompt(prompt)
         if not cleanAlive() or not prompt
-        or not prompt.Parent or not prompt.Enabled then return false end
-        if typeof(fireproximityprompt) == "function" then
-            local ok = pcall(function() fireproximityprompt(prompt) end)
-            if ok then return true end
+            or not prompt.Parent or not prompt.Enabled then
+            return false, "PROMPT TIDAK AKTIF"
         end
+
+        if typeof(fireproximityprompt) == "function" then
+            local ok = pcall(function()
+                fireproximityprompt(prompt)
+            end)
+            if ok then
+                return true, "FIREPROXIMITYPROMPT"
+            end
+        end
+
         local ok = pcall(function()
             prompt:InputHoldBegin()
             task.wait(math.max(prompt.HoldDuration, 0.2) + 0.15)
             prompt:InputHoldEnd()
         end)
-        return ok
+
+        if ok then
+            return true, "INPUT HOLD"
+        end
+        return false, "INTERAKSI GAGAL"
     end
 
-    -- Registrasi prompt rumah; kotoran ternak dipindai langsung dari folder milik sendiri.
-    for _, object in ipairs(workspace:GetDescendants()) do addPrompt(object) end
+    for _, object in ipairs(workspace:GetDescendants()) do
+        registerPrompt(object)
+    end
     cleanConnect(workspace.DescendantAdded, function(object)
-        if cleanAlive() then addPrompt(object) end
+        if cleanAlive() then registerPrompt(object) end
     end)
 
     cleanConnect(cleanButton.Activated, function()
@@ -1033,6 +1079,7 @@ local cleanInitOK, cleanInitError = pcall(function()
         cleanButton.BackgroundColor3 = active
             and Color3.fromRGB(35, 145, 70)
             or Color3.fromRGB(145, 48, 55)
+        onyxCleanReport(active and "AKTIF" or "NONAKTIF")
     end)
 
     cleanConnect(mainGui.Destroying, function()
@@ -1044,12 +1091,12 @@ local cleanInitOK, cleanInitError = pcall(function()
         env.ONYX_TEST_CLEAN_CONNECTIONS = {}
     end)
 
-    -- Worker independen: tidak membaca/mengubah flag Homework dan tidak memakai mutex.
+    -- Worker berjalan independen dari Homework dan Santa.
     task.spawn(function()
         while cleanAlive() do
             task.wait(SCAN_DELAY)
-            if not env.ONYX_TEST_CLEAN_ENABLED
-            or env.ONYX_SANTA_PRIORITY == true then
+
+            if not env.ONYX_TEST_CLEAN_ENABLED then
                 continue
             end
 
@@ -1057,19 +1104,17 @@ local cleanInitOK, cleanInitError = pcall(function()
             local root = character and character:FindFirstChild("HumanoidRootPart")
             if not root then continue end
 
-            local housePrompt, houseDistance = findNearestHouse(root)
-            local droppingPrompt, droppingDistance = findNearestDropping(root)
-            local prompt = housePrompt
-            if droppingPrompt and droppingDistance < houseDistance then
-                prompt = droppingPrompt
-            end
-
+            local prompt = findNearest(root)
             if prompt and env.ONYX_TEST_CLEAN_ENABLED then
                 lastAttempt[prompt] = os.clock()
-                local ok, err = pcall(activatePrompt, prompt)
-                if not ok then
-                    onyxCleanReport("INTERAKSI GAGAL: " .. tostring(err):sub(1, 120))
+
+                local callOK, activated, method = pcall(activatePrompt, prompt)
+                if not callOK then
+                    onyxCleanReport("ERROR WORKER: " .. tostring(activated):sub(1, 140))
+                elseif not activated then
+                    onyxCleanReport("INTERAKSI GAGAL: " .. tostring(method))
                 end
+
                 task.wait(0.1)
             end
         end

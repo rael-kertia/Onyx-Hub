@@ -971,35 +971,6 @@ local cleanInitOK, cleanInitError = pcall(function()
         return nearest
     end
 
-    for _, object in ipairs(workspace:GetDescendants()) do
-            addPrompt(object)
-        end
-
-        for prompt in pairs(prompts) do
-            if prompt.Parent and prompt.Enabled and isAllowed(prompt) then
-                -- Scan dua target Auto Clean: prompt Bersihkan dan prompt ambil kotoran ternak.
-                -- Keduanya hanya diaktifkan saat sudah dalam radius 50 stud; tanpa pathfinding.
-                local isDirtPrompt = (prompt.ActionText or ""):lower():find("bersihkan", 1, true) ~= nil
-                local isDropping = isDroppingPrompt(prompt)
-                if isDirtPrompt or isDropping then
-                    local retryDelay = isDropping and DROPPING_RETRY or RETRY_DELAY
-                    local ready = not lastAttempt[prompt]
-                        or now - lastAttempt[prompt] >= retryDelay
-                    if ready then
-                        local position = getPosition(prompt)
-                        if position then
-                            local distance = (root.Position - position).Magnitude
-                            if distance <= CLEAN_RANGE and distance < shortest then
-                                nearest, shortest = prompt, distance
-                            end
-                        end
-                    end
-                end
-            end
-        end
-        return nearest
-    end
-
     -- Auto Clean memindai prompt rumah dan kotoran ternak milik pemain.
     for _, object in ipairs(workspace:GetDescendants()) do
         addPrompt(object)

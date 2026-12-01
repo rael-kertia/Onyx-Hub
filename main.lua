@@ -340,13 +340,6 @@ end
 
 source = onyxPatchOnce(
     source,
-    "local function updateButtons()",
-    "local function updateButtons()\n    env.ONYX_HOMEWORK_ENABLED = homeworkEnabled == true",
-    "UPDATE BUTTONS STATE"
-)
-
-source = onyxPatchOnce(
-    source,
     "local function hwUse(prompt)",
     "local function hwUseImpl(prompt)",
     "HOMEWORK USE IMPLEMENTATION"
@@ -387,10 +380,6 @@ source = onyxPatchOnce(
     "HOMEWORK ACTION BRIDGE INSERT"
 )
 
--- State must be valid before any extension starts.
-local bridgeEnv = getgenv()
-bridgeEnv.ONYX_HOMEWORK_ENABLED = false
-bridgeEnv.ONYX_HOMEWORK_ACTION_BUSY = false
 ]====]
 ]==]
 

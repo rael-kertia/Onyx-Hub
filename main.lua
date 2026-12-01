@@ -354,6 +354,13 @@ source = onyxPatchOnce(
 
 local hwUseBridge = [=[
 local function hwUse(prompt)
+    -- Shared prompt mutex: Homework waits while Auto Clean is interacting.
+    while alive() and homeworkEnabled
+    and env.ONYX_HOMEWORK_ACTION_BUSY == true do
+        task.wait(0.05)
+    end
+    if not alive() or not homeworkEnabled then return false end
+
     env.ONYX_HOMEWORK_ACTION_BUSY = true
     local ok, result = xpcall(function()
         return hwUseImpl(prompt)
@@ -1063,13 +1070,9 @@ local cleanInitOK, cleanInitError = pcall(function()
             local root = character and character:FindFirstChild("HumanoidRootPart")
             if not root then continue end
 
-            -- Homework owns house-clean prompts while it is ON.
-            -- Auto Clean continues independently on the player's own manure.
-            local homeworkActive = env.ONYX_HOMEWORK_ENABLED == true
-            local prompt
-            if not homeworkActive then
-                prompt = findNearest(root)
-            end
+            -- Scan BOTH house dirt and own-pen manure even while Homework is ON.
+            -- The shared mutex below serializes only the actual prompt interaction.
+            local prompt = findNearest(root)
             local droppingPrompt = findNearestDropping(root)
             if droppingPrompt and env.ONYX_HOMEWORK_ACTION_BUSY ~= true then
                 local droppingPosition = getPosition(droppingPrompt)
@@ -1082,8 +1085,14 @@ local cleanInitOK, cleanInitError = pcall(function()
             end
             if prompt and env.ONYX_TEST_CLEAN_ENABLED
             and env.ONYX_HOMEWORK_ACTION_BUSY ~= true then
+                -- Claim the same mutex Homework uses. Check + claim has no yield.
+                env.ONYX_HOMEWORK_ACTION_BUSY = true
                 lastAttempt[prompt] = os.clock()
-                activatePrompt(prompt)
+                local ok, err = pcall(activatePrompt, prompt)
+                env.ONYX_HOMEWORK_ACTION_BUSY = false
+                if not ok then
+                    onyxCleanReport("INTERAKSI GAGAL: " .. tostring(err):sub(1, 120))
+                end
                 task.wait(0.1)
             end
         end

@@ -327,6 +327,86 @@ if not autoAccAlreadyInjected then
         .. source:sub(autoAccInsertAt)
 end
 ]====]
+
+-- HOMEWORK BRIDGE: expose Homework state and serialize prompt actions.
+patch = patch .. [====[
+local function onyxPatchOnce(text, oldText, newText, label)
+    local first, last = text:find(oldText, 1, true)
+    assert(first, "HOMEWORK BRIDGE: anchor tidak ditemukan: " .. label)
+    assert(not text:find(oldText, last + 1, true),
+        "HOMEWORK BRIDGE: anchor duplikat: " .. label)
+    return text:sub(1, first - 1) .. newText .. text:sub(last + 1)
+end
+
+source = onyxPatchOnce(
+    source,
+    "local function updateButtons()",
+    "local function updateButtons()\n    env.ONYX_HOMEWORK_ENABLED = homeworkEnabled == true",
+    "UPDATE BUTTONS STATE"
+)
+
+source = onyxPatchOnce(
+    source,
+    "local function hwUse(prompt)",
+    "local function hwUseImpl(prompt)",
+    "HOMEWORK USE IMPLEMENTATION"
+)
+
+local hwUseBridge = [=[
+local function hwUse(prompt)
+    env.ONYX_HOMEWORK_ACTION_BUSY = true
+    local ok, result = xpcall(function()
+        return hwUseImpl(prompt)
+    end, function(err)
+        return err
+    end)
+    env.ONYX_HOMEWORK_ACTION_BUSY = false
+    if not ok then error(result) end
+    return result
+end
+
+]=]
+
+source = onyxPatchOnce(
+    source,
+    "local function hwWaitCarry(value)",
+    hwUseBridge .. "local function hwWaitCarry(value)",
+    "HOMEWORK ACTION BRIDGE INSERT"
+)
+
+source = onyxPatchOnce(
+    source,
+    "local function hwDispose(house)",
+    "local function hwDisposeImpl(house)",
+    "HOMEWORK DISPOSE IMPLEMENTATION"
+)
+
+local hwDisposeBridge = [=[
+local function hwDispose(house)
+    env.ONYX_HOMEWORK_ACTION_BUSY = true
+    local ok, result = xpcall(function()
+        return hwDisposeImpl(house)
+    end, function(err)
+        return err
+    end)
+    env.ONYX_HOMEWORK_ACTION_BUSY = false
+    if not ok then error(result) end
+    return result
+end
+
+]=]
+
+source = onyxPatchOnce(
+    source,
+    "local function hwOwnsHouse(house)",
+    hwDisposeBridge .. "local function hwOwnsHouse(house)",
+    "HOMEWORK DISPOSE BRIDGE INSERT"
+)
+
+-- State must be valid before any extension starts.
+env.ONYX_HOMEWORK_ENABLED = false
+env.ONYX_HOMEWORK_ACTION_BUSY = false
+]====]
 ]==]
 
 response = response:sub(1, wrapperPatchAt - 1)
@@ -1002,16 +1082,21 @@ local cleanInitOK, cleanInitError = pcall(function()
         while cleanAlive() do
             task.wait(SCAN_DELAY)
             if not env.ONYX_TEST_CLEAN_ENABLED
-            or env.ONYX_SANTA_PRIORITY == true then
+            or env.ONYX_SANTA_PRIORITY == true
+            or env.ONYX_HOMEWORK_ACTION_BUSY == true then
                 continue
             end
 
             local character = player.Character
             local root = character and character:FindFirstChild("HumanoidRootPart")
             if not root then continue end
-            local prompt = findNearest(root)
+
+            -- Homework owns house-clean prompts while it is ON.
+            -- Auto Clean continues independently on the player's own manure.
+            local homeworkActive = env.ONYX_HOMEWORK_ENABLED == true
+            local prompt = homeworkActive and nil or findNearest(root)
             local droppingPrompt = findNearestDropping(root)
-            if droppingPrompt then
+            if droppingPrompt and env.ONYX_HOMEWORK_ACTION_BUSY ~= true then
                 local droppingPosition = getPosition(droppingPrompt)
                 local normalPosition = prompt and getPosition(prompt)
                 if not prompt or (droppingPosition and normalPosition

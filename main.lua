@@ -361,6 +361,12 @@ local function hwUse(prompt)
     end
     if not alive() or not homeworkEnabled then return false end
 
+    -- Auto Clean may have completed this exact prompt while Homework waited.
+    -- Treat an already-gone/disabled prompt as completed, not as a Homework failure.
+    if not prompt or not prompt.Parent or not prompt.Enabled then
+        return alive() and homeworkEnabled
+    end
+
     env.ONYX_HOMEWORK_ACTION_BUSY = true
     local ok, result = xpcall(function()
         return hwUseImpl(prompt)

@@ -940,12 +940,14 @@ local cleanInitOK, cleanInitError = pcall(function()
         local nearest, shortest = nil, math.huge
         for prompt in pairs(prompts) do
             if prompt.Parent and prompt.Enabled and isAllowed(prompt) then
-                -- Auto Clean hanya mengurus dirt; TrashBag sepenuhnya milik Homework.
-                if isDroppingPrompt(prompt) then continue end
-                local action = (prompt.ActionText or ""):lower()
-                if action:find("bersihkan", 1, true) then
+                -- Scan dua target Auto Clean: prompt Bersihkan dan prompt ambil kotoran ternak.
+                -- Keduanya hanya diaktifkan saat sudah dalam radius 50 stud; tanpa pathfinding.
+                local isDirtPrompt = (prompt.ActionText or ""):lower():find("bersihkan", 1, true) ~= nil
+                local isDropping = isDroppingPrompt(prompt)
+                if isDirtPrompt or isDropping then
+                    local retryDelay = isDropping and DROPPING_RETRY or RETRY_DELAY
                     local ready = not lastAttempt[prompt]
-                        or now - lastAttempt[prompt] >= RETRY_DELAY
+                        or now - lastAttempt[prompt] >= retryDelay
                     if ready then
                         local position = getPosition(prompt)
                         if position then
@@ -961,8 +963,8 @@ local cleanInitOK, cleanInitError = pcall(function()
         return nearest
     end
 
-    -- Auto Clean hanya memproses prompt Bersihkan dalam radius 50 stud.
-    -- Prompt kandang/kotoran ternak dan TrashBag tidak disentuh.
+    -- Auto Clean memindai prompt Bersihkan dan ambil kotoran ternak dalam radius 50 stud.
+    -- Tidak ada pathfinding/pergerakan karakter; TrashBag tetap tidak disentuh.
     for _, object in ipairs(workspace:GetDescendants()) do
         addPrompt(object)
     end

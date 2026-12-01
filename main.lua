@@ -907,23 +907,31 @@ local cleanInitOK, cleanInitError = pcall(function()
     cleanStroke.Thickness = 1
     cleanStroke.Parent = cleanButton
 
-    local CLEAN_RANGE = 50
-    local DROPPING_RANGE = 50
+    local RANGE_CLEAN = 50
+    local RANGE_DROPPING = 50
     local SCAN_DELAY = 0.2
     local RETRY_DELAY = 1
     local DROPPING_RETRY = 2
     local prompts = setmetatable({}, {__mode = "k"})
     local lastAttempt = setmetatable({}, {__mode = "k"})
 
-    local function isAllowed(prompt)
+    local function isHouseCleanPrompt(prompt)
+        return prompt and prompt:IsA("ProximityPrompt")
+            and (prompt.ActionText or ""):lower():find("bersihkan", 1, true) ~= nil
+    end
+
+    local function isDroppingPrompt(prompt)
         if not prompt or not prompt:IsA("ProximityPrompt") then return false end
-        return (prompt.ActionText or ""):lower():find("bersihkan", 1, true) ~= nil
+        local action = (prompt.ActionText or ""):lower()
+        local object = (prompt.ObjectText or ""):lower()
+        local name = (prompt.Name or ""):lower()
+        return action:find("ambil", 1, true) ~= nil
+            and (object:find("kotoran", 1, true) ~= nil
+                or name:find("ambilkotoran", 1, true) ~= nil)
     end
 
     local function addPrompt(object)
-        if object:IsA("ProximityPrompt") and isAllowed(object) then
-            prompts[object] = true
-        end
+        if isHouseCleanPrompt(object) then prompts[object] = true end
     end
 
     local function getPosition(prompt)
@@ -942,21 +950,63 @@ local cleanInitOK, cleanInitError = pcall(function()
         return part and part.Position or nil
     end
 
-    local function isDroppingPrompt(prompt)
-        if not prompt or not prompt:IsA("ProximityPrompt") then return false end
-        local action = (prompt.ActionText or ""):lower()
-        local object = (prompt.ObjectText or ""):lower()
-        local name = (prompt.Name or ""):lower()
-        return action:find("ambil", 1, true) ~= nil
-            and (object:find("kotoran", 1, true) ~= nil
-                or name:find("ambilkotoran", 1, true) ~= nil)
+    local function getDroppingFolder()
+        local kandang = player:GetAttribute("Ternak_Kandang")
+        if typeof(kandang) ~= "string"
+        or not kandang:match("^Kandang_%d+$") then return nil end
+        local farm = workspace:FindFirstChild("TernakLokal")
+        local owner = farm and farm:FindFirstChild("KotoranSaya_" .. kandang)
+        return owner and owner:FindFirstChild("Kotoran")
+    end
+
+    local function findNearestHouse(root)
+        local now = os.clock()
+        local nearest, shortest = nil, math.huge
+        for prompt in pairs(prompts) do
+            if prompt.Parent and prompt.Enabled and isHouseCleanPrompt(prompt) then
+                local ready = not lastAttempt[prompt]
+                    or now - lastAttempt[prompt] >= RETRY_DELAY
+                if ready then
+                    local position = getPosition(prompt)
+                    if position then
+                        local distance = (root.Position - position).Magnitude
+                        if distance <= RANGE_CLEAN and distance < shortest then
+                            nearest, shortest = prompt, distance
+                        end
+                    end
+                end
+            end
+        end
+        return nearest, shortest
+    end
+
+    local function findNearestDropping(root)
+        local folder = getDroppingFolder()
+        if not folder then return nil, math.huge end
+        local nearest, shortest = nil, math.huge
+        local now = os.clock()
+        for _, prompt in ipairs(folder:GetDescendants()) do
+            if prompt:IsA("ProximityPrompt") and prompt.Enabled
+            and isDroppingPrompt(prompt) then
+                local ready = not lastAttempt[prompt]
+                    or now - lastAttempt[prompt] >= DROPPING_RETRY
+                if ready then
+                    local position = getPosition(prompt)
+                    if position then
+                        local distance = (root.Position - position).Magnitude
+                        if distance <= RANGE_DROPPING and distance < shortest then
+                            nearest, shortest = prompt, distance
+                        end
+                    end
+                end
+            end
+        end
+        return nearest, shortest
     end
 
     local function activatePrompt(prompt)
         if not cleanAlive() or not prompt
-        or not prompt.Parent or not prompt.Enabled then
-            return false
-        end
+        or not prompt.Parent or not prompt.Enabled then return false end
         if typeof(fireproximityprompt) == "function" then
             local ok = pcall(function() fireproximityprompt(prompt) end)
             if ok then return true end
@@ -969,66 +1019,8 @@ local cleanInitOK, cleanInitError = pcall(function()
         return ok
     end
 
-    local function findNearest(root)
-        local now = os.clock()
-        local nearest, shortest = nil, math.huge
-        for prompt in pairs(prompts) do
-            if prompt.Parent and prompt.Enabled and isAllowed(prompt) then
-                local ready = not lastAttempt[prompt]
-                    or now - lastAttempt[prompt] >= RETRY_DELAY
-                if ready then
-                    local position = getPosition(prompt)
-                    if position then
-                        local distance = (root.Position - position).Magnitude
-                        if distance <= CLEAN_RANGE and distance < shortest then
-                            nearest, shortest = prompt, distance
-                        end
-                    end
-                end
-            end
-        end
-        return nearest
-    end
-
-    local function getDroppingFolder()
-        local kandang = player:GetAttribute("Ternak_Kandang")
-        if typeof(kandang) ~= "string"
-        or not kandang:match("^Kandang_%d+$") then
-            return nil
-        end
-        local farm = workspace:FindFirstChild("TernakLokal")
-        local owner = farm and farm:FindFirstChild("KotoranSaya_" .. kandang)
-        return owner and owner:FindFirstChild("Kotoran")
-    end
-
-    local function findNearestDropping(root)
-        local folder = getDroppingFolder()
-        if not folder then return nil end
-        local nearest, shortest = nil, math.huge
-        local now = os.clock()
-        for _, prompt in ipairs(folder:GetDescendants()) do
-            if prompt:IsA("ProximityPrompt") and prompt.Enabled
-            and isDroppingPrompt(prompt) then
-                local ready = not lastAttempt[prompt]
-                    or now - lastAttempt[prompt] >= DROPPING_RETRY
-                if ready then
-                    local position = getPosition(prompt)
-                    if position then
-                        local distance = (root.Position - position).Magnitude
-                        if distance <= DROPPING_RANGE and distance < shortest then
-                            nearest, shortest = prompt, distance
-                        end
-                    end
-                end
-            end
-        end
-        return nearest
-    end
-
-    -- Auto Clean memindai prompt rumah dan kotoran ternak milik pemain.
-    for _, object in ipairs(workspace:GetDescendants()) do
-        addPrompt(object)
-    end
+    -- Registrasi prompt rumah; kotoran ternak dipindai langsung dari folder milik sendiri.
+    for _, object in ipairs(workspace:GetDescendants()) do addPrompt(object) end
     cleanConnect(workspace.DescendantAdded, function(object)
         if cleanAlive() then addPrompt(object) end
     end)
@@ -1052,12 +1044,12 @@ local cleanInitOK, cleanInitError = pcall(function()
         env.ONYX_TEST_CLEAN_CONNECTIONS = {}
     end)
 
+    -- Worker independen: tidak membaca/mengubah flag Homework dan tidak memakai mutex.
     task.spawn(function()
         while cleanAlive() do
             task.wait(SCAN_DELAY)
             if not env.ONYX_TEST_CLEAN_ENABLED
-            or env.ONYX_SANTA_PRIORITY == true
-            or env.ONYX_HOMEWORK_ACTION_BUSY == true then
+            or env.ONYX_SANTA_PRIORITY == true then
                 continue
             end
 
@@ -1065,26 +1057,16 @@ local cleanInitOK, cleanInitError = pcall(function()
             local root = character and character:FindFirstChild("HumanoidRootPart")
             if not root then continue end
 
-            -- Scan BOTH house dirt and own-pen manure even while Homework is ON.
-            -- The shared mutex below serializes only the actual prompt interaction.
-            local prompt = findNearest(root)
-            local droppingPrompt = findNearestDropping(root)
-            if droppingPrompt and env.ONYX_HOMEWORK_ACTION_BUSY ~= true then
-                local droppingPosition = getPosition(droppingPrompt)
-                local normalPosition = prompt and getPosition(prompt)
-                if not prompt or (droppingPosition and normalPosition
-                    and (root.Position - droppingPosition).Magnitude
-                    < (root.Position - normalPosition).Magnitude) then
-                    prompt = droppingPrompt
-                end
+            local housePrompt, houseDistance = findNearestHouse(root)
+            local droppingPrompt, droppingDistance = findNearestDropping(root)
+            local prompt = housePrompt
+            if droppingPrompt and droppingDistance < houseDistance then
+                prompt = droppingPrompt
             end
-            if prompt and env.ONYX_TEST_CLEAN_ENABLED
-            and env.ONYX_HOMEWORK_ACTION_BUSY ~= true then
-                -- Claim the same mutex Homework uses. Check + claim has no yield.
-                env.ONYX_HOMEWORK_ACTION_BUSY = true
+
+            if prompt and env.ONYX_TEST_CLEAN_ENABLED then
                 lastAttempt[prompt] = os.clock()
                 local ok, err = pcall(activatePrompt, prompt)
-                env.ONYX_HOMEWORK_ACTION_BUSY = false
                 if not ok then
                     onyxCleanReport("INTERAKSI GAGAL: " .. tostring(err):sub(1, 120))
                 end

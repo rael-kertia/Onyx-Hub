@@ -367,7 +367,14 @@ local function hwUse(prompt)
         return err
     end)
     env.ONYX_HOMEWORK_ACTION_BUSY = false
-    if not ok then error(result) end
+
+    -- A prompt/tool can disappear between validation and interaction.
+    -- Keep that failure local to this prompt instead of aborting homeworkRun
+    -- and restarting the whole worker with a repeated traceback.
+    if not ok then
+        return false
+    end
+
     return result
 end
 

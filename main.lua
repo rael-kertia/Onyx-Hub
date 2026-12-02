@@ -30,7 +30,7 @@ local legacyPlayerGui = game:GetService("Players").LocalPlayer:FindFirstChildOfC
 local legacyFarmGui = legacyPlayerGui and legacyPlayerGui:FindFirstChild("RaelFarmFeedConvert")
 if legacyFarmGui then legacyFarmGui:Destroy() end
 
-local url = "https://raw.githubusercontent.com/rael-kertia/Onyx-Hub/main/onyx_hub.lua?v=homework-traceback-silent-20261202-r5"
+local url = "https://raw.githubusercontent.com/rael-kertia/Onyx-Hub/main/onyx_hub.lua?v=homework-prompt-recovery-20261202-r3"
 local response = game:HttpGet(url)
 assert(type(response) == "string" and #response > 10000, "ONYX HUB: core gagal diunduh")
 
@@ -385,50 +385,6 @@ source = onyxPatchOnce(
     "local function hwWaitCarry(value)",
     hwUseBridge .. "local function hwWaitCarry(value)",
     "HOMEWORK ACTION BRIDGE INSERT"
-)
-
--- HOMEWORK TRACEBACK GUARD: report each identical failure only once.
-local oldHomeworkErrorHandler = [=[
-            if not ok then
-                homeworkBusy = false
-                pcall(updateButtons)
-                pcall(setStatus, "HOMEWORK ERROR - COBA ULANG: " .. tostring(err):sub(1, 75))
-                pcall(function() warn("RAEL HOMEWORK TRACEBACK:\n" .. tostring(err)) end)
-                pcall(function()
-                    if setclipboard then
-                        setclipboard("RAEL HOMEWORK TRACEBACK:\n" .. tostring(err))
-                    end
-                end)
-                task.wait(1)
-]=]
-local newHomeworkErrorHandler = [=[
-            if not ok then
-                homeworkBusy = false
-                pcall(updateButtons)
-                local tracebackText = tostring(err)
-                if tracebackText ~= lastHomeworkTraceback then
-                    lastHomeworkTraceback = tracebackText
-                    pcall(setStatus, "HOMEWORK ERROR - COBA ULANG: " .. tracebackText:sub(1, 75))
-                    pcall(function() warn("RAEL HOMEWORK TRACEBACK:\n" .. tracebackText) end)
-                    pcall(function()
-                        if setclipboard then
-                            setclipboard("RAEL HOMEWORK TRACEBACK:\n" .. tracebackText)
-                        end
-                    end)
-                end
-                task.wait(1)
-]=]
-source = onyxPatchOnce(
-    source,
-    "    task.spawn(function()\n        while alive() and homeworkEnabled do\n            local ok, err = xpcall(homeworkRun, function(e)",
-    "    local lastHomeworkTraceback = nil\n    task.spawn(function()\n        while alive() and homeworkEnabled do\n            local ok, err = xpcall(homeworkRun, function(e)",
-    "HOMEWORK TRACEBACK STATE"
-)
-source = onyxPatchOnce(
-    source,
-    oldHomeworkErrorHandler,
-    newHomeworkErrorHandler,
-    "HOMEWORK TRACEBACK DEDUPLICATION"
 )
 
 ]====]

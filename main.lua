@@ -393,10 +393,10 @@ local oldHomeworkErrorHandler = [=[
                 homeworkBusy = false
                 pcall(updateButtons)
                 pcall(setStatus, "HOMEWORK ERROR - COBA ULANG: " .. tostring(err):sub(1, 75))
-                pcall(function() warn("RAEL HOMEWORK TRACEBACK:\\n" .. tostring(err)) end)
+                pcall(function() warn("RAEL HOMEWORK TRACEBACK:\n" .. tostring(err)) end)
                 pcall(function()
                     if setclipboard then
-                        setclipboard("RAEL HOMEWORK TRACEBACK:\\n" .. tostring(err))
+                        setclipboard("RAEL HOMEWORK TRACEBACK:\n" .. tostring(err))
                     end
                 end)
                 task.wait(1)
@@ -409,10 +409,10 @@ local newHomeworkErrorHandler = [=[
                 if tracebackText ~= lastHomeworkTraceback then
                     lastHomeworkTraceback = tracebackText
                     pcall(setStatus, "HOMEWORK ERROR - COBA ULANG: " .. tracebackText:sub(1, 75))
-                    pcall(function() warn("RAEL HOMEWORK TRACEBACK:\\n" .. tracebackText) end)
+                    pcall(function() warn("RAEL HOMEWORK TRACEBACK:\n" .. tracebackText) end)
                     pcall(function()
                         if setclipboard then
-                            setclipboard("RAEL HOMEWORK TRACEBACK:\\n" .. tracebackText)
+                            setclipboard("RAEL HOMEWORK TRACEBACK:\n" .. tracebackText)
                         end
                     end)
                 end
@@ -420,8 +420,8 @@ local newHomeworkErrorHandler = [=[
 ]=]
 source = onyxPatchOnce(
     source,
-    "    task.spawn(function()\\n        while alive() and homeworkEnabled do\\n            local ok, err = xpcall(homeworkRun, function(e)",
-    "    local lastHomeworkTraceback = nil\\n    task.spawn(function()\\n        while alive() and homeworkEnabled do\\n            local ok, err = xpcall(homeworkRun, function(e)",
+    "    task.spawn(function()\n        while alive() and homeworkEnabled do\n            local ok, err = xpcall(homeworkRun, function(e)",
+    "    local lastHomeworkTraceback = nil\n    task.spawn(function()\n        while alive() and homeworkEnabled do\n            local ok, err = xpcall(homeworkRun, function(e)",
     "HOMEWORK TRACEBACK STATE"
 )
 source = onyxPatchOnce(

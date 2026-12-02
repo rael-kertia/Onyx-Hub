@@ -30,7 +30,7 @@ local legacyPlayerGui = game:GetService("Players").LocalPlayer:FindFirstChildOfC
 local legacyFarmGui = legacyPlayerGui and legacyPlayerGui:FindFirstChild("RaelFarmFeedConvert")
 if legacyFarmGui then legacyFarmGui:Destroy() end
 
-local url = "https://raw.githubusercontent.com/rael-kertia/Onyx-Hub/main/onyx_hub.lua?v=homework-prompt-recovery-20261202-r3"
+local url = "https://raw.githubusercontent.com/rael-kertia/Onyx-Hub/main/onyx_hub.lua?v=homework-trash-priority-20261202-r2"
 local response = game:HttpGet(url)
 assert(type(response) == "string" and #response > 10000, "ONYX HUB: core gagal diunduh")
 
@@ -367,14 +367,7 @@ local function hwUse(prompt)
         return err
     end)
     env.ONYX_HOMEWORK_ACTION_BUSY = false
-
-    -- A prompt/tool can disappear between validation and interaction.
-    -- Keep that failure local to this prompt instead of aborting homeworkRun
-    -- and restarting the whole worker with a repeated traceback.
-    if not ok then
-        return false
-    end
-
+    if not ok then error(result) end
     return result
 end
 

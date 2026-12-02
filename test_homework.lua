@@ -63,8 +63,13 @@ hwDiagReplace(
     "PICKUP VIP"
 )
 hwDiagReplace(
-    "if not hwDispose(house) then",
-    "hwDiagStage(\"BUANG SAMPAH RUMAH\")\n                    if not hwDispose(house) then",
+    'setStatus("MUATAN KERANJANG VIP - MEMBUANG")\n                if not hwDispose(disposalHouse) then',
+    'setStatus("MUATAN KERANJANG VIP - MEMBUANG")\n                hwDiagStage("BUANG MUATAN VIP")\n                if not hwDispose(disposalHouse) then',
+    "DISPOSE VIP"
+)
+hwDiagReplace(
+    'setStatus("HOMEWORK: MEMBUANG "..batchCount.." SAMPAH")\n                    if not hwDispose(house) then',
+    'setStatus("HOMEWORK: MEMBUANG "..batchCount.." SAMPAH")\n                    hwDiagStage("BUANG SAMPAH RUMAH")\n                    if not hwDispose(house) then',
     "DISPOSE HOUSE"
 )
 hwDiagReplace(

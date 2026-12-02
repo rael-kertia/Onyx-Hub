@@ -101,15 +101,13 @@ local function runHomeworkDiagnostic()
     ]====]
     ]=]
     
-    local patchedSource, replacements = mainSource:gsub(
-        anchor,
-        function()
-            return diagnosticPatch .. "\n" .. anchor
-        end,
-        1
-    )
-    assert(replacements == 1, "HOMEWORK DIAG: gagal menyisipkan patch diagnostik")
-    
+    local anchorAt = mainSource:find(anchor, 1, true)
+    assert(anchorAt, "HOMEWORK DIAG: anchor HOMEWORK BRIDGE tidak ditemukan (literal)")
+
+    local patchedSource = mainSource:sub(1, anchorAt - 1)
+        .. diagnosticPatch .. "\n"
+        .. mainSource:sub(anchorAt)
+
     local chunk, compileError = loadstring(patchedSource)
     assert(type(chunk) == "function",
         "HOMEWORK DIAG: loader gagal dikompilasi: " .. tostring(compileError))

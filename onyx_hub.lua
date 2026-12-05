@@ -205,7 +205,7 @@ local function gachaClaimMulti(results)
         -- Durasi reveal terukur: 0.75 + 0.55 + 0.50 + 0.45 + 1.60 + 0.30 = 4.15 detik.
         -- Ini hanya pacing lokal; bukan perlindungan atau jaminan anti-detection.
         if i < count then
-            task.wait(4.15)
+            task.wait(3.89)
         end
     end
 

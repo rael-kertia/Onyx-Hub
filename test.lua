@@ -32,6 +32,7 @@ if legacyFarmGui then legacyFarmGui:Destroy() end
 
 local url = "https://raw.githubusercontent.com/rael-kertia/Onyx-Hub/main/onyx_hub.lua?v=homework-role-test-20261207-r3"
 local response = game:HttpGet(url)
+response = response:gsub("homework%-trash%-lock%-20261202%-r1", "homework-role-test-20261207-r4")
 assert(type(response) == "string" and #response > 10000, "ONYX HUB: core gagal diunduh")
 
 local wrapperPatchMarker = "wrapper = wrapper:sub(1, at - 1) .. patch .. \"\\n\" .. wrapper:sub(at)"
@@ -445,11 +446,7 @@ source = onyxPatchOnce(
     source,
     [=[local function hwOwnsHouse(house)
     if not house then return false end
-    local ownerId = tonumber(house:GetAttribute("OwnerUserId"))
-    if ownerId == player.UserId or ownerId == 11257181835 then
-        return true
-    end
-    return house.Name:match("^Kos_" .. tostring(player.UserId) .. "_") ~= nil
+    return tonumber(house:GetAttribute("OwnerUserId")) == player.UserId
 end]=],
     "-- hwOwnsHouse is defined by the role-lock block above.",
     "REMOVE LEGACY HARDCODED HOMEWORK OWNER FILTER"

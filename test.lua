@@ -457,6 +457,20 @@ end]=],
 
 source = onyxPatchOnce(
     source,
+    [=[while alive() and homeworkEnabled do
+        local folder = W:FindFirstChild("KosanSpawned")]=],
+    [=[while alive() and homeworkEnabled do
+        if not hwTargetOwnerId() then
+            setStatus("ROLE / MAJIKAN TIDAK VALID - HOMEWORK DIHENTIKAN")
+            homeworkEnabled = false
+            break
+        end
+        local folder = W:FindFirstChild("KosanSpawned")]=],
+    "HOMEWORK FAIL-CLOSED ROLE GUARD"
+)
+
+source = onyxPatchOnce(
+    source,
     [=[local function hwMove(prompt)
     if not alive() or not homeworkEnabled then return false end]=],
     [=[local function hwMove(prompt)

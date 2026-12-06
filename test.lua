@@ -457,16 +457,17 @@ end]=],
 
 source = onyxPatchOnce(
     source,
-    [=[while alive() and homeworkEnabled do
-        local folder = W:FindFirstChild("KosanSpawned")]=],
-    [=[while alive() and homeworkEnabled do
-        if not hwTargetOwnerId() then
-            setStatus("ROLE / MAJIKAN TIDAK VALID - HOMEWORK DIHENTIKAN")
-            homeworkEnabled = false
-            break
-        end
-        local folder = W:FindFirstChild("KosanSpawned")]=],
-    "HOMEWORK FAIL-CLOSED ROLE GUARD"
+    [=[local function homeworkRun()
+    if homeworkBusy then return end]=],
+    [=[local function homeworkRun()
+    if homeworkBusy then return end
+    if not hwTargetOwnerId() then
+        homeworkEnabled = false
+        setStatus("ROLE / MAJIKAN TIDAK VALID - HOMEWORK DIHENTIKAN")
+        pcall(updateButtons)
+        return
+    end]=],
+    "HOMEWORK FAIL-CLOSED ROLE CHECK AT START"
 )
 
 source = onyxPatchOnce(

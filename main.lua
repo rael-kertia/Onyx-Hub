@@ -30,7 +30,7 @@ local legacyPlayerGui = game:GetService("Players").LocalPlayer:FindFirstChildOfC
 local legacyFarmGui = legacyPlayerGui and legacyPlayerGui:FindFirstChild("RaelFarmFeedConvert")
 if legacyFarmGui then legacyFarmGui:Destroy() end
 
-local url = "https://raw.githubusercontent.com/rael-kertia/Onyx-Hub/main/onyx_hub.lua?v=homework-role-final-20261207-r9"
+local url = "https://raw.githubusercontent.com/rael-kertia/Onyx-Hub/main/onyx_hub.lua?v=homework-role-final-20261207-r10"
 local response = game:HttpGet(url)
 response = response:gsub("homework%-trash%-lock%-20261202%-r1", "homework-role-final-20261207-r9")
 assert(type(response) == "string" and #response > 10000, "ONYX HUB: core gagal diunduh")
@@ -549,19 +549,36 @@ source = onyxPatchOnce(
     "HOMEWORK ROLE HELPERS BEFORE MOVEMENT"
 )
 
-source = onyxPatchOnce(
-    source,
-    [=[local function hwOwnsHouse(house)
+-- Core dapat tiba pada salah satu dari dua bentuk, bergantung pada
+-- apakah patch legacy HOMEWORK SCAN ALL HOUSES sudah diterapkan.
+local hwOwnerAnchorOriginal = [=[local function hwOwnsHouse(house)
+    if not house then return false end
+    return tonumber(house:GetAttribute("OwnerUserId")) == player.UserId
+end]=]
+local hwOwnerAnchorLegacy = [=[local function hwOwnsHouse(house)
     if not house then return false end
     local ownerId = tonumber(house:GetAttribute("OwnerUserId"))
     if ownerId == player.UserId or ownerId == 11257181835 then
         return true
     end
     return house.Name:match("^Kos_" .. tostring(player.UserId) .. "_") ~= nil
-end]=],
-    "-- hwOwnsHouse is defined by the role-lock block above.",
-    "REMOVE LEGACY HARDCODED HOMEWORK OWNER FILTER"
-)
+end]=]
+
+local originalAt = source:find(hwOwnerAnchorOriginal, 1, true)
+local legacyAt = source:find(hwOwnerAnchorLegacy, 1, true)
+assert(not (originalAt and legacyAt),
+    "HOMEWORK BRIDGE: dua versi hwOwnsHouse ditemukan sekaligus")
+if originalAt then
+    source = source:sub(1, originalAt - 1)
+        .. "-- hwOwnsHouse is defined by the role-lock block above."
+        .. source:sub(originalAt + #hwOwnerAnchorOriginal)
+elseif legacyAt then
+    source = source:sub(1, legacyAt - 1)
+        .. "-- hwOwnsHouse is defined by the role-lock block above."
+        .. source:sub(legacyAt + #hwOwnerAnchorLegacy)
+else
+    error("HOMEWORK BRIDGE: hwOwnsHouse tidak cocok dengan versi asli maupun legacy")
+end
 
 source = onyxPatchOnce(
     source,

@@ -1,124 +1,163 @@
--- ONYX HOMEWORK ROLE DIAGNOSTIC V1
--- Read-only. Tidak mengaktifkan Homework, tidak bergerak, tidak memicu prompt.
+-- ONYX HOMEWORK ROLE DIAGNOSTIC V2
+-- Read-only: tidak mengaktifkan Homework, bergerak, atau memicu prompt.
 local Players = game:GetService("Players")
 local Workspace = game:GetService("Workspace")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local LP = Players.LocalPlayer
 local lines = {}
-local function add(s) lines[#lines + 1] = tostring(s) end
-local function safe(v)
-    if typeof(v) == "Instance" then return v:GetFullName() end
-    if type(v) == "table") then return "<table>" end
-    return tostring(v)
+
+local function add(value)
+    lines[#lines + 1] = tostring(value)
 end
-local function attrs(obj)
-    local out = {}
-    local ok, data = pcall(function() return obj:GetAttributes() end)
+
+local function safe(value)
+    if typeof(value) == "Instance" then
+        return value:GetFullName()
+    end
+    return tostring(value)
+end
+
+local function relevant(value)
+    local s = tostring(value):lower()
+    local words = {"role", "owner", "bos", "majikan", "kerja", "employ", "job", "worker", "homework", "kosan", "rumah", "zona", "zone", "house"}
+    for _, word in ipairs(words) do
+        if string.find(s, word, 1, true) then
+            return true
+        end
+    end
+    return false
+end
+
+local function getAttrs(obj)
+    local result = {}
+    local ok, data = pcall(function()
+        return obj:GetAttributes()
+    end)
     if ok then
-        for k, v in pairs(data) do
-            local key = tostring(k):lower()
-            if key:find("role") or key:find("owner") or key:find("bos")
-            or key:find("majikan") or key:find("kerja") or key:find("employ")
-            or key:find("job") or key:find("worker") or key:find("house")
-            or key:find("kosan") or key:find("zone") or key:find("rumah") then
-                out[#out + 1] = tostring(k) .. "=" .. safe(v)
+        for key, value in pairs(data) do
+            if relevant(key) then
+                result[#result + 1] = tostring(key) .. "=" .. safe(value)
             end
         end
     end
-    table.sort(out)
-    return #out > 0 and table.concat(out, ", ") or "-"
+    table.sort(result)
+    if #result == 0 then
+        return "-"
+    end
+    return table.concat(result, ", ")
 end
-local function relevantName(s)
-    s = tostring(s):lower()
-    return s:find("role") or s:find("owner") or s:find("bos")
-        or s:find("majikan") or s:find("kerja") or s:find("employ")
-        or s:find("job") or s:find("worker") or s:find("homework")
-        or s:find("kosan") or s:find("rumah") or s:find("zona")
-end
-local function collectValues(root, label, limit)
-    local n = 0
-    if not root then return end
+
+local function scanValues(root, label, limit)
+    if not root then
+        add(label .. ": root tidak ditemukan")
+        return
+    end
+    local count = 0
     for _, obj in ipairs(root:GetDescendants()) do
-        if n >= limit then break end
-        if obj:IsA("StringValue") or obj:IsA("IntValue")
-        or obj:IsA("NumberValue") or obj:IsA("BoolValue") then
-            if relevantName(obj.Name) or relevantName(obj.Parent and obj.Parent.Name) then
+        if count >= limit then
+            break
+        end
+        if obj:IsA("StringValue") or obj:IsA("IntValue") or obj:IsA("NumberValue") or obj:IsA("BoolValue") then
+            if relevant(obj.Name) or (obj.Parent and relevant(obj.Parent.Name)) then
                 add(label .. " VALUE " .. obj:GetFullName() .. "=" .. safe(obj.Value))
-                n += 1
+                count = count + 1
             end
         elseif obj:IsA("TextLabel") or obj:IsA("TextButton") or obj:IsA("TextBox") then
-            local t = tostring(obj.Text or "")
-            if t ~= "" and (relevantName(obj.Name) or relevantName(t)) then
-                add(label .. " TEXT " .. obj:GetFullName() .. "=[" .. t:gsub("\\n", " ") .. "]")
-                n += 1
+            local value = tostring(obj.Text or "")
+            if value ~= "" and (relevant(obj.Name) or relevant(value)) then
+                add(label .. " TEXT " .. obj:GetFullName() .. "=[" .. value:gsub("\n", " ") .. "]")
+                count = count + 1
             end
         end
     end
-    if n == 0 then add(label .. " VALUE/TEXT: tidak ada yang cocok") end
+    if count == 0 then
+        add(label .. ": tidak ada nilai/teks terkait")
+    end
 end
 
-add("=== ONYX HOMEWORK ROLE DIAGNOSTIC V1 ===")
-add("Waktu: " .. os.date("%Y-%m-%d %H:%M:%S"))
-add("Player: " .. LP.Name .. " | UserId=" .. LP.UserId)
-add("LocalPlayer Attributes: " .. attrs(LP))
-local char = LP.Character
-if char then add("Character Attributes: " .. attrs(char)) end
-local backpack = LP:FindFirstChildOfClass("Backpack")
-if backpack then add("Backpack Attributes: " .. attrs(backpack)) end
-collectValues(LP, "PLAYER", 80)
-local pg = LP:FindFirstChildOfClass("PlayerGui")
-collectValues(pg, "PLAYERGUI", 120)
+local ok, err = pcall(function()
+    add("=== ONYX HOMEWORK ROLE DIAGNOSTIC V2 ===")
+    add("Player: " .. LP.Name .. " | UserId=" .. tostring(LP.UserId))
+    add("LocalPlayer Attributes: " .. getAttrs(LP))
+    if LP.Character then
+        add("Character Attributes: " .. getAttrs(LP.Character))
+    end
+    local backpack = LP:FindFirstChildOfClass("Backpack")
+    if backpack then
+        add("Backpack Attributes: " .. getAttrs(backpack))
+    end
+    scanValues(LP, "PLAYER", 80)
+    scanValues(LP:FindFirstChildOfClass("PlayerGui"), "PLAYERGUI", 120)
 
-add("--- PLAYER LIST / ATTRIBUTES ---")
-for _, p in ipairs(Players:GetPlayers()) do
-    add("PLAYER " .. p.Name .. " | UserId=" .. p.UserId .. " | Attr: " .. attrs(p))
-end
+    add("--- PLAYER LIST ---")
+    for _, player in ipairs(Players:GetPlayers()) do
+        add("PLAYER " .. player.Name .. " | UserId=" .. tostring(player.UserId) .. " | Attr: " .. getAttrs(player))
+    end
 
-add("--- KOSANSPAWNED / OWNER INDEX ---")
-local folder = Workspace:FindFirstChild("KosanSpawned")
-if not folder then
-    add("Workspace.KosanSpawned: TIDAK DITEMUKAN")
-else
-    local counts, samples, total = {}, {}, 0
-    for _, house in ipairs(folder:GetChildren()) do
-        if house:IsA("Model") then
-            total += 1
-            local owner = house:GetAttribute("OwnerUserId")
-            local key = owner == nil and "NIL" or tostring(owner)
-            counts[key] = (counts[key] or 0) + 1
-            if #samples < 45 then
-                local prompts = 0
-                for _, d in ipairs(house:GetDescendants()) do
-                    if d:IsA("ProximityPrompt") and d.Name == "BersihkanPrompt" then
-                        prompts += 1
+    add("--- KOSANSPAWNED ---")
+    local folder = Workspace:FindFirstChild("KosanSpawned")
+    if not folder then
+        add("Workspace.KosanSpawned tidak ditemukan")
+    else
+        local counts = {}
+        local total = 0
+        for _, house in ipairs(folder:GetChildren()) do
+            if house:IsA("Model") then
+                total = total + 1
+                local owner = house:GetAttribute("OwnerUserId")
+                local key = owner == nil and "NIL" or tostring(owner)
+                counts[key] = (counts[key] or 0) + 1
+                local promptCount = 0
+                for _, descendant in ipairs(house:GetDescendants()) do
+                    if descendant:IsA("ProximityPrompt") and descendant.Name == "BersihkanPrompt" then
+                        promptCount = promptCount + 1
                     end
                 end
-                samples[#samples + 1] = house.Name .. " | OwnerUserId=" .. key
-                    .. " | HouseAttr={" .. attrs(house) .. "} | BersihkanPrompt=" .. prompts
+                if total <= 45 then
+                    add("HOUSE " .. house.Name .. " | OwnerUserId=" .. key .. " | Attr={" .. getAttrs(house) .. "} | BersihkanPrompt=" .. tostring(promptCount))
+                end
             end
         end
-    end
-    add("Jumlah Model rumah/zona: " .. total)
-    for owner, count in pairs(counts) do add("OWNER COUNT " .. owner .. " = " .. count) end
-    for _, s in ipairs(samples) do add("HOUSE " .. s) end
-end
-
-add("--- INSTANCE ATTRIBUTES TERKAIT ROLE/MAJIKAN ---")
-local roots = {Workspace, game:GetService("ReplicatedStorage")}
-local found, scanned = 0, 0
-for _, root in ipairs(roots) do
-    for _, obj in ipairs(root:GetDescendants()) do
-        scanned += 1
-        if found >= 100 then break end
-        local a = attrs(obj)
-        if a ~= "-" then
-            add("INSTANCE " .. obj:GetFullName() .. " [" .. a .. "]")
-            found += 1
+        add("Jumlah Model rumah/zona: " .. tostring(total))
+        for owner, count in pairs(counts) do
+            add("OWNER COUNT " .. owner .. "=" .. tostring(count))
         end
     end
+
+    add("--- ROLE/EMPLOYER ATTRIBUTES IN WORLD + REPLICATEDSTORAGE ---")
+    local roots = {Workspace, ReplicatedStorage}
+    local found = 0
+    for _, root in ipairs(roots) do
+        for _, obj in ipairs(root:GetDescendants()) do
+            local attributes = getAttrs(obj)
+            if attributes ~= "-" then
+                add("INSTANCE " .. obj:GetFullName() .. " [" .. attributes .. "]")
+                found = found + 1
+                if found >= 100 then
+                    break
+                end
+            end
+        end
+        if found >= 100 then
+            break
+        end
+    end
+    add("Attribute matches: " .. tostring(found))
+    add("=== END DIAGNOSTIC ===")
+end)
+
+if not ok then
+    add("DIAGNOSTIC RUNTIME ERROR: " .. tostring(err))
 end
-add("Instance scan: " .. scanned .. " | attribute matches: " .. found)
-add("=== END DIAGNOSTIC ===")
+
 local report = table.concat(lines, "\n")
-pcall(function() if setclipboard then setclipboard(report) end end)
-pcall(function() warn(report) end)
-print("ONYX HOMEWORK DIAGNOSTIC selesai. Laporan disalin ke clipboard jika didukung executor.")
+local copied = false
+if type(setclipboard) == "function" then
+    copied = pcall(setclipboard, report)
+end
+if type(warn) == "function" then
+    pcall(warn, report)
+end
+if type(print) == "function" then
+    pcall(print, "Homework diagnostic selesai. Clipboard success=" .. tostring(copied))
+end

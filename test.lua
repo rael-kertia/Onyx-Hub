@@ -352,7 +352,7 @@ local function hwUse(prompt)
     and env.ONYX_HOMEWORK_ACTION_BUSY == true do
         task.wait(0.05)
     end
-    if not alive() or not homeworkEnabled then return false end
+    if not alive() or not homeworkEnabled or not hwPromptAllowed(prompt) then return false end
 
     -- Auto Clean may have completed this exact prompt while Homework waited.
     -- Treat an already-gone/disabled prompt as completed, not as a Homework failure.
@@ -382,7 +382,7 @@ source = onyxPatchOnce(
 
 
 -- HOMEWORK ROLE LOCK TEST
--- Resolve owner from role relationship; fail closed on unknown/ambiguous role.
+-- Helpers are declared before hwMove/hwUse so all local references are in scope.
 local roleLockPatch = [=[
 local function hwTargetOwnerId()
     local role = tostring(player:GetAttribute("KokosanRole") or ""):lower()
@@ -390,7 +390,6 @@ local function hwTargetOwnerId()
     if role == "owner" then
         return player.UserId
     end
-
     if role ~= "karyawan" then
         return nil
     end
@@ -403,11 +402,9 @@ local function hwTargetOwnerId()
             table.insert(matches, candidate.UserId)
         end
     end
-
     if #matches == 1 then
         return matches[1]
     end
-
     return nil
 end
 
@@ -439,6 +436,13 @@ end
 
 source = onyxPatchOnce(
     source,
+    "local function hwMove(prompt)",
+    roleLockPatch .. "local function hwMove(prompt)",
+    "HOMEWORK ROLE HELPERS BEFORE MOVEMENT"
+)
+
+source = onyxPatchOnce(
+    source,
     [=[local function hwOwnsHouse(house)
     if not house then return false end
     local ownerId = tonumber(house:GetAttribute("OwnerUserId"))
@@ -447,8 +451,8 @@ source = onyxPatchOnce(
     end
     return house.Name:match("^Kos_" .. tostring(player.UserId) .. "_") ~= nil
 end]=],
-    roleLockPatch,
-    "HOMEWORK ROLE TARGET LOCK"
+    "-- hwOwnsHouse is defined by the role-lock block above.",
+    "REMOVE LEGACY HARDCODED HOMEWORK OWNER FILTER"
 )
 
 source = onyxPatchOnce(

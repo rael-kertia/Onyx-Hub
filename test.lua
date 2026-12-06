@@ -30,9 +30,8 @@ local legacyPlayerGui = game:GetService("Players").LocalPlayer:FindFirstChildOfC
 local legacyFarmGui = legacyPlayerGui and legacyPlayerGui:FindFirstChild("RaelFarmFeedConvert")
 if legacyFarmGui then legacyFarmGui:Destroy() end
 
-local url = "https://raw.githubusercontent.com/rael-kertia/Onyx-Hub/main/onyx_hub.lua?v=homework-role-test-20261207-r3"
+local url = "https://raw.githubusercontent.com/rael-kertia/Onyx-Hub/main/onyx_hub.lua?v=homework-trash-lock-20261202-r1"
 local response = game:HttpGet(url)
-response = response:gsub("homework%-trash%-lock%-20261202%-r1", "homework-role-test-20261207-r4")
 assert(type(response) == "string" and #response > 10000, "ONYX HUB: core gagal diunduh")
 
 local wrapperPatchMarker = "wrapper = wrapper:sub(1, at - 1) .. patch .. \"\\n\" .. wrapper:sub(at)"
@@ -353,7 +352,7 @@ local function hwUse(prompt)
     and env.ONYX_HOMEWORK_ACTION_BUSY == true do
         task.wait(0.05)
     end
-    if not alive() or not homeworkEnabled or not hwPromptAllowed(prompt) then return false end
+    if not alive() or not homeworkEnabled then return false end
 
     -- Auto Clean may have completed this exact prompt while Homework waited.
     -- Treat an already-gone/disabled prompt as completed, not as a Homework failure.
@@ -379,101 +378,6 @@ source = onyxPatchOnce(
     "local function hwWaitCarry(value)",
     hwUseBridge .. "local function hwWaitCarry(value)",
     "HOMEWORK ACTION BRIDGE INSERT"
-)
-
-
--- HOMEWORK ROLE LOCK TEST
--- Helpers are declared before hwMove/hwUse so all local references are in scope.
-local roleLockPatch = [=[
-local function hwTargetOwnerId()
-    local role = tostring(player:GetAttribute("KokosanRole") or ""):lower()
-
-    if role == "owner" then
-        return player.UserId
-    end
-    if role ~= "karyawan" then
-        return nil
-    end
-
-    local matches = {}
-    for _, candidate in ipairs(game:GetService("Players"):GetPlayers()) do
-        if candidate ~= player
-        and tostring(candidate:GetAttribute("KokosanRole") or ""):lower() == "owner"
-        and tonumber(candidate:GetAttribute("BosUserId")) == player.UserId then
-            table.insert(matches, candidate.UserId)
-        end
-    end
-    if #matches == 1 then
-        return matches[1]
-    end
-    return nil
-end
-
-local function hwOwnsHouse(house)
-    if not house then return false end
-    local targetOwnerId = hwTargetOwnerId()
-    if not targetOwnerId then return false end
-    return tonumber(house:GetAttribute("OwnerUserId")) == targetOwnerId
-end
-
-local function hwPromptAllowed(prompt)
-    if not prompt or not prompt.Parent then return false end
-    local folder = W:FindFirstChild("KosanSpawned")
-    local node = prompt
-
-    while node and node.Parent do
-        if folder and node.Parent == folder then
-            return hwOwnsHouse(node)
-        end
-        if node.Parent == W then
-            return prompt.Name == "BuangPrompt"
-                and node.Name:match("^ZonaSpawanGedung") ~= nil
-        end
-        node = node.Parent
-    end
-    return false
-end
-]=]
-
-source = onyxPatchOnce(
-    source,
-    "local function hwMove(prompt)",
-    roleLockPatch .. "local function hwMove(prompt)",
-    "HOMEWORK ROLE HELPERS BEFORE MOVEMENT"
-)
-
-source = onyxPatchOnce(
-    source,
-    [=[local function hwOwnsHouse(house)
-    if not house then return false end
-    return tonumber(house:GetAttribute("OwnerUserId")) == player.UserId
-end]=],
-    "-- hwOwnsHouse is defined by the role-lock block above.",
-    "REMOVE LEGACY HARDCODED HOMEWORK OWNER FILTER"
-)
-
-source = onyxPatchOnce(
-    source,
-    [=[local function homeworkRun()
-    if homeworkBusy then return end]=],
-    [=[local function homeworkRun()
-    if homeworkBusy then return end
-    if not hwTargetOwnerId() then
-        homeworkEnabled = false
-        setStatus("ROLE / MAJIKAN TIDAK VALID - HOMEWORK DIHENTIKAN")
-        pcall(updateButtons)
-        return
-    end]=],
-    "HOMEWORK FAIL-CLOSED ROLE CHECK AT START"
-)
-
-source = onyxPatchOnce(
-    source,
-    [=[local function hwMove(prompt)
-    if not alive() or not homeworkEnabled then return false end]=],
-    [=[local function hwMove(prompt)
-    if not alive() or not homeworkEnabled or not hwPromptAllowed(prompt) then return false end]=],
-    "HOMEWORK PRE-MOVE OWNER VALIDATION"
 )
 
 ]====]

@@ -30,8 +30,9 @@ local legacyPlayerGui = game:GetService("Players").LocalPlayer:FindFirstChildOfC
 local legacyFarmGui = legacyPlayerGui and legacyPlayerGui:FindFirstChild("RaelFarmFeedConvert")
 if legacyFarmGui then legacyFarmGui:Destroy() end
 
-local url = "https://raw.githubusercontent.com/rael-kertia/Onyx-Hub/main/onyx_hub.lua?v=homework-trash-lock-20261202-r1"
+local url = "https://raw.githubusercontent.com/rael-kertia/Onyx-Hub/main/onyx_hub.lua?v=homework-role-final-20261207-r8"
 local response = game:HttpGet(url)
+response = response:gsub("homework%-trash%-lock%-20261202%-r1", "homework-role-final-20261207-r8")
 assert(type(response) == "string" and #response > 10000, "ONYX HUB: core gagal diunduh")
 
 local wrapperPatchMarker = "wrapper = wrapper:sub(1, at - 1) .. patch .. \"\\n\" .. wrapper:sub(at)"
@@ -346,13 +347,46 @@ source = onyxPatchOnce(
 )
 
 local hwUseBridge = [=[
+local function hwIsHouseCleanPrompt(prompt)
+    if not prompt or not prompt:IsA("ProximityPrompt") then return false end
+    local action = tostring(prompt.ActionText or ""):lower()
+    local name = tostring(prompt.Name or ""):lower()
+    local object = tostring(prompt.ObjectText or ""):lower()
+    return action:find("bersihkan", 1, true) ~= nil
+        or name:find("bersihkan", 1, true) ~= nil
+        or object:find("bersihkan", 1, true) ~= nil
+end
+
+local function hwEquipSapuBiasa(prompt)
+    if not hwIsHouseCleanPrompt(prompt) then return end
+    local character = player.Character
+    local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+    if not character or not humanoid then return end
+    local backpack = player:FindFirstChildOfClass("Backpack")
+        or player:FindFirstChild("Backpack")
+    local function findBroom(container)
+        if not container then return nil end
+        for _, item in ipairs(container:GetChildren()) do
+            if item:IsA("Tool") then
+                local normalized = item.Name:lower():gsub("[%s_%-]", "")
+                if normalized == "sapubiasa" then return item end
+            end
+        end
+        return nil
+    end
+    local tool = findBroom(character) or findBroom(backpack)
+    if not tool or tool.Parent == character then return end
+    pcall(function() humanoid:EquipTool(tool) end)
+    task.wait(0.25)
+end
+
 local function hwUse(prompt)
     -- Shared prompt mutex: Homework waits while Auto Clean is interacting.
     while alive() and homeworkEnabled
     and env.ONYX_HOMEWORK_ACTION_BUSY == true do
         task.wait(0.05)
     end
-    if not alive() or not homeworkEnabled then return false end
+    if not alive() or not homeworkEnabled or not hwPromptAllowed(prompt) then return false end
 
     -- Auto Clean may have completed this exact prompt while Homework waited.
     -- Treat an already-gone/disabled prompt as completed, not as a Homework failure.
@@ -362,6 +396,7 @@ local function hwUse(prompt)
 
     env.ONYX_HOMEWORK_ACTION_BUSY = true
     local ok, result = xpcall(function()
+        hwEquipSapuBiasa(prompt)
         return hwUseImpl(prompt)
     end, function(err)
         return err
@@ -378,6 +413,174 @@ source = onyxPatchOnce(
     "local function hwWaitCarry(value)",
     hwUseBridge .. "local function hwWaitCarry(value)",
     "HOMEWORK ACTION BRIDGE INSERT"
+)
+
+
+-- HOMEWORK ROLE LOCK TEST
+-- Helpers are declared before hwMove/hwUse so all local references are in scope.
+local roleLockPatch = [=[
+local hwEmployerCache = {
+    checkedAt = 0,
+    userId = nil,
+    valid = false
+}
+
+local function hwExtractEmployerId(value, depth, seen)
+    if depth > 3 or value == nil then return nil end
+
+    local valueType = typeof(value)
+    if valueType == "Instance" then
+        if value:IsA("Player") then return tonumber(value.UserId) end
+        return nil
+    end
+
+    if valueType == "number" then
+        if value > 0 and value % 1 == 0 then return value end
+        return nil
+    end
+
+    if valueType == "string" then
+        local id = tonumber(value)
+        if id and id > 0 and id % 1 == 0 then return id end
+        return nil
+    end
+
+    if type(value) ~= "table" then return nil end
+    seen = seen or {}
+    if seen[value] then return nil end
+    seen[value] = true
+
+    -- Hanya field identitas bos yang eksplisit; tidak membaca daftar GetBosses.
+    for _, key in ipairs({"uid", "userId", "UserId", "ownerUserId", "OwnerUserId"}) do
+        local candidate = value[key]
+        if candidate ~= nil then
+            local id = hwExtractEmployerId(candidate, depth + 1, seen)
+            if id then return id end
+        end
+    end
+
+    for _, key in ipairs({"boss", "owner", "data", "result"}) do
+        local nested = value[key]
+        if type(nested) == "table" then
+            local id = hwExtractEmployerId(nested, depth + 1, seen)
+            if id then return id end
+        end
+    end
+    return nil
+end
+
+local function hwTargetOwnerId()
+    local role = tostring(player:GetAttribute("KokosanRole") or ""):lower()
+    if role == "owner" then
+        return player.UserId
+    end
+    if role ~= "karyawan" then
+        return nil
+    end
+
+    -- Cache singkat agar RemoteFunction tidak dipanggil pada setiap prompt.
+    if os.clock() - hwEmployerCache.checkedAt < 2 then
+        return hwEmployerCache.valid and hwEmployerCache.userId or nil
+    end
+    hwEmployerCache.checkedAt = os.clock()
+    hwEmployerCache.valid = false
+    hwEmployerCache.userId = nil
+
+    local replicated = game:GetService("ReplicatedStorage")
+    local nk = replicated:FindFirstChild("NKSystem")
+    local packages = nk and nk:FindFirstChild("Packages")
+    local knit = packages and packages:FindFirstChild("Knit")
+    local services = knit and knit:FindFirstChild("Services")
+    local service = services and services:FindFirstChild("KaryawanService")
+    local rf = service and service:FindFirstChild("RF")
+    local getMyBoss = rf and rf:FindFirstChild("GetMyBoss")
+
+    if not getMyBoss or not getMyBoss:IsA("RemoteFunction") then
+        return nil
+    end
+
+    local ok, result = pcall(function()
+        return getMyBoss:InvokeServer()
+    end)
+    if not ok or result == nil then
+        return nil
+    end
+
+    local employerId = hwExtractEmployerId(result, 0)
+    if not employerId or employerId == player.UserId then
+        return nil
+    end
+
+    hwEmployerCache.userId = employerId
+    hwEmployerCache.valid = true
+    return employerId
+end
+
+local function hwOwnsHouse(house)
+    if not house then return false end
+    local targetOwnerId = hwTargetOwnerId()
+    if not targetOwnerId then return false end
+    return tonumber(house:GetAttribute("OwnerUserId")) == targetOwnerId
+end
+
+local function hwPromptAllowed(prompt)
+    if not prompt or not prompt.Parent then return false end
+    local folder = W:FindFirstChild("KosanSpawned")
+    local node = prompt
+
+    while node and node.Parent do
+        if folder and node.Parent == folder then
+            return hwOwnsHouse(node)
+        end
+        if node.Parent == W then
+            return prompt.Name == "BuangPrompt"
+                and node.Name:match("^ZonaSpawanGedung") ~= nil
+        end
+        node = node.Parent
+    end
+    return false
+end
+]=]
+
+source = onyxPatchOnce(
+    source,
+    "local function hwMove(prompt)",
+    roleLockPatch .. "local function hwMove(prompt)",
+    "HOMEWORK ROLE HELPERS BEFORE MOVEMENT"
+)
+
+source = onyxPatchOnce(
+    source,
+    [=[local function hwOwnsHouse(house)
+    if not house then return false end
+    return tonumber(house:GetAttribute("OwnerUserId")) == player.UserId
+end]=],
+    "-- hwOwnsHouse is defined by the role-lock block above.",
+    "REMOVE LEGACY HARDCODED HOMEWORK OWNER FILTER"
+)
+
+source = onyxPatchOnce(
+    source,
+    [=[local function homeworkRun()
+    if homeworkBusy then return end]=],
+    [=[local function homeworkRun()
+    if homeworkBusy then return end
+    if not hwTargetOwnerId() then
+        homeworkEnabled = false
+        setStatus("ROLE / MAJIKAN TIDAK VALID - HOMEWORK DIHENTIKAN")
+        pcall(updateButtons)
+        return
+    end]=],
+    "HOMEWORK FAIL-CLOSED ROLE CHECK AT START"
+)
+
+source = onyxPatchOnce(
+    source,
+    [=[local function hwMove(prompt)
+    if not alive() or not homeworkEnabled then return false end]=],
+    [=[local function hwMove(prompt)
+    if not alive() or not homeworkEnabled or not hwPromptAllowed(prompt) then return false end]=],
+    "HOMEWORK PRE-MOVE OWNER VALIDATION"
 )
 
 ]====]

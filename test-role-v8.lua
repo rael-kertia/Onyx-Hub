@@ -135,6 +135,69 @@ assert(not response:find(oldBlock, last + 1, true),
 
 response = response:sub(1, first - 1) .. newBlock .. response:sub(last + 1)
 
+-- HOMEWORK AUTO-EQUIP SAPU BIASA SAAT MEMBERSIHKAN RUMAH
+local hwUseAnchor = "local hwUseBridge = [=[\\nlocal function hwUse(prompt)"
+local hwUseReplacement = [=[local hwUseBridge = [=[
+local function hwIsHouseCleanPrompt(prompt)
+    if not prompt or not prompt:IsA("ProximityPrompt") then return false end
+    local action = tostring(prompt.ActionText or ""):lower()
+    local name = tostring(prompt.Name or ""):lower()
+    local object = tostring(prompt.ObjectText or ""):lower()
+    return action:find("bersihkan", 1, true) ~= nil
+        or name:find("bersihkan", 1, true) ~= nil
+        or object:find("bersihkan", 1, true) ~= nil
+end
+
+local function hwEquipSapuBiasa(prompt)
+    if not hwIsHouseCleanPrompt(prompt) then return end
+
+    local character = player.Character
+    local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+    if not character or not humanoid then return end
+
+    local backpack = player:FindFirstChildOfClass("Backpack")
+        or player:FindFirstChild("Backpack")
+
+    local function findBroom(container)
+        if not container then return nil end
+        for _, item in ipairs(container:GetChildren()) do
+            if item:IsA("Tool") then
+                local normalized = item.Name:lower():gsub("[%s_%-]", "")
+                if normalized == "sapubiasa" then return item end
+            end
+        end
+        return nil
+    end
+
+    local tool = findBroom(character) or findBroom(backpack)
+    if not tool or tool.Parent == character then return end
+
+    pcall(function()
+        humanoid:EquipTool(tool)
+    end)
+    task.wait(0.25)
+end
+
+local function hwUse(prompt)]=]
+
+local hwUseStart, hwUseEnd = response:find(hwUseAnchor, 1, true)
+assert(hwUseStart, "HOMEWORK EQUIP: anchor hwUseBridge tidak ditemukan")
+assert(not response:find(hwUseAnchor, hwUseEnd + 1, true),
+    "HOMEWORK EQUIP: anchor hwUseBridge duplikat")
+response = response:sub(1, hwUseStart - 1)
+    .. hwUseReplacement
+    .. response:sub(hwUseEnd + 1)
+
+local hwUseImplAnchor = "        return hwUseImpl(prompt)"
+local hwUseImplReplacement = "        hwEquipSapuBiasa(prompt)\\n        return hwUseImpl(prompt)"
+local implStart, implEnd = response:find(hwUseImplAnchor, 1, true)
+assert(implStart, "HOMEWORK EQUIP: pemanggilan hwUseImpl tidak ditemukan")
+assert(not response:find(hwUseImplAnchor, implEnd + 1, true),
+    "HOMEWORK EQUIP: pemanggilan hwUseImpl duplikat")
+response = response:sub(1, implStart - 1)
+    .. hwUseImplReplacement
+    .. response:sub(implEnd + 1)
+
 local chunk, compileError = loadstring(response)
 assert(type(chunk) == "function",
     "HOMEWORK V8: kompilasi gagal: " .. tostring(compileError))

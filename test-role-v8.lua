@@ -136,7 +136,7 @@ assert(not response:find(oldBlock, last + 1, true),
 response = response:sub(1, first - 1) .. newBlock .. response:sub(last + 1)
 
 -- HOMEWORK AUTO-EQUIP SAPU BIASA SAAT MEMBERSIHKAN RUMAH
-local hwUseAnchor = "local hwUseBridge = [=[\\nlocal function hwUse(prompt)"
+local hwUseAnchor = "local hwUseBridge = [=[\nlocal function hwUse(prompt)"
 local hwUseReplacement = [=[local hwUseBridge = [=[
 local function hwIsHouseCleanPrompt(prompt)
     if not prompt or not prompt:IsA("ProximityPrompt") then return false end
@@ -189,7 +189,7 @@ response = response:sub(1, hwUseStart - 1)
     .. response:sub(hwUseEnd + 1)
 
 local hwUseImplAnchor = "        return hwUseImpl(prompt)"
-local hwUseImplReplacement = "        hwEquipSapuBiasa(prompt)\\n        return hwUseImpl(prompt)"
+local hwUseImplReplacement = "        hwEquipSapuBiasa(prompt)\n        return hwUseImpl(prompt)"
 local implStart, implEnd = response:find(hwUseImplAnchor, 1, true)
 assert(implStart, "HOMEWORK EQUIP: pemanggilan hwUseImpl tidak ditemukan")
 assert(not response:find(hwUseImplAnchor, implEnd + 1, true),

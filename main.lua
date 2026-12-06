@@ -30,9 +30,9 @@ local legacyPlayerGui = game:GetService("Players").LocalPlayer:FindFirstChildOfC
 local legacyFarmGui = legacyPlayerGui and legacyPlayerGui:FindFirstChild("RaelFarmFeedConvert")
 if legacyFarmGui then legacyFarmGui:Destroy() end
 
-local url = "https://raw.githubusercontent.com/rael-kertia/Onyx-Hub/main/onyx_hub.lua?v=homework-role-final-20261207-r8"
+local url = "https://raw.githubusercontent.com/rael-kertia/Onyx-Hub/main/onyx_hub.lua?v=homework-role-final-20261207-r9"
 local response = game:HttpGet(url)
-response = response:gsub("homework%-trash%-lock%-20261202%-r1", "homework-role-final-20261207-r8")
+response = response:gsub("homework%-trash%-lock%-20261202%-r1", "homework-role-final-20261207-r9")
 assert(type(response) == "string" and #response > 10000, "ONYX HUB: core gagal diunduh")
 
 local wrapperPatchMarker = "wrapper = wrapper:sub(1, at - 1) .. patch .. \"\\n\" .. wrapper:sub(at)"

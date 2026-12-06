@@ -553,7 +553,11 @@ source = onyxPatchOnce(
     source,
     [=[local function hwOwnsHouse(house)
     if not house then return false end
-    return tonumber(house:GetAttribute("OwnerUserId")) == player.UserId
+    local ownerId = tonumber(house:GetAttribute("OwnerUserId"))
+    if ownerId == player.UserId or ownerId == 11257181835 then
+        return true
+    end
+    return house.Name:match("^Kos_" .. tostring(player.UserId) .. "_") ~= nil
 end]=],
     "-- hwOwnsHouse is defined by the role-lock block above.",
     "REMOVE LEGACY HARDCODED HOMEWORK OWNER FILTER"

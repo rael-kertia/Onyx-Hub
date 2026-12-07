@@ -652,8 +652,8 @@ do
 
     local contentScroll = Instance.new("ScrollingFrame")
     contentScroll.Name = "FeatureScroll"
-    contentScroll.Position = UDim2.fromOffset(66, 48)
-    contentScroll.Size = UDim2.new(1, -74, 1, -55)
+    contentScroll.Position = UDim2.fromOffset(90, 48)
+    contentScroll.Size = UDim2.new(1, -98, 1, -55)
     contentScroll.BackgroundTransparency = 1
     contentScroll.BorderSizePixel = 0
     contentScroll.ScrollBarThickness = 3
@@ -871,7 +871,7 @@ do
     -- Icon rail stays available while the expandable control panel is hidden.
     local rail = Instance.new("Frame")
     rail.Name = "OnyxIconRail"
-    rail.Size = UDim2.new(0, 48, 1, -55)
+    rail.Size = UDim2.new(0, 80, 1, -55)
     rail.Position = UDim2.fromOffset(6, 47)
     rail.BackgroundColor3 = Color3.fromRGB(10, 15, 26)
     rail.BorderSizePixel = 0
@@ -1074,11 +1074,289 @@ do
         end
     end)
 
-    connect(menuButton.Activated, function()
-        if not alive() then return end
-        contentScroll.Visible = not contentScroll.Visible
-        menuButton.Text = contentScroll.Visible and "≡" or "›"
+    -- ONYX PAGE NAVIGATION: real pages, one feature category at a time.
+    menuButton:Destroy()
+    if railCaption then railCaption:Destroy() end
+    fxButton.Position = UDim2.new(0, 23, 1, -42)
+    fxButton.Size = UDim2.fromOffset(34, 34)
+
+    -- Home is the active Roblox account profile, not a feature dump.
+    hero.Size = UDim2.new(1, -24, 0, 104)
+    heroTitle.Position = UDim2.fromOffset(100, 22)
+    heroTitle.Size = UDim2.new(1, -112, 0, 26)
+    heroTitle.Text = tostring(player.DisplayName or player.Name)
+    heroTitle.TextSize = 14
+    heroSub.Position = UDim2.fromOffset(100, 49)
+    heroSub.Size = UDim2.new(1, -112, 0, 18)
+    heroSub.Text = "@" .. tostring(player.Name)
+    heroSub.TextSize = 10
+    heroAccent.Position = UDim2.fromOffset(88, 18)
+    heroAccent.Size = UDim2.fromOffset(3, 68)
+
+    local accountAvatar = Instance.new("ImageLabel")
+    accountAvatar.Name = "AccountAvatar"
+    accountAvatar.Size = UDim2.fromOffset(64, 64)
+    accountAvatar.Position = UDim2.fromOffset(14, 20)
+    accountAvatar.BackgroundColor3 = Color3.fromRGB(23, 40, 59)
+    accountAvatar.BorderSizePixel = 0
+    accountAvatar.Image = ""
+    accountAvatar.ZIndex = 6
+    accountAvatar.Parent = hero
+    Instance.new("UICorner", accountAvatar).CornerRadius = UDim.new(1, 0)
+    local avatarStroke = Instance.new("UIStroke")
+    avatarStroke.Color = Color3.fromRGB(87, 222, 220)
+    avatarStroke.Thickness = 1.5
+    avatarStroke.Parent = accountAvatar
+
+    task.spawn(function()
+        local ok, image = pcall(function()
+            return game:GetService("Players"):GetUserThumbnailAsync(
+                player.UserId,
+                Enum.ThumbnailType.HeadShot,
+                Enum.ThumbnailSize.Size100x100
+            )
+        end)
+        if ok and accountAvatar.Parent then accountAvatar.Image = image end
     end)
+
+    local accountIdText = Instance.new("TextLabel")
+    accountIdText.Name = "AccountUserId"
+    accountIdText.Size = UDim2.new(1, -112, 0, 18)
+    accountIdText.Position = UDim2.fromOffset(100, 69)
+    accountIdText.BackgroundTransparency = 1
+    accountIdText.Text = "USER ID  •  " .. tostring(player.UserId)
+    accountIdText.TextColor3 = Color3.fromRGB(132, 169, 194)
+    accountIdText.TextSize = 9
+    accountIdText.Font = Enum.Font.GothamMedium
+    accountIdText.TextXAlignment = Enum.TextXAlignment.Left
+    accountIdText.ZIndex = 6
+    accountIdText.Parent = hero
+
+    local metricAge = contentScroll:FindFirstChild("MetricModules")
+    local metricId = contentScroll:FindFirstChild("MetricInterface")
+    local metricSession = contentScroll:FindFirstChild("MetricSession")
+    local function updateMetric(card, label, value)
+        if not card then return end
+        local labels = {}
+        for _, child in ipairs(card:GetChildren()) do
+            if child:IsA("TextLabel") then table.insert(labels, child) end
+        end
+        if labels[1] then labels[1].Text = label end
+        if labels[2] then labels[2].Text = value end
+    end
+    updateMetric(metricAge, "ACCOUNT AGE", tostring(player.AccountAge) .. " DAYS")
+    updateMetric(metricId, "USER ID", tostring(player.UserId))
+    updateMetric(metricSession, "SCRIPT", "ONLINE")
+    for _, card in ipairs({metricAge, metricId, metricSession}) do
+        if card then
+            card.Position = UDim2.new(card.Position.X.Scale, card.Position.X.Offset, 0, 124)
+            card.Size = UDim2.new(1 / 3, -7, 0, 48)
+        end
+    end
+    section.Position = UDim2.fromOffset(12, 181)
+    section.Text = "ACCOUNT OVERVIEW"
+
+    local pageTitle = Instance.new("TextLabel")
+    pageTitle.Name = "OnyxPageTitle"
+    pageTitle.Size = UDim2.new(1, -24, 0, 26)
+    pageTitle.Position = UDim2.fromOffset(12, 8)
+    pageTitle.BackgroundTransparency = 1
+    pageTitle.TextColor3 = Color3.fromRGB(229, 242, 255)
+    pageTitle.TextSize = 15
+    pageTitle.Font = Enum.Font.GothamBlack
+    pageTitle.TextXAlignment = Enum.TextXAlignment.Left
+    pageTitle.ZIndex = 7
+    pageTitle.Visible = false
+    pageTitle.Parent = contentScroll
+
+    local emptyPage = Instance.new("TextLabel")
+    emptyPage.Name = "OnyxEmptyPage"
+    emptyPage.Size = UDim2.new(1, -24, 0, 64)
+    emptyPage.Position = UDim2.fromOffset(12, 48)
+    emptyPage.BackgroundColor3 = Color3.fromRGB(17, 29, 46)
+    emptyPage.BorderSizePixel = 0
+    emptyPage.Text = "No controls in this category yet"
+    emptyPage.TextColor3 = Color3.fromRGB(143, 164, 188)
+    emptyPage.TextSize = 10
+    emptyPage.Font = Enum.Font.GothamMedium
+    emptyPage.TextWrapped = true
+    emptyPage.ZIndex = 5
+    emptyPage.Visible = false
+    emptyPage.Parent = contentScroll
+    Instance.new("UICorner", emptyPage).CornerRadius = UDim.new(0, 9)
+    local emptyStroke = Instance.new("UIStroke")
+    emptyStroke.Color = Color3.fromRGB(48, 67, 91)
+    emptyStroke.Transparency = 0.35
+    emptyStroke.Parent = emptyPage
+
+    local pages = {
+        {id = "Home", label = "HOME", icon = "⌂"},
+        {id = "Auto ACC", label = "ACC", icon = "A"},
+        {id = "Homework", label = "HOMEWORK", icon = "H"},
+        {id = "Gacha", label = "GACHA", icon = "✦"},
+        {id = "Automation", label = "AUTO", icon = "⚙"},
+        {id = "Utilities", label = "TOOLS", icon = "⋯"}
+    }
+    local navButtons = {}
+    local pageControls = {}
+    local function getControlPage(control)
+        local name = tostring(control.Name or ""):lower()
+        local caption = control:IsA("TextButton") and tostring(control.Text or ""):lower() or ""
+        local key = name .. " " .. caption
+        if key:find("homework", 1, true) then return "Homework" end
+        if key:find("gacha", 1, true) then return "Gacha" end
+        if key:find("autoacc", 1, true) or key:find("auto acc", 1, true) then return "Auto ACC" end
+        if key:find("clean", 1, true) or key:find("jam", 1, true)
+        or key:find("afk", 1, true) or key:find("tp", 1, true)
+        or key:find("automation", 1, true) then return "Automation" end
+        return "Utilities"
+    end
+
+    for _, child in ipairs(contentScroll:GetChildren()) do
+        if child:IsA("GuiObject") and child:IsA("TextButton") then
+            local category = getControlPage(child)
+            pageControls[category] = pageControls[category] or {}
+            table.insert(pageControls[category], child)
+        end
+    end
+
+    local function showPage(pageId)
+        if not alive() then return end
+        local isHome = pageId == "Home"
+        hero.Visible = isHome
+        section.Visible = isHome
+        pageTitle.Visible = not isHome
+        if isHome then
+            for _, card in ipairs({metricAge, metricId, metricSession}) do
+                if card then card.Visible = true end
+            end
+        else
+            pageTitle.Text = string.upper(pageId)
+            for _, card in ipairs({metricAge, metricId, metricSession}) do
+                if card then card.Visible = false end
+            end
+        end
+
+        local visibleCount = 0
+        local y = 46
+        for _, page in ipairs(pages) do
+            for _, control in ipairs(pageControls[page.id] or {}) do
+                local visible = page.id == pageId
+                control.Visible = visible
+                if visible then
+                    control.Position = UDim2.new(0, 12, 0, y)
+                    control.Size = UDim2.new(1, -24, 0, 40)
+                    control.ZIndex = 7
+                    y = y + 48
+                    visibleCount = visibleCount + 1
+                end
+            end
+        end
+        if not isHome and visibleCount == 0 then
+            emptyPage.Text = pageId == "Auto ACC"
+                and "Auto ACC controls will appear here."
+                or "No controls in this category yet."
+            emptyPage.Visible = true
+        else
+            emptyPage.Visible = false
+        end
+        contentScroll.CanvasPosition = Vector2.new(0, 0)
+        contentScroll.CanvasSize = UDim2.new(0, 0, 0,
+            isHome and 190 or math.max(128, y + 8))
+        for _, item in ipairs(pages) do
+            local button = navButtons[item.id]
+            if button then
+                local selected = item.id == pageId
+                button.BackgroundColor3 = selected
+                    and Color3.fromRGB(24, 65, 78)
+                    or Color3.fromRGB(14, 25, 40)
+                button.TextColor3 = selected
+                    and Color3.fromRGB(135, 245, 230)
+                    or Color3.fromRGB(143, 165, 188)
+                local stroke = button:FindFirstChildOfClass("UIStroke")
+                if stroke then
+                    stroke.Transparency = selected and 0.12 or 0.78
+                    stroke.Color = selected
+                        and Color3.fromRGB(79, 221, 219)
+                        or Color3.fromRGB(68, 93, 120)
+                end
+            end
+        end
+    end
+
+    for index, item in ipairs(pages) do
+        local button = Instance.new("TextButton")
+        button.Name = "Nav_" .. item.id:gsub("%s+", "")
+        button.Size = UDim2.new(1, -10, 0, 28)
+        button.Position = UDim2.fromOffset(5, 59 + (index - 1) * 32)
+        button.BackgroundColor3 = Color3.fromRGB(14, 25, 40)
+        button.BorderSizePixel = 0
+        button.Text = item.icon .. "  " .. item.label
+        button.TextColor3 = Color3.fromRGB(143, 165, 188)
+        button.TextSize = 8
+        button.Font = Enum.Font.GothamBold
+        button.TextWrapped = true
+        button.ZIndex = 43
+        button.Parent = rail
+        Instance.new("UICorner", button).CornerRadius = UDim.new(0, 7)
+        local stroke = Instance.new("UIStroke")
+        stroke.Color = Color3.fromRGB(68, 93, 120)
+        stroke.Transparency = 0.78
+        stroke.Thickness = 1
+        stroke.Parent = button
+        navButtons[item.id] = button
+        connect(button.Activated, function() showPage(item.id) end)
+    end
+
+    -- Animated neon perimeter and branded minimize bubble.
+    local perimeter = frame:FindFirstChildOfClass("UIStroke")
+    if not perimeter then
+        perimeter = Instance.new("UIStroke")
+        perimeter.Parent = frame
+    end
+    perimeter.Thickness = 2
+    perimeter.Color = Color3.fromRGB(83, 215, 224)
+    perimeter.Transparency = 0.12
+    local perimeterGradient = perimeter:FindFirstChildOfClass("UIGradient")
+        or Instance.new("UIGradient")
+    perimeterGradient.Color = ColorSequence.new({
+        ColorSequenceKeypoint.new(0, Color3.fromRGB(69, 224, 226)),
+        ColorSequenceKeypoint.new(0.48, Color3.fromRGB(127, 105, 255)),
+        ColorSequenceKeypoint.new(1, Color3.fromRGB(69, 224, 226))
+    })
+    perimeterGradient.Parent = perimeter
+    TweenService:Create(
+        perimeterGradient,
+        TweenInfo.new(8, Enum.EasingStyle.Linear, Enum.EasingDirection.InOut, -1),
+        {Rotation = 360}
+    ):Play()
+    TweenService:Create(
+        perimeter,
+        TweenInfo.new(2.4, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
+        {Transparency = 0.48}
+    ):Play()
+
+    miniButton.Size = UDim2.fromOffset(54, 54)
+    miniButton.Text = "◆"
+    miniButton.TextSize = 24
+    miniButton.Font = Enum.Font.GothamBlack
+    miniButton.BackgroundColor3 = Color3.fromRGB(12, 24, 40)
+    local miniStroke = miniButton:FindFirstChildOfClass("UIStroke")
+        or Instance.new("UIStroke")
+    miniStroke.Thickness = 2
+    miniStroke.Color = Color3.fromRGB(89, 224, 230)
+    miniStroke.Parent = miniButton
+    local miniGradient = miniStroke:FindFirstChildOfClass("UIGradient")
+        or Instance.new("UIGradient")
+    miniGradient.Color = perimeterGradient.Color
+    miniGradient.Parent = miniStroke
+    TweenService:Create(
+        miniGradient,
+        TweenInfo.new(7, Enum.EasingStyle.Linear, Enum.EasingDirection.InOut, -1),
+        {Rotation = 360}
+    ):Play()
+
+    showPage("Home")
 
     -- Hanya satu tombol X, ditempatkan di header utama.
     exitButton.ZIndex = 25

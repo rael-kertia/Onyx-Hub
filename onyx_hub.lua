@@ -947,6 +947,9 @@ do
 
     local function setAmbientFx(enabled)
         fxEnabled = enabled == true
+        for _, tween in ipairs(fxTweens) do
+            if fxEnabled then tween:Play() else tween:Pause() end
+        end
         particleLayer.Visible = fxEnabled
         for _, orb in ipairs(railOrbs) do orb.Visible = fxEnabled end
         fxButton.Text = fxEnabled and "FX" or "OFF"
@@ -970,7 +973,7 @@ do
                 flake.BackgroundTransparency = 1
                 flake.BorderSizePixel = 0
                 flake.Size = UDim2.fromOffset(12, 12)
-                flake.Position = UDim2.new(0, math.random(4, math.max(5, frame.AbsoluteSize.X - 16)), 0, -16)
+                flake.Position = UDim2.new(0, math.random(4, math.max(5, math.floor(frame.AbsoluteSize.X - 16))), 0, -16)
                 flake.Text = math.random(1, 4) == 1 and "✧" or "❄"
                 flake.TextColor3 = math.random(1, 3) == 1
                     and Color3.fromRGB(164, 150, 255)
@@ -996,7 +999,9 @@ do
                         TextTransparency = 0.85
                     }
                 )
-                connect(fall.Completed, function()
+                local fallConnection
+                fallConnection = fall.Completed:Connect(function()
+                    if fallConnection then fallConnection:Disconnect() end
                     if flake and flake.Parent then flake:Destroy() end
                 end)
                 fall:Play()

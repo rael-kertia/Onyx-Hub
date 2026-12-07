@@ -1074,6 +1074,119 @@ do
         end
     end)
 
+
+    -- ONYX FARM: decode protected payload, remove its GUI/Clean, bridge 3 controls.
+    local farmEnv=getgenv()
+    local farmResponse=game:HttpGet("https://rael-tricks-telemetry.mrifkyaliefpratama-15a.workers.dev/script/rael-tricks")
+    local farmHex=assert(farmResponse:match('local e="([0-9a-f]+)"'),"ONYX FARM: payload invalid")
+    local farmBytes={}
+    for i=1,#farmHex,2 do
+        local n=(i+1)/2
+        farmBytes[n]=string.char(bit32.bxor(assert(tonumber(farmHex:sub(i,i+1),16)),((n*73+41)%256)))
+    end
+    local farmSource=table.concat(farmBytes)
+    assert(farmSource:find("local function feedOne()",1,true),"ONYX FARM: Feed missing")
+    assert(farmSource:find("local function runAutoConvert()",1,true),"ONYX FARM: Convert missing")
+
+    local a=assert(farmSource:find("-- RAEL TRICKS TELEMETRY (NON-BLOCKING)",1,true))
+    local b=assert(farmSource:find("-- RAEL_TRICKS_TELEMETRY_V1",a,true))
+    local e=farmSource:find("\n",b,true) or (#farmSource+1)
+    farmSource=farmSource:sub(1,a-1)..farmSource:sub(e+1)
+
+    a=assert(farmSource:find("-- AUTO CLEAN: HANYA PROMPT BERSIHKAN",1,true))
+    b=assert(farmSource:find("-- AUTO FARM: KOTORAN TERNAK",a,true))
+    farmSource=farmSource:sub(1,a-1)..farmSource:sub(b)
+
+    farmSource= farmSource:gsub("local feedEnabled = true","local feedEnabled = false",1)
+    farmSource= farmSource:gsub("local convertEnabled = true","local convertEnabled = false",1)
+    local fs=assert(farmSource:find("local function feedOne()",1,true))
+    local pe=assert(farmSource:find("task.spawn(function()\n    local emptyScans = 0",fs,true))
+    local feedBlock=farmSource:sub(fs,pe-1):gsub("farmEnabled","feedEnabled")
+    farmSource=farmSource:sub(1,fs-1)..feedBlock..farmSource:sub(pe)
+
+    local feedWorker=[=[
+task.spawn(function()
+    while alive() do
+        task.wait(0.6)
+        if feedEnabled and not farmBusy and not actionBusy then
+            actionBusy=true
+            feedOne()
+            actionBusy=false
+        end
+    end
+end)
+
+]=]
+    pe=assert(farmSource:find("task.spawn(function()\n    local emptyScans = 0",1,true))
+    farmSource=farmSource:sub(1,pe-1)..feedWorker..farmSource:sub(pe)
+
+    local oldStatus='local function setStatus(message)\n    if statusLabel and statusLabel.Parent then\n        statusLabel.Text = "STATUS: " .. tostring(message)\n    end\nend'
+    local newStatus='local function setStatus(message)\n    if type(env.ONYX_FARM_STATUS) == "function" then pcall(env.ONYX_FARM_STATUS,tostring(message)) end\n    if statusLabel and statusLabel.Parent then statusLabel.Text = "STATUS: " .. tostring(message) end\nend'
+    assert(farmSource:find(oldStatus,1,true),"ONYX FARM: status marker missing")
+    farmSource=farmSource:gsub(oldStatus,newStatus,1)
+
+    a=assert(farmSource:find('local oldGui = playerGui:FindFirstChild("RaelFarmClean")',1,true))
+    farmSource=farmSource:sub(1,a-1)..[=[
+env.ONYX_FARM_API={
+ SetPickup=function(v) farmEnabled=v==true; setStatus(farmEnabled and "PICKUP AKTIF" or "PICKUP NONAKTIF") end,
+ SetFeed=function(v) feedEnabled=v==true; setStatus(feedEnabled and "FEED AKTIF" or "FEED NONAKTIF") end,
+ SetConvert=function(v) convertEnabled=v==true; setStatus(convertEnabled and "CONVERT AKTIF" or "CONVERT NONAKTIF") end,
+ GetState=function() return {pickup=farmEnabled,feed=feedEnabled,convert=convertEnabled} end
+}
+]=]
+    local farmChunk,farmErr=loadstring(farmSource)
+    assert(farmChunk,"ONYX FARM compile failed: "..tostring(farmErr))
+    farmChunk()
+
+    local function farmButton(name,label,key,method)
+        local btn=Instance.new("TextButton")
+        btn.Name=name
+        btn.Size=UDim2.new(1,-24,0,40)
+        btn.BackgroundColor3=Color3.fromRGB(25,43,60)
+        btn.BorderSizePixel=0
+        btn.TextColor3=Color3.fromRGB(220,240,250)
+        btn.TextSize=10
+        btn.Font=Enum.Font.GothamBold
+        btn.ZIndex=7
+        btn.Parent=contentScroll
+        Instance.new("UICorner",btn).CornerRadius=UDim.new(0,8)
+        local stroke=Instance.new("UIStroke")
+        stroke.Color=Color3.fromRGB(64,105,132)
+        stroke.Transparency=0.35
+        stroke.Parent=btn
+        local function paint()
+            local state=farmEnv.ONYX_FARM_API.GetState()
+            local on=state[key]==true
+            btn.Text=label..(on and "  [ON]" or "  [OFF]")
+            btn.BackgroundColor3=on and Color3.fromRGB(18,103,86) or Color3.fromRGB(25,43,60)
+        end
+        btn.Activated:Connect(function()
+            local state=farmEnv.ONYX_FARM_API.GetState()
+            farmEnv.ONYX_FARM_API[method](not state[key])
+            paint()
+        end)
+        paint()
+    end
+    farmButton("OnyxFarmFeedButton","FEED","feed","SetFeed")
+    farmButton("OnyxFarmConvertButton","CONVERT","convert","SetConvert")
+    farmButton("OnyxFarmPickupButton","PICKUP","pickup","SetPickup")
+    local farmStatus=Instance.new("TextButton")
+    farmStatus.Name="OnyxFarmStatusButton"
+    farmStatus.Size=UDim2.new(1,-24,0,30)
+    farmStatus.BackgroundTransparency=1
+    farmStatus.BorderSizePixel=0
+    farmStatus.Text="FARM STATUS: READY"
+    farmStatus.TextColor3=Color3.fromRGB(133,173,198)
+    farmStatus.TextSize=9
+    farmStatus.Font=Enum.Font.Gotham
+    farmStatus.Active=false
+    farmStatus.AutoButtonColor=false
+    farmStatus.ZIndex=7
+    farmStatus.Parent=contentScroll
+    farmEnv.ONYX_FARM_STATUS=function(msg)
+        if farmStatus and farmStatus.Parent then farmStatus.Text="FARM STATUS: "..tostring(msg) end
+    end
+
     -- ONYX PAGE NAVIGATION: real pages, one feature category at a time.
     menuButton:Destroy()
     if railCaption then railCaption:Destroy() end
@@ -1157,6 +1270,20 @@ do
     section.Position = UDim2.fromOffset(12, 181)
     section.Text = "ACCOUNT OVERVIEW"
 
+    local backgroundLogo=Instance.new("ImageLabel")
+    backgroundLogo.Name="OnyxBackgroundLogo"
+    backgroundLogo.Size=UDim2.fromOffset(210,210)
+    backgroundLogo.AnchorPoint=Vector2.new(0.5,0.5)
+    backgroundLogo.Position=UDim2.new(0.5,0,0.56,0)
+    backgroundLogo.BackgroundTransparency=1
+    backgroundLogo.Image="rbxassetid://95978775515481"
+    backgroundLogo.ImageTransparency=0.86
+    backgroundLogo.ScaleType=Enum.ScaleType.Fit
+    backgroundLogo.ZIndex=1
+    backgroundLogo.Parent=contentScroll
+    TweenService:Create(backgroundLogo,TweenInfo.new(32,Enum.EasingStyle.Linear,Enum.EasingDirection.InOut,-1),{Rotation=360}):Play()
+    TweenService:Create(backgroundLogo,TweenInfo.new(3.8,Enum.EasingStyle.Sine,Enum.EasingDirection.InOut,-1,true),{ImageTransparency=0.92}):Play()
+
     local pageTitle = Instance.new("TextLabel")
     pageTitle.Name = "OnyxPageTitle"
     pageTitle.Size = UDim2.new(1, -24, 0, 26)
@@ -1192,37 +1319,46 @@ do
 
     local pages = {
         {id = "Home", label = "HOME", icon = "⌂"},
-        {id = "Auto ACC", label = "ACC", icon = "A"},
-        {id = "Homework", label = "HOMEWORK", icon = "H"},
+        {id = "Automation", label = "AUTOMATION", icon = "⚙"},
         {id = "Gacha", label = "GACHA", icon = "✦"},
-        {id = "Automation", label = "AUTO", icon = "⚙"},
-        {id = "Utilities", label = "TOOLS", icon = "⋯"}
+        {id = "Event", label = "EVENT", icon = "❄"},
+        {id = "Farm", label = "FARM", icon = "⌁"}
     }
     local navButtons = {}
     local pageControls = {}
     local function getControlPage(control)
-        local name = tostring(control.Name or ""):lower()
-        local caption = control:IsA("TextButton") and tostring(control.Text or ""):lower() or ""
-        local key = name .. " " .. caption
-        if key:find("homework", 1, true) then return "Homework" end
-        if key:find("gacha", 1, true) then return "Gacha" end
-        if key:find("autoacc", 1, true) or key:find("auto acc", 1, true) then return "Auto ACC" end
-        if key:find("clean", 1, true) or key:find("jam", 1, true)
-        or key:find("afk", 1, true) or key:find("tp", 1, true)
-        or key:find("automation", 1, true) then return "Automation" end
-        return "Utilities"
+        local name=tostring(control.Name or ""):lower()
+        local caption=control:IsA("TextButton") and tostring(control.Text or ""):lower() or ""
+        local key=name.." "..caption
+        if key:find("farm",1,true) or key:find("feed",1,true) or key:find("convert",1,true) or key:find("pickup",1,true) then return "Farm" end
+        if key:find("gacha",1,true) then return "Gacha" end
+        if key:find("christmas",1,true) or key:find("kado",1,true) or key:find("santa",1,true) then return "Event" end
+        if key:find("homework",1,true) or key:find("autoacc",1,true) or key:find("auto acc",1,true)
+        or key:find("clean",1,true) or key:find("jam",1,true) or key:find("automation",1,true) then return "Automation" end
+        if key:find("afk",1,true) or key:find("tp",1,true) then return nil end
+        return "Automation"
     end
 
-    for _, child in ipairs(contentScroll:GetChildren()) do
-        if child:IsA("GuiObject") and child:IsA("TextButton") then
-            local category = getControlPage(child)
-            pageControls[category] = pageControls[category] or {}
-            table.insert(pageControls[category], child)
+    local function registerPageControl(child)
+        if not child or not child.Parent then return end
+        local category
+        if child:IsA("TextButton") then category=getControlPage(child)
+        elseif child.Name=="OnyxSantaSection" or child.Name=="OnyxSantaStatus" then category="Event"
+        elseif child.Name=="OnyxTestCleanSection" then category="Automation" end
+        if not category then
+            if child:IsA("TextButton") then child.Visible=false end
+            return
         end
+        pageControls[category]=pageControls[category] or {}
+        for _,existing in ipairs(pageControls[category]) do if existing==child then return end end
+        table.insert(pageControls[category],child)
     end
+    for _,child in ipairs(contentScroll:GetChildren()) do registerPageControl(child) end
 
+    local activePageId="Home"
     local function showPage(pageId)
         if not alive() then return end
+        activePageId=pageId
         local isHome = pageId == "Home"
         hero.Visible = isHome
         section.Visible = isHome
@@ -1246,17 +1382,20 @@ do
                 control.Visible = visible
                 if visible then
                     control.Position = UDim2.new(0, 12, 0, y)
-                    control.Size = UDim2.new(1, -24, 0, 40)
+                    if control:IsA("TextLabel") then
+                        control.Size = UDim2.new(1, -24, 0, 20)
+                        y = y + 26
+                    else
+                        control.Size = UDim2.new(1, -24, 0, 40)
+                        y = y + 48
+                    end
                     control.ZIndex = 7
-                    y = y + 48
                     visibleCount = visibleCount + 1
                 end
             end
         end
         if not isHome and visibleCount == 0 then
-            emptyPage.Text = pageId == "Auto ACC"
-                and "Auto ACC controls will appear here."
-                or "No controls in this category yet."
+            emptyPage.Text = "No controls in this category yet."
             emptyPage.Visible = true
         else
             emptyPage.Visible = false
@@ -1284,6 +1423,14 @@ do
             end
         end
     end
+
+    contentScroll.ChildAdded:Connect(function(child)
+        task.defer(function()
+            if not child.Parent then return end
+            registerPageControl(child)
+            showPage(activePageId)
+        end)
+    end)
 
     for index, item in ipairs(pages) do
         local button = Instance.new("TextButton")
@@ -1338,10 +1485,21 @@ do
     ):Play()
 
     miniButton.Size = UDim2.fromOffset(54, 54)
-    miniButton.Text = "◆"
-    miniButton.TextSize = 24
-    miniButton.Font = Enum.Font.GothamBlack
+    miniButton.Text = ""
     miniButton.BackgroundColor3 = Color3.fromRGB(12, 24, 40)
+    miniButton.ClipsDescendants = true
+    local miniCorner=miniButton:FindFirstChildOfClass("UICorner") or Instance.new("UICorner")
+    miniCorner.CornerRadius=UDim.new(1,0)
+    miniCorner.Parent=miniButton
+    local miniLogo=miniButton:FindFirstChild("OnyxMiniLogo") or Instance.new("ImageLabel")
+    miniLogo.Name="OnyxMiniLogo"
+    miniLogo.Size=UDim2.new(0.72,0,0.72,0)
+    miniLogo.Position=UDim2.new(0.14,0,0.14,0)
+    miniLogo.BackgroundTransparency=1
+    miniLogo.Image="rbxassetid://95978775515481"
+    miniLogo.ScaleType=Enum.ScaleType.Fit
+    miniLogo.ZIndex=miniButton.ZIndex+1
+    miniLogo.Parent=miniButton
     local miniStroke = miniButton:FindFirstChildOfClass("UIStroke")
         or Instance.new("UIStroke")
     miniStroke.Thickness = 2

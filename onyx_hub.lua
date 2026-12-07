@@ -865,6 +865,146 @@ do
     railCaption.ZIndex = 41
     railCaption.Parent = rail
 
+    -- ONYX AMBIENT FX: lightweight snow + animated rail orbs.
+    -- The FX switch lets mobile users disable all ambient motion.
+    brand.Text = "◆"
+    brand.TextSize = 23
+    brand.TextColor3 = Color3.fromRGB(117, 224, 255)
+
+    local TweenService = game:GetService("TweenService")
+    local fxEnabled = true
+    local fxTweens = {}
+    local particleLayer = Instance.new("Frame")
+    particleLayer.Name = "OnyxAmbientParticles"
+    particleLayer.Size = UDim2.fromScale(1, 1)
+    particleLayer.Position = UDim2.fromScale(0, 0)
+    particleLayer.BackgroundTransparency = 1
+    particleLayer.BorderSizePixel = 0
+    particleLayer.ClipsDescendants = true
+    particleLayer.ZIndex = 1
+    particleLayer.Parent = frame
+
+    local fxButton = Instance.new("TextButton")
+    fxButton.Name = "AmbientFxToggle"
+    fxButton.Size = UDim2.fromOffset(34, 34)
+    fxButton.Position = UDim2.new(0, 6, 0, 112)
+    fxButton.BackgroundColor3 = Color3.fromRGB(22, 42, 55)
+    fxButton.BorderSizePixel = 0
+    fxButton.Text = "FX"
+    fxButton.TextColor3 = Color3.fromRGB(120, 232, 255)
+    fxButton.TextSize = 11
+    fxButton.Font = Enum.Font.GothamBlack
+    fxButton.ZIndex = 41
+    fxButton.Parent = rail
+    Instance.new("UICorner", fxButton).CornerRadius = UDim.new(0, 8)
+
+    local fxStroke = Instance.new("UIStroke")
+    fxStroke.Color = Color3.fromRGB(73, 178, 220)
+    fxStroke.Thickness = 1
+    fxStroke.Transparency = 0.25
+    fxStroke.Parent = fxButton
+
+    -- Three softly moving nodes recreate the animated circular rail detail.
+    local railOrbs = {}
+    for index = 1, 3 do
+        local orb = Instance.new("Frame")
+        orb.Name = "OnyxRailOrb" .. index
+        orb.Size = UDim2.fromOffset(index == 2 and 7 or 5, index == 2 and 7 or 5)
+        orb.Position = UDim2.fromOffset(rail.AbsoluteSize.X / 2 - 3, 166 + (index - 1) * 38)
+        orb.BackgroundColor3 = index == 2
+            and Color3.fromRGB(156, 126, 255)
+            or Color3.fromRGB(105, 220, 255)
+        orb.BorderSizePixel = 0
+        orb.ZIndex = 41
+        orb.Parent = rail
+        Instance.new("UICorner", orb).CornerRadius = UDim.new(1, 0)
+        local orbStroke = Instance.new("UIStroke")
+        orbStroke.Color = orb.BackgroundColor3
+        orbStroke.Thickness = 1
+        orbStroke.Transparency = 0.35
+        orbStroke.Parent = orb
+        railOrbs[#railOrbs + 1] = orb
+
+        local bob = TweenService:Create(
+            orb,
+            TweenInfo.new(1.8 + index * 0.35, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
+            {Position = UDim2.fromOffset(rail.AbsoluteSize.X / 2 - 3, 174 + (index - 1) * 38)}
+        )
+        fxTweens[#fxTweens + 1] = bob
+        bob:Play()
+    end
+
+    local ambientStroke = frame:FindFirstChildOfClass("UIStroke")
+    if ambientStroke then
+        local pulse = TweenService:Create(
+            ambientStroke,
+            TweenInfo.new(2.6, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
+            {Transparency = 0.68}
+        )
+        fxTweens[#fxTweens + 1] = pulse
+        pulse:Play()
+    end
+
+    local function setAmbientFx(enabled)
+        fxEnabled = enabled == true
+        particleLayer.Visible = fxEnabled
+        for _, orb in ipairs(railOrbs) do orb.Visible = fxEnabled end
+        fxButton.Text = fxEnabled and "FX" or "OFF"
+        fxButton.TextColor3 = fxEnabled
+            and Color3.fromRGB(120, 232, 255)
+            or Color3.fromRGB(145, 155, 175)
+        fxButton.BackgroundColor3 = fxEnabled
+            and Color3.fromRGB(22, 42, 55)
+            or Color3.fromRGB(28, 31, 40)
+    end
+
+    connect(fxButton.Activated, function()
+        if alive() then setAmbientFx(not fxEnabled) end
+    end)
+
+    task.spawn(function()
+        while alive() and frame.Parent and particleLayer.Parent do
+            if fxEnabled then
+                local flake = Instance.new("TextLabel")
+                flake.Name = "OnyxSnowflake"
+                flake.BackgroundTransparency = 1
+                flake.BorderSizePixel = 0
+                flake.Size = UDim2.fromOffset(12, 12)
+                flake.Position = UDim2.new(0, math.random(4, math.max(5, frame.AbsoluteSize.X - 16)), 0, -16)
+                flake.Text = math.random(1, 4) == 1 and "✧" or "❄"
+                flake.TextColor3 = math.random(1, 3) == 1
+                    and Color3.fromRGB(164, 150, 255)
+                    or Color3.fromRGB(191, 235, 255)
+                flake.TextTransparency = math.random(15, 55) / 100
+                flake.TextSize = math.random(7, 12)
+                flake.Font = Enum.Font.Gotham
+                flake.ZIndex = 1
+                flake.Parent = particleLayer
+
+                local duration = math.random(55, 95) / 10
+                local endX = math.clamp(
+                    flake.Position.X.Offset + math.random(-42, 42),
+                    2,
+                    math.max(3, frame.AbsoluteSize.X - 14)
+                )
+                local fall = TweenService:Create(
+                    flake,
+                    TweenInfo.new(duration, Enum.EasingStyle.Linear),
+                    {
+                        Position = UDim2.new(0, endX, 0, frame.AbsoluteSize.Y + 18),
+                        Rotation = math.random(-120, 120),
+                        TextTransparency = 0.85
+                    }
+                )
+                connect(fall.Completed, function()
+                    if flake and flake.Parent then flake:Destroy() end
+                end)
+                fall:Play()
+            end
+            task.wait(math.random(22, 42) / 100)
+        end
+    end)
+
     connect(menuButton.Activated, function()
         if not alive() then return end
         contentScroll.Visible = not contentScroll.Visible

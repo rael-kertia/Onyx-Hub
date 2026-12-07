@@ -132,7 +132,7 @@ local function autoAccGetCards()
                 -- Semua nominal valid harus masuk antrean:
                 -- > Rp20 juta = ACC, <= Rp20 juta = TOLAK.
                 if amount then
-                    local decision = amount > 20000000 and "TERIMA" or "TOLAK"
+                    local decision = amount > 50000000 and "TERIMA" or "TOLAK"
                     local target = decision == "TERIMA" and accept or reject
                     if target and target:IsA("GuiButton")
                     and target.Visible and target.Active then
@@ -182,7 +182,7 @@ local function autoAccClick(item)
         return false
     end
 
-    local shouldAccept = liveAmount > 20000000
+    local shouldAccept = liveAmount > 50000000
     local expectedName = shouldAccept and "AccBtn" or "TolakBtn"
     local forbiddenName = shouldAccept and "TolakBtn" or "AccBtn"
 
@@ -204,7 +204,7 @@ local function autoAccClick(item)
     local finalText = tostring(info.Text or "")
     local finalAmount = autoAccParseAmount(finalText)
     if finalText ~= liveText or finalAmount ~= liveAmount
-    or ((finalAmount > 20000000) ~= (button.Name == "AccBtn")) then
+    or ((finalAmount > 50000000) ~= (button.Name == "AccBtn")) then
         return false
     end
 

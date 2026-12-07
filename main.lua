@@ -3,6 +3,43 @@
 -- Fitur lain di main.lua dipertahankan.
 
 local bootstrapEnv = getgenv()
+
+-- ==========================================
+-- ONYX HUB TELEMETRY (NON-BLOCKING)
+-- Identitas dilaporkan client; bukan bukti anti-spoof.
+-- ==========================================
+task.spawn(function()
+    pcall(function()
+        local telemetryPlayer = game:GetService("Players").LocalPlayer
+        if not telemetryPlayer then return end
+
+        local HttpService = game:GetService("HttpService")
+        local payload = HttpService:JSONEncode({
+            userId = tostring(telemetryPlayer.UserId),
+            username = tostring(telemetryPlayer.Name),
+            script = "Onyx Hub"
+        })
+
+        local requestFunction = bootstrapEnv.request or bootstrapEnv.http_request
+        if type(requestFunction) ~= "function" and type(bootstrapEnv.syn) == "table" then
+            requestFunction = bootstrapEnv.syn.request
+        end
+        if type(requestFunction) ~= "function" and type(bootstrapEnv.http) == "table" then
+            requestFunction = bootstrapEnv.http.request
+        end
+        if type(requestFunction) ~= "function" then return end
+
+        requestFunction({
+            Url = "https://rael-tricks-telemetry.mrifkyaliefpratama-15a.workers.dev",
+            Method = "POST",
+            Headers = {
+                ["Content-Type"] = "application/json"
+            },
+            Body = payload
+        })
+    end)
+end)
+-- ONYX_HUB_TELEMETRY_V1
 if type(bootstrapEnv.ONYX_SANTA_STOP) == "function" then
     pcall(bootstrapEnv.ONYX_SANTA_STOP)
 end

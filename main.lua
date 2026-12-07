@@ -89,7 +89,7 @@ local function setAutoAcc(enabled)
     autoAccButton.BackgroundColor3 = enabled
         and Color3.fromRGB(5, 150, 105)
         or Color3.fromRGB(127, 29, 29)
-    setStatus(enabled and "AUTO ACC AKTIF | BATAS RP20 JUTA"
+    setStatus(enabled and "AUTO ACC AKTIF | BATAS RP50 JUTA"
         or "AUTO ACC NONAKTIF")
 end
 
@@ -130,7 +130,7 @@ local function autoAccGetCards()
             and tostring(tagLabel.Text):upper():find("PERMINTAAN SEWA", 1, true) then
                 local amount = autoAccParseAmount(info.Text)
                 -- Semua nominal valid harus masuk antrean:
-                -- > Rp20 juta = ACC, <= Rp20 juta = TOLAK.
+                -- > Rp50 juta = ACC, <= Rp50 juta = TOLAK.
                 if amount then
                     local decision = amount > 50000000 and "TERIMA" or "TOLAK"
                     local target = decision == "TERIMA" and accept or reject

@@ -1172,17 +1172,16 @@ env.ONYX_FARM_API={
     farmButton("OnyxFarmFeedButton","FEED","feed","SetFeed")
     farmButton("OnyxFarmConvertButton","CONVERT","convert","SetConvert")
     farmButton("OnyxFarmPickupButton","PICKUP","pickup","SetPickup")
-    local farmStatus=Instance.new("TextButton")
-    farmStatus.Name="OnyxFarmStatusButton"
-    farmStatus.Size=UDim2.new(1,-24,0,30)
+    local farmStatus=Instance.new("TextLabel")
+    farmStatus.Name="OnyxFarmStatus"
+    farmStatus.Size=UDim2.new(1,-24,0,20)
     farmStatus.BackgroundTransparency=1
     farmStatus.BorderSizePixel=0
     farmStatus.Text="FARM STATUS: READY"
     farmStatus.TextColor3=Color3.fromRGB(133,173,198)
     farmStatus.TextSize=9
     farmStatus.Font=Enum.Font.Gotham
-    farmStatus.Active=false
-    farmStatus.AutoButtonColor=false
+    farmStatus.TextXAlignment=Enum.TextXAlignment.Left
     farmStatus.ZIndex=7
     farmStatus.Parent=contentScroll
     farmEnv.ONYX_FARM_STATUS=function(msg)
@@ -1346,7 +1345,8 @@ env.ONYX_FARM_API={
         local category
         if child:IsA("TextButton") then category=getControlPage(child)
         elseif child.Name=="OnyxSantaSection" or child.Name=="OnyxSantaStatus" then category="Event"
-        elseif child.Name=="OnyxTestCleanSection" then category="Automation" end
+        elseif child.Name=="OnyxTestCleanSection" then category="Automation"
+        elseif child.Name=="OnyxFarmStatus" then category="Farm" end
         if not category then
             if child:IsA("TextButton") then child.Visible=false end
             return

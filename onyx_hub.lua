@@ -677,7 +677,7 @@ do
         and child.Name ~= "ExitButton" then
             local y = child.Position.Y.Offset
             if y >= 45 then
-                local h = child.AbsoluteSize.Y
+                local h = child.Size.Y.Offset
                 maxBottom = math.max(maxBottom, y - 45 + h + 12)
                 child.Position = UDim2.new(
                     child.Position.X.Scale,
@@ -863,7 +863,7 @@ do
                 stroke.Thickness = 1
                 stroke.Parent = control
             end
-            redesignedBottom = math.max(redesignedBottom, control.Position.Y.Offset + control.AbsoluteSize.Y + 10)
+            redesignedBottom = math.max(redesignedBottom, control.Position.Y.Offset + control.Size.Y.Offset + 10)
         end
     end
     contentScroll.CanvasSize = UDim2.new(0, 0, 0, redesignedBottom + 12)

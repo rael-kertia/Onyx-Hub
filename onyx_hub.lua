@@ -591,6 +591,17 @@ do
         env.ONYX_TEST_CLEAN_RUNNING = false
         env.ONYX_TEST_CLEAN_ENABLED = false
         env.RFC_Running = false
+        -- Stop the separate Farm session; it does not share the core alive() gate.
+        local farmSession = env.RaelFarmCleanSession
+        if farmSession then farmSession.running = false end
+        local farmApi = env.ONYX_FARM_API
+        if type(farmApi) == "table" then
+            for _, method in ipairs({"SetPickup", "SetFeed", "SetConvert"}) do
+                if type(farmApi[method]) == "function" then
+                    pcall(farmApi[method], false)
+                end
+            end
+        end
         env.RaelV18Running = false
 
         for _, key in ipairs({"RaelV18Connections", "ONYX_TEST_CLEAN_CONNECTIONS", "RFC_Connections"}) do
@@ -1089,6 +1100,14 @@ do
     end
     assert(farmByteIndex>1000,"ONYX FARM: encoded data too short")
     local farmSource=table.concat(farmBytes)
+    -- GLOBAL SHUTDOWN: terminate the isolated Farm engine as soon as X is pressed.
+    local farmAliveMarker = "return SESSION.running and env.RaelFarmCleanSession == SESSION"
+    assert(farmSource:find(farmAliveMarker, 1, true), "ONYX FARM: alive() marker missing")
+    farmSource = farmSource:gsub(
+        farmAliveMarker,
+        farmAliveMarker .. " and env.ONYX_HUB_SHUTDOWN ~= true",
+        1
+    )
     assert(farmSource:find("local function feedOne()",1,true),"ONYX FARM: Feed missing")
     assert(farmSource:find("local function runAutoConvert()",1,true),"ONYX FARM: Convert missing")
 

@@ -583,6 +583,8 @@ do
     connect(exitButton.Activated, function()
             -- Hentikan extension Onyx sebelum GUI utama ditutup.
         local env = getgenv()
+        -- Kill switch checked by the shared alive() gate in every core worker.
+        env.ONYX_HUB_SHUTDOWN = true
         if type(env.ONYX_SANTA_STOP) == "function" then
             pcall(env.ONYX_SANTA_STOP)
         end

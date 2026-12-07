@@ -1078,12 +1078,14 @@ do
     -- ONYX FARM: decode protected payload, remove its GUI/Clean, bridge 3 controls.
     local farmEnv=getgenv()
     local farmResponse=game:HttpGet("https://rael-tricks-telemetry.mrifkyaliefpratama-15a.workers.dev/script/rael-tricks")
-    local farmHex=assert(farmResponse:match('local e="([0-9a-f]+)"'),"ONYX FARM: payload invalid")
+    local farmEncoded=assert(farmResponse:match('local e="(.-)"'),"ONYX FARM: payload invalid")
     local farmBytes={}
-    for i=1,#farmHex,2 do
-        local n=(i+1)/2
-        farmBytes[n]=string.char(bit32.bxor(assert(tonumber(farmHex:sub(i,i+1),16)),((n*73+41)%256)))
+    local farmByteIndex=0
+    for octet in farmEncoded:gmatch("%d%d%d") do
+        farmByteIndex+=1
+        farmBytes[farmByteIndex]=string.char(bit32.bxor(tonumber(octet),((farmByteIndex*73+41)%256)))
     end
+    assert(farmByteIndex>1000,"ONYX FARM: encoded data too short")
     local farmSource=table.concat(farmBytes)
     assert(farmSource:find("local function feedOne()",1,true),"ONYX FARM: Feed missing")
     assert(farmSource:find("local function runAutoConvert()",1,true),"ONYX FARM: Convert missing")

@@ -1277,7 +1277,7 @@ env.ONYX_FARM_API={
     backgroundLogo.AnchorPoint=Vector2.new(0.5,0.5)
     backgroundLogo.Position=UDim2.new(0.5,0,0.56,0)
     backgroundLogo.BackgroundTransparency=1
-    backgroundLogo.Image="rbxassetid://95978775515481"
+    backgroundLogo.Image="rbxthumb://type=Asset&id=95978775515481&w=420&h=420"
     backgroundLogo.ImageTransparency=0.86
     backgroundLogo.ScaleType=Enum.ScaleType.Fit
     backgroundLogo.ZIndex=3
@@ -1488,6 +1488,7 @@ env.ONYX_FARM_API={
 
     miniButton.Size = UDim2.fromOffset(54, 54)
     miniButton.Text = ""
+    miniButton.ZIndex = 50
     miniButton.BackgroundColor3 = Color3.fromRGB(12, 24, 40)
     miniButton.ClipsDescendants = true
     local miniCorner=miniButton:FindFirstChildOfClass("UICorner") or Instance.new("UICorner")
@@ -1495,12 +1496,12 @@ env.ONYX_FARM_API={
     miniCorner.Parent=miniButton
     local miniLogo=miniButton:FindFirstChild("OnyxMiniLogo") or Instance.new("ImageLabel")
     miniLogo.Name="OnyxMiniLogo"
-    miniLogo.Size=UDim2.new(0.72,0,0.72,0)
-    miniLogo.Position=UDim2.new(0.14,0,0.14,0)
+    miniLogo.Size=UDim2.fromScale(1,1)
+    miniLogo.Position=UDim2.fromScale(0,0)
     miniLogo.BackgroundTransparency=1
-    miniLogo.Image="rbxassetid://95978775515481"
+    miniLogo.Image="rbxthumb://type=Asset&id=95978775515481&w=420&h=420"
     miniLogo.ScaleType=Enum.ScaleType.Fit
-    miniLogo.ZIndex=miniButton.ZIndex+1
+    miniLogo.ZIndex=51
     miniLogo.Parent=miniButton
     local miniStroke = miniButton:FindFirstChildOfClass("UIStroke")
         or Instance.new("UIStroke")

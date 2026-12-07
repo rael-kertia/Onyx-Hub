@@ -1077,8 +1077,9 @@ do
     -- ONYX PAGE NAVIGATION: real pages, one feature category at a time.
     menuButton:Destroy()
     if railCaption then railCaption:Destroy() end
-    fxButton.Position = UDim2.new(0, 23, 1, -42)
-    fxButton.Size = UDim2.fromOffset(34, 34)
+    fxButton.Parent = header
+    fxButton.Position = UDim2.new(1, -155, 0, 8)
+    fxButton.Size = UDim2.fromOffset(28, 26)
 
     -- Home is the active Roblox account profile, not a feature dump.
     hero.Size = UDim2.new(1, -24, 0, 104)
@@ -1287,8 +1288,8 @@ do
     for index, item in ipairs(pages) do
         local button = Instance.new("TextButton")
         button.Name = "Nav_" .. item.id:gsub("%s+", "")
-        button.Size = UDim2.new(1, -10, 0, 28)
-        button.Position = UDim2.fromOffset(5, 59 + (index - 1) * 32)
+        button.Size = UDim2.new(1, -10, 0, 25)
+        button.Position = UDim2.fromOffset(5, 58 + (index - 1) * 27)
         button.BackgroundColor3 = Color3.fromRGB(14, 25, 40)
         button.BorderSizePixel = 0
         button.Text = item.icon .. "  " .. item.label

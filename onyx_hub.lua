@@ -640,16 +640,20 @@ do
 
     local camera = workspace.CurrentCamera
     local viewport = camera and camera.ViewportSize or Vector2.new(390, 800)
-    local panelHeight = math.min(420, math.max(260, viewport.Y - 110))
+    local panelWidth = math.max(300, math.min(520, viewport.X - 24))
+    local panelHeight = math.min(430, math.max(280, viewport.Y - 32))
 
-    -- Fit the existing feature controls inside a mobile-safe scrolling viewport.
-    frame.Size = UDim2.fromOffset(318, panelHeight)
-    frame.Position = UDim2.new(1, -330, 0, math.max(12, math.min(95, viewport.Y - panelHeight - 12)))
+    -- Responsive dashboard: wider on landscape, still bounded on portrait phones.
+    frame.Size = UDim2.fromOffset(panelWidth, panelHeight)
+    frame.Position = UDim2.fromOffset(
+        math.max(12, (viewport.X - panelWidth) / 2),
+        math.max(12, (viewport.Y - panelHeight) / 2)
+    )
 
     local contentScroll = Instance.new("ScrollingFrame")
     contentScroll.Name = "FeatureScroll"
-    contentScroll.Position = UDim2.fromOffset(58, 47)
-    contentScroll.Size = UDim2.new(1, -64, 1, -53)
+    contentScroll.Position = UDim2.fromOffset(66, 48)
+    contentScroll.Size = UDim2.new(1, -74, 1, -55)
     contentScroll.BackgroundTransparency = 1
     contentScroll.BorderSizePixel = 0
     contentScroll.ScrollBarThickness = 3
@@ -708,10 +712,12 @@ do
     end
     header.BackgroundColor3 = Color3.fromRGB(13, 23, 37)
     header.BackgroundTransparency = 0
-    title.Text = "ONYX  /  CONTROL CENTER"
-    title.TextColor3 = Color3.fromRGB(232, 242, 255)
+    title.Text = "ONYX HUB"
+    title.TextColor3 = Color3.fromRGB(238, 244, 255)
     title.Font = Enum.Font.GothamBlack
-    title.TextSize = 13
+    title.TextSize = 15
+    title.Position = UDim2.fromOffset(14, 4)
+    title.Size = UDim2.new(1, -130, 0, 20)
 
     local hero = Instance.new("Frame")
     hero.Name = "OnyxDashboardHero"
@@ -724,7 +730,7 @@ do
     Instance.new("UICorner", hero).CornerRadius = UDim.new(0, 10)
     local heroGradient = Instance.new("UIGradient")
     heroGradient.Rotation = 0
-    heroGradient.Color = ColorSequence.new(Color3.fromRGB(20, 68, 72), Color3.fromRGB(19, 35, 58))
+    heroGradient.Color = ColorSequence.new(Color3.fromRGB(20, 57, 78), Color3.fromRGB(44, 34, 79))
     heroGradient.Parent = hero
 
     local heroAccent = Instance.new("Frame")
@@ -740,7 +746,7 @@ do
     heroTitle.Size = UDim2.new(1, -36, 0, 25)
     heroTitle.Position = UDim2.fromOffset(23, 12)
     heroTitle.BackgroundTransparency = 1
-    heroTitle.Text = "WELCOME TO ONYX"
+    heroTitle.Text = "WELCOME TO ONYX HUB"
     heroTitle.TextColor3 = Color3.fromRGB(240, 250, 255)
     heroTitle.TextSize = 14
     heroTitle.Font = Enum.Font.GothamBlack
@@ -752,7 +758,7 @@ do
     heroSub.Size = UDim2.new(1, -36, 0, 20)
     heroSub.Position = UDim2.fromOffset(23, 38)
     heroSub.BackgroundTransparency = 1
-    heroSub.Text = "AUTOMATION  •  CONTROL"
+    heroSub.Text = "SMART TOOLS  •  GAME CONTROL  •  UTILITIES"
     heroSub.TextColor3 = Color3.fromRGB(142, 190, 199)
     heroSub.TextSize = 9
     heroSub.Font = Enum.Font.GothamBold
@@ -760,10 +766,66 @@ do
     heroSub.ZIndex = 5
     heroSub.Parent = hero
 
+
+    -- Compact dashboard metrics row, independent of feature state.
+    local function makeMetricCard(name, label, value, accent, xScale)
+        local card = Instance.new("Frame")
+        card.Name = name
+        card.Size = UDim2.new(1 / 3, -9, 0, 46)
+        card.Position = UDim2.new(xScale, 0, 0, 88)
+        card.BackgroundColor3 = Color3.fromRGB(17, 27, 44)
+        card.BorderSizePixel = 0
+        card.ZIndex = 4
+        card.Parent = contentScroll
+        Instance.new("UICorner", card).CornerRadius = UDim.new(0, 9)
+        local stroke = Instance.new("UIStroke")
+        stroke.Color = Color3.fromRGB(48, 60, 88)
+        stroke.Thickness = 1
+        stroke.Transparency = 0.2
+        stroke.Parent = card
+
+        local marker = Instance.new("Frame")
+        marker.Size = UDim2.fromOffset(3, 24)
+        marker.Position = UDim2.fromOffset(8, 11)
+        marker.BackgroundColor3 = accent
+        marker.BorderSizePixel = 0
+        marker.ZIndex = 5
+        marker.Parent = card
+        Instance.new("UICorner", marker).CornerRadius = UDim.new(1, 0)
+
+        local labelText = Instance.new("TextLabel")
+        labelText.Size = UDim2.new(1, -22, 0, 13)
+        labelText.Position = UDim2.fromOffset(17, 7)
+        labelText.BackgroundTransparency = 1
+        labelText.Text = label
+        labelText.TextColor3 = Color3.fromRGB(143, 161, 190)
+        labelText.TextSize = 8
+        labelText.Font = Enum.Font.GothamBold
+        labelText.TextXAlignment = Enum.TextXAlignment.Left
+        labelText.ZIndex = 5
+        labelText.Parent = card
+
+        local valueText = Instance.new("TextLabel")
+        valueText.Size = UDim2.new(1, -22, 0, 18)
+        valueText.Position = UDim2.fromOffset(17, 21)
+        valueText.BackgroundTransparency = 1
+        valueText.Text = value
+        valueText.TextColor3 = Color3.fromRGB(231, 239, 255)
+        valueText.TextSize = 10
+        valueText.Font = Enum.Font.GothamBlack
+        valueText.TextXAlignment = Enum.TextXAlignment.Left
+        valueText.ZIndex = 5
+        valueText.Parent = card
+    end
+
+    makeMetricCard("MetricModules", "MODULES", "READY", Color3.fromRGB(74, 224, 205), 0)
+    makeMetricCard("MetricInterface", "INTERFACE", "ONYX UI", Color3.fromRGB(150, 120, 255), 1 / 3)
+    makeMetricCard("MetricSession", "SESSION", "ACTIVE", Color3.fromRGB(83, 170, 255), 2 / 3)
+
     local section = Instance.new("TextLabel")
     section.Name = "FeatureSectionLabel"
     section.Size = UDim2.new(1, -24, 0, 20)
-    section.Position = UDim2.fromOffset(12, 88)
+    section.Position = UDim2.fromOffset(12, 144)
     section.BackgroundTransparency = 1
     section.Text = "FEATURE CONTROL"
     section.TextColor3 = Color3.fromRGB(107, 220, 196)
@@ -773,12 +835,12 @@ do
     section.ZIndex = 4
     section.Parent = contentScroll
 
-    local redesignedBottom = 108
+    local redesignedBottom = 164
     for _, control in ipairs(contentScroll:GetChildren()) do
         if control:IsA("GuiObject") and control ~= hero and control ~= section then
             control.Position = UDim2.new(
                 control.Position.X.Scale, control.Position.X.Offset,
-                control.Position.Y.Scale, control.Position.Y.Offset + 108
+                control.Position.Y.Scale, control.Position.Y.Offset + 164
             )
             if control:IsA("TextButton") then
                 control.Size = UDim2.new(1, -24, 0, math.max(32, control.Size.Y.Offset))

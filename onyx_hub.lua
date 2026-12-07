@@ -565,7 +565,7 @@ local function setStatus(msg) end
 local exitButton
 do
     -- Core saat ini memakai frame langsung, bukan objek Header terpisah.
-    local header = frame
+    local header = frame:FindFirstChild("Header") or frame
     minimizeButton.Position = UDim2.new(1, -94, 0, 2)
     exitButton = Instance.new("TextButton")
     exitButton.Name = "OnyxExitButton"
@@ -837,7 +837,9 @@ do
 
     local redesignedBottom = 164
     for _, control in ipairs(contentScroll:GetChildren()) do
-        if control:IsA("GuiObject") and control ~= hero and control ~= section then
+        if control:IsA("GuiObject")
+        and control ~= hero and control ~= section
+        and not control.Name:match("^Metric") then
             control.Position = UDim2.new(
                 control.Position.X.Scale, control.Position.X.Offset,
                 control.Position.Y.Scale, control.Position.Y.Offset + 164

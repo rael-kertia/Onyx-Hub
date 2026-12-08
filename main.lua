@@ -1,22 +1,43 @@
--- ONYX HUB | protected distribution loader
-local endpoint = "https://rael-tricks-telemetry.mrifkyaliefpratama-15a.workers.dev/script/onyx-hub"
+-- ONYX HUB | GitHub distribution loader
+-- Cloudflare is used only by the private loader for telemetry.
+local payloadUrl = "https://raw.githubusercontent.com/rael-kertia/Onyx-Hub/main/onyx_hub.payload?v=github-distribution-r1"
 
-local ok, payload = pcall(function()
-    return game:HttpGet(endpoint)
+local ok, encoded = pcall(function()
+    return game:HttpGet(payloadUrl)
 end)
 
-if not ok or type(payload) ~= "string" or #payload < 100 then
-    warn("[Onyx Hub] Gagal mengambil payload dari server.")
+if not ok or type(encoded) ~= "string" or #encoded ~= 97010
+or not encoded:match("^[0-9a-fA-F]+$") then
+    warn("[Onyx Hub] Gagal mengambil payload GitHub yang valid.")
     return
 end
 
-local chunk, compileError = loadstring(payload)
+local decoded = table.create(#encoded / 2)
+for i = 1, #encoded, 2 do
+    local byte = tonumber(encoded:sub(i, i + 1), 16)
+    if not byte then
+        warn("[Onyx Hub] Payload GitHub rusak pada offset " .. tostring(i))
+        return
+    end
+
+    local index = (i + 1) / 2
+    local key = (index * 73 + 41) % 256
+    decoded[#decoded + 1] = string.char(bit32.bxor(byte, key))
+end
+
+local source = table.concat(decoded)
+if not source:find("-- ONYX HUB | MAIN LOADER", 1, true) then
+    warn("[Onyx Hub] Identitas payload tidak cocok.")
+    return
+end
+
+local chunk, compileError = loadstring(source)
 if type(chunk) ~= "function" then
-    warn("[Onyx Hub] Payload gagal dimuat: " .. tostring(compileError))
+    warn("[Onyx Hub] Loader gagal dikompilasi: " .. tostring(compileError))
     return
 end
 
 local ran, runtimeError = pcall(chunk)
 if not ran then
-    warn("[Onyx Hub] Eksekusi gagal: " .. tostring(runtimeError))
+    warn("[Onyx Hub] Loader gagal dijalankan: " .. tostring(runtimeError))
 end

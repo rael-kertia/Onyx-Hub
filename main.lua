@@ -102,6 +102,55 @@ do
     end
 end
 
+-- HOTFIX r35
+-- Blok ONYX FARM di onyx_hub.lua mengambil payload Farm dari Cloudflare Worker
+-- lewat GET. Worker itu sekarang hanya menerima POST (telemetri), jadi GET
+-- mengembalikan HTTP 405 dan error tersebut membatalkan sisa pembuatan GUI
+-- (navigasi, halaman, kontrol). Hotfix ini:
+--   1. mengarahkan URL Farm ke GitHub (onyx_farm.payload di repo publik),
+--   2. membungkus blok Farm dengan pcall supaya kegagalan Farm tidak lagi
+--      menghentikan pembuatan GUI.
+-- Disuntikkan ke teks loader privat tepat setelah variabel `response` terisi.
+do
+    local anchor = 'response = response:gsub("homework%-trash%-lock%-20261202%-r1", "homework-role-final-20261207-r9")'
+    local _, anchorEnd = source:find(anchor, 1, true)
+    if anchorEnd then
+        local injection = [==[
+
+-- HOTFIX r35 (disuntikkan oleh main.lua)
+do
+    local startMarker = "-- ONYX FARM: decode protected payload, remove its GUI/Clean, bridge 3 controls."
+    local endMarker = "-- ONYX PAGE NAVIGATION: real pages, one feature category at a time."
+    local oldFarmUrl = "https://rael-tricks-telemetry.mrifkyaliefpratama-15a.workers.dev/script/rael-tricks"
+    local newFarmUrl = "https://raw.githubusercontent.com/rael-kertia/Onyx-Hub/main/onyx_farm.payload?v=r35"
+
+    local urlAt, urlEnd = response:find(oldFarmUrl, 1, true)
+    if urlAt then
+        response = response:sub(1, urlAt - 1) .. newFarmUrl .. response:sub(urlEnd + 1)
+    else
+        warn("[Onyx Hub] Hotfix r35: URL Farm lama tidak ditemukan.")
+    end
+
+    local startAt = response:find(startMarker, 1, true)
+    local endAt = startAt and response:find(endMarker, startAt + #startMarker, true)
+    if startAt and endAt then
+        response = response:sub(1, startAt - 1)
+            .. 'local farmBlockOK, farmBlockError = pcall(function()\n'
+            .. response:sub(startAt, endAt - 1)
+            .. 'end)\n'
+            .. 'if not farmBlockOK then pcall(function() warn("[Onyx Hub] FARM tidak dimuat: " .. tostring(farmBlockError)) end) end\n'
+            .. response:sub(endAt)
+    else
+        warn("[Onyx Hub] Hotfix r35: blok Farm tidak ditemukan.")
+    end
+end
+]==]
+        source = source:sub(1, anchorEnd) .. "\n" .. injection .. source:sub(anchorEnd + 1)
+    else
+        warn("[Onyx Hub] Hotfix r35: titik suntik response tidak ditemukan.")
+    end
+end
+
 local chunk, compileError = tracedLoadstring(source)
 if type(chunk) ~= "function" then
     warn("[Onyx Hub] Loader gagal dikompilasi: " .. tostring(compileError))

@@ -1,6 +1,6 @@
 -- ONYX HUB | GitHub distribution loader
 -- Cloudflare is used only by the private loader for telemetry.
-local payloadUrl = "https://raw.githubusercontent.com/rael-kertia/Onyx-Hub/main/onyx_hub.payload?v=github-distribution-r4-20261208"
+local payloadUrl = "https://raw.githubusercontent.com/rael-kertia/Onyx-Hub/main/onyx_hub.payload?v=github-distribution-r5-20261208"
 
 -- DEBUG TRACE
 -- Sumber setiap chunk disimpan di memori agar bisa diambil tanpa writefile.

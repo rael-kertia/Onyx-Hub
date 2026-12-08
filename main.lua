@@ -2,6 +2,52 @@
 -- Cloudflare is used only by the private loader for telemetry.
 local payloadUrl = "https://raw.githubusercontent.com/rael-kertia/Onyx-Hub/main/onyx_hub.payload?v=github-distribution-r4-20261208"
 
+-- DEBUG TRACE
+-- Setiap loadstring (termasuk yang dipanggil di dalam payload) diberi nama tetap
+-- onyx_chunk_NN, dan sumbernya disimpan ke workspace executor sebagai onyx_chunk_NN.lua.
+-- Error akan berbunyi "onyx_chunk_NN:<baris>: ..." sehingga baris bisa dibuka langsung.
+-- onyx_debug_index.txt mencatat baris pertama tiap chunk untuk identifikasi.
+-- Set ke false setelah bug ditemukan.
+local ONYX_DEBUG_TRACE = true
+
+local rawLoadstring = loadstring
+local chunkCounter = 0
+local traceEnv = nil
+
+local function saveDebug(fileName, text)
+    if not ONYX_DEBUG_TRACE or type(writefile) ~= "function" then return end
+    pcall(writefile, fileName, text)
+end
+
+local function appendIndex(line)
+    if not ONYX_DEBUG_TRACE or type(appendfile) ~= "function" then return end
+    pcall(appendfile, "onyx_debug_index.txt", line .. "\n")
+end
+
+local function tracedLoadstring(src, chunkName)
+    if type(src) ~= "string" then
+        return rawLoadstring(src, chunkName)
+    end
+    chunkCounter += 1
+    local label = string.format("onyx_chunk_%02d", chunkCounter)
+    saveDebug(label .. ".lua", src)
+    appendIndex(label .. " | " .. string.sub(src:match("^[^\n]*") or "", 1, 120))
+    local fn, err = rawLoadstring(src, "=" .. label)
+    if type(fn) == "function" and traceEnv ~= nil then
+        pcall(setfenv, fn, traceEnv)
+    end
+    return fn, err
+end
+
+if ONYX_DEBUG_TRACE and type(getfenv) == "function" and type(setfenv) == "function" then
+    local baseEnv = getfenv()
+    traceEnv = setmetatable({loadstring = tracedLoadstring}, {
+        __index = baseEnv,
+        __newindex = baseEnv,
+    })
+    saveDebug("onyx_debug_index.txt", "ONYX DEBUG TRACE " .. os.date("!%Y-%m-%d %H:%M:%S") .. " UTC\n")
+end
+
 local ok, encoded = pcall(function()
     return game:HttpGet(payloadUrl)
 end)
@@ -31,7 +77,7 @@ if not source:find("-- ONYX HUB | MAIN LOADER", 1, true) then
     return
 end
 
-local chunk, compileError = loadstring(source)
+local chunk, compileError = tracedLoadstring(source)
 if type(chunk) ~= "function" then
     warn("[Onyx Hub] Loader gagal dikompilasi: " .. tostring(compileError))
     return

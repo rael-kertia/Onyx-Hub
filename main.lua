@@ -82,6 +82,26 @@ if not source:find("-- ONYX HUB | MAIN LOADER", 1, true) then
     return
 end
 
+-- HOTFIX r34
+-- Payload memuat blok "legacyCleanPaint" di luar string patch, sehingga berjalan
+-- di scope core loader (chunk 02) tempat `source` bernilai nil dan error
+-- "attempt to index nil with 'find'" membatalkan seluruh GUI Onyx.
+-- Blok itu opsional, jadi dipotong dari teks payload sebelum dikompilasi.
+do
+    local startMarker = "local legacyCleanPaint = [=["
+    local callMarker = 'source = source:gsub(legacyCleanPaint, "", 1)'
+    local blockStart = source:find(startMarker, 1, true)
+    if blockStart then
+        local _, callEnd = source:find(callMarker, blockStart, true)
+        local blockEnd = callEnd and source:find("\nend", callEnd + 1, true)
+        if blockEnd then
+            source = source:sub(1, blockStart - 1) .. source:sub(blockEnd + 4)
+        else
+            warn("[Onyx Hub] Hotfix r34: akhir blok legacyCleanPaint tidak ditemukan.")
+        end
+    end
+end
+
 local chunk, compileError = tracedLoadstring(source)
 if type(chunk) ~= "function" then
     warn("[Onyx Hub] Loader gagal dikompilasi: " .. tostring(compileError))

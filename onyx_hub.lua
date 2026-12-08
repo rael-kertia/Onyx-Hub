@@ -1471,7 +1471,8 @@ env.ONYX_FARM_API={
 
     for index, item in ipairs(pages) do
         local button = Instance.new("TextButton")
-        button.Name = "Nav_" .. item.id:gsub("%s+", "")
+        local safePageId = tostring(type(item) == "table" and item.id or index)
+        button.Name = "Nav_" .. safePageId:gsub("%s+", "")
         button.Size = UDim2.new(1, -10, 0, 25)
         button.Position = UDim2.fromOffset(5, 58 + (index - 1) * 27)
         button.BackgroundColor3 = Color3.fromRGB(14, 25, 40)

@@ -1346,6 +1346,20 @@ env.ONYX_FARM_API={
         {id = "Event", label = "EVENT", icon = "❄"},
         {id = "Farm", label = "FARM", icon = "⌁"}
     }
+    -- Normalize page metadata before it is used by navigation string operations.
+    for index, page in ipairs(pages) do
+        if type(page) ~= "table" then
+            pages[index] = {
+                id = "Page" .. tostring(index),
+                label = "PAGE " .. tostring(index),
+                icon = "•"
+            }
+        else
+            page.id = tostring(page.id or ("Page" .. tostring(index)))
+            page.label = tostring(page.label or page.id)
+            page.icon = tostring(page.icon or "•")
+        end
+    end
     local navButtons = {}
     local pageControls = {}
     local function getControlPage(control)

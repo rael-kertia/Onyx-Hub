@@ -151,6 +151,44 @@ end
     end
 end
 
+-- HOTFIX r36
+-- Blok R30 "Reuse the original Cleaner button" memakai find() pertama untuk
+-- connect(cleanButton.Activated...). Di core ada DUA handler itu: yang pertama
+-- (CLEANER AKTIF) berada jauh sebelum mesin Homework, yang kedua (legacy) tepat
+-- di depan handler Homework. Memotong dari yang pertama sampai handler Homework
+-- ikut membuang seluruh hw* / homeworkRun, sehingga xpcall(homeworkRun) nil.
+-- Hotfix ini hanya membuang handler legacy yang persis di depan handler Homework.
+do
+    local oldBlock = [=[local legacyCleanHandler = source:find("connect(cleanButton.Activated, function()", 1, true)
+local homeworkHandler = legacyCleanHandler and source:find("connect(homeworkButton.Activated, function()", legacyCleanHandler, true)
+assert(legacyCleanHandler and homeworkHandler, "AUTO CLEAN: legacy Cleaner handler boundary missing")
+source = source:sub(1, legacyCleanHandler - 1) .. source:sub(homeworkHandler)]=]
+    local newBlock = [=[local homeworkHandler = source:find("connect(homeworkButton.Activated, function()", 1, true)
+assert(homeworkHandler, "AUTO CLEAN: handler Homework tidak ditemukan")
+local legacyCleanHandler
+do
+    local needle = "connect(cleanButton.Activated, function()"
+    local init = 1
+    while true do
+        local at = source:find(needle, init, true)
+        if not at or at >= homeworkHandler then break end
+        legacyCleanHandler = at
+        init = at + 1
+    end
+end
+assert(legacyCleanHandler, "AUTO CLEAN: handler Cleaner legacy tidak ditemukan")
+local removedBlock = source:sub(legacyCleanHandler, homeworkHandler - 1)
+assert(#removedBlock < 600 and not removedBlock:find("\nlocal ", 1, true),
+    "AUTO CLEAN: blok yang akan dibuang lebih dari handler Cleaner, dibatalkan")
+source = source:sub(1, legacyCleanHandler - 1) .. source:sub(homeworkHandler)]=]
+    local at, last = source:find(oldBlock, 1, true)
+    if at then
+        source = source:sub(1, at - 1) .. newBlock .. source:sub(last + 1)
+    else
+        warn("[Onyx Hub] Hotfix r36: blok R30 Cleaner tidak ditemukan.")
+    end
+end
+
 local chunk, compileError = tracedLoadstring(source)
 if type(chunk) ~= "function" then
     warn("[Onyx Hub] Loader gagal dikompilasi: " .. tostring(compileError))

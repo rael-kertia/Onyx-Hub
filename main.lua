@@ -3,16 +3,20 @@
 local payloadUrl = "https://raw.githubusercontent.com/rael-kertia/Onyx-Hub/main/onyx_hub.payload?v=github-distribution-r4-20261208"
 
 -- DEBUG TRACE
--- Setiap loadstring (termasuk yang dipanggil di dalam payload) diberi nama tetap
--- onyx_chunk_NN, dan sumbernya disimpan ke workspace executor sebagai onyx_chunk_NN.lua.
--- Error akan berbunyi "onyx_chunk_NN:<baris>: ..." sehingga baris bisa dibuka langsung.
--- onyx_debug_index.txt mencatat baris pertama tiap chunk untuk identifikasi.
+-- Sumber setiap chunk disimpan di memori agar bisa diambil tanpa writefile.
+-- Jalankan onyx_debug_copy.lua di sesi Delta yang sama setelah error muncul.
 -- Set ke false setelah bug ditemukan.
 local ONYX_DEBUG_TRACE = true
 
 local rawLoadstring = loadstring
 local chunkCounter = 0
 local traceEnv = nil
+local debugStore = nil
+
+if ONYX_DEBUG_TRACE and type(getgenv) == "function" then
+    debugStore = {}
+    getgenv().ONYX_DEBUG_CHUNKS = debugStore
+end
 
 local function saveDebug(fileName, text)
     if not ONYX_DEBUG_TRACE or type(writefile) ~= "function" then return end
@@ -30,6 +34,7 @@ local function tracedLoadstring(src, chunkName)
     end
     chunkCounter += 1
     local label = string.format("onyx_chunk_%02d", chunkCounter)
+    if debugStore then debugStore[chunkCounter] = src end
     saveDebug(label .. ".lua", src)
     appendIndex(label .. " | " .. string.sub(src:match("^[^\n]*") or "", 1, 120))
     local fn, err = rawLoadstring(src, "=" .. label)

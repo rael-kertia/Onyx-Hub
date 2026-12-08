@@ -1,12 +1,12 @@
 -- ONYX HUB | GitHub distribution loader
 -- Cloudflare is used only by the private loader for telemetry.
-local payloadUrl = "https://raw.githubusercontent.com/rael-kertia/Onyx-Hub/main/onyx_hub.payload?v=github-distribution-r1"
+local payloadUrl = "https://raw.githubusercontent.com/rael-kertia/Onyx-Hub/main/onyx_hub.payload?v=github-distribution-r2-20261208"
 
 local ok, encoded = pcall(function()
     return game:HttpGet(payloadUrl)
 end)
 
-if not ok or type(encoded) ~= "string" or #encoded ~= 97010
+if not ok or type(encoded) ~= "string" or #encoded < 1000 or #encoded % 2 ~= 0
 or not encoded:match("^[0-9a-fA-F]+$") then
     warn("[Onyx Hub] Gagal mengambil payload GitHub yang valid.")
     return

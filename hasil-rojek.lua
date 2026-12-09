@@ -1,5 +1,5 @@
 ROJEK SIMULATOR DIAGNOSTIC | v1.0.0
-Timestamp=2026-12-09 16:54:11 UTC
+Timestamp=2026-12-09 17:13:08 UTC
 READ ONLY. No remote calls, input simulation, value edits, or movement.
 
 [PLAYER / CHARACTER]
@@ -9,7 +9,7 @@ PlaceId=132183479688792 | GameId=10773797495
 JobId=e1ab814c-a781-47e7-9a36-931ad7a8abf0
 AccountAge=520
 Health=100/100 | WalkSpeed=16 | JumpPower=50 | Sit=false
-Position=(464.61, 3.15, 279.24)
+Position=(-1.62, 3.61, 11.95)
 
 [PLAYER GUI TOP-LEVEL CHILDREN]
 ScreenGui | RojekDialogue | Children=1
@@ -32,23 +32,8 @@ ScreenGui | RojekSpeedLines | Children=1
 ScreenGui | RojekGarageGui | Children=1
 ScreenGui | RojekGarageShutter | Children=3
 ScreenGui | RojekTutorialPointer | Children=3
-BillboardGui | KosRoomDot | Children=1
-SurfaceGui | RojekLaptopScreen | Children=1
-SurfaceGui | RojekLaptopScreen | Children=1
-SurfaceGui | RojekLaptopScreen | Children=1
-SurfaceGui | RojekLaptopScreen | Children=1
-SurfaceGui | RojekLaptopScreen | Children=1
-SurfaceGui | RojekLaptopScreen | Children=1
-SurfaceGui | RojekLaptopScreen | Children=1
-SurfaceGui | RojekLaptopScreen | Children=1
-SurfaceGui | RojekLaptopScreen | Children=1
-SurfaceGui | RojekLaptopScreen | Children=1
-SurfaceGui | RojekLaptopScreen | Children=1
-SurfaceGui | RojekLaptopScreen | Children=1
-SurfaceGui | RojekLaptopScreen | Children=1
-SurfaceGui | RojekLaptopScreen | Children=1
-SurfaceGui | RojekLaptopScreen | Children=1
-Total=36
+BillboardGui | RojekPrompt | Children=1
+Total=21
 
 [GUI OBJECTS / VISIBLE TEXT]
 Frame | Players.Kertia911.PlayerGui.RojekDialogue.DialogueCard
@@ -415,7 +400,7 @@ TextLabel | Players.Kertia911.PlayerGui.RojekGui.VehicleControlsHud.DrivingContr
   Text="Santai FM"
 TextLabel | Players.Kertia911.PlayerGui.RojekGui.VehicleControlsHud.DrivingControls.RadioPanel.Track
   Visible=true Active=false Size={1, -36}, {0, 17} Position={0, 18}, {0, 53}
-  Text="Acoustic Vibes"
+  Text="Peaceful Road"
 TextButton | Players.Kertia911.PlayerGui.RojekGui.VehicleControlsHud.DrivingControls.RadioPanel.Close
   Visible=true Active=true Size={0, 26}, {0, 26} Position={1, -24}, {0, 24}
   Text="×"
@@ -569,7 +554,7 @@ Frame | Players.Kertia911.PlayerGui.RojekGui.PhonePanel.InnerBezel.ScreenShell.S
   Visible=true Active=false Size={1, 0}, {0, 40} Position={0, 0}, {0, 0}
 TextLabel | Players.Kertia911.PlayerGui.RojekGui.PhonePanel.InnerBezel.ScreenShell.StatusBar.ClockLabel
   Visible=true Active=false Size={0, 74}, {0, 22} Position={0, 26}, {0, 10}
-  Text="23:54"
+  Text="00:12"
 Frame | Players.Kertia911.PlayerGui.RojekGui.PhonePanel.InnerBezel.ScreenShell.StatusBar.CameraPill
   Visible=true Active=false Size={0, 98}, {0, 28} Position={0.5, 0}, {0, 7}
 Frame | Players.Kertia911.PlayerGui.RojekGui.PhonePanel.InnerBezel.ScreenShell.StatusBar.CameraPill.CameraLens
@@ -610,7 +595,7 @@ TextLabel | Players.Kertia911.PlayerGui.RojekGui.PhonePanel.InnerBezel.ScreenShe
   Text="Kertia911 • Driver"
 TextLabel | Players.Kertia911.PlayerGui.RojekGui.PhonePanel.InnerBezel.ScreenShell.ScreenArea.RojekApp.AppHeader.HeaderMetaLabel
   Visible=true Active=false Size={1, -140}, {0, 20} Position={0, 78}, {0, 44}
-  Text="★ 5,0   |   Rp879.774"
+  Text="★ 4,4   |   Rp915.014"
 TextButton | Players.Kertia911.PlayerGui.RojekGui.PhonePanel.InnerBezel.ScreenShell.ScreenArea.RojekApp.AppHeader.BellButton
   Visible=false Active=true Size={0, 44}, {0, 44} Position={1, -14}, {0, 19}
 ImageLabel | Players.Kertia911.PlayerGui.RojekGui.PhonePanel.InnerBezel.ScreenShell.ScreenArea.RojekApp.AppHeader.BellButton.Icon
@@ -634,7 +619,7 @@ TextLabel | Players.Kertia911.PlayerGui.RojekGui.PhonePanel.InnerBezel.ScreenShe
   Text="Wallet Balance"
 TextLabel | Players.Kertia911.PlayerGui.RojekGui.PhonePanel.InnerBezel.ScreenShell.ScreenArea.RojekApp.DashboardPage.MoneyRow.WalletCard.Value
   Visible=true Active=false Size={1, -36}, {0, 24} Position={0, 12}, {0, 38}
-  Text="Rp879.774"
+  Text="Rp915.014"
 ImageLabel | Players.Kertia911.PlayerGui.RojekGui.PhonePanel.InnerBezel.ScreenShell.ScreenArea.RojekApp.DashboardPage.MoneyRow.WalletCard.Icon
   Visible=true Active=false Size={0, 18}, {0, 18} Position={1, -8}, {0, 41}
   Image=rbxassetid://99513889303457
@@ -648,7 +633,7 @@ TextLabel | Players.Kertia911.PlayerGui.RojekGui.PhonePanel.InnerBezel.ScreenShe
   Text="Today's Earnings"
 TextLabel | Players.Kertia911.PlayerGui.RojekGui.PhonePanel.InnerBezel.ScreenShell.ScreenArea.RojekApp.DashboardPage.MoneyRow.EarningsCard.Value
   Visible=true Active=false Size={1, -36}, {0, 24} Position={0, 12}, {0, 38}
-  Text="Rp0"
+  Text="Rp85.240"
 Frame | Players.Kertia911.PlayerGui.RojekGui.PhonePanel.InnerBezel.ScreenShell.ScreenArea.RojekApp.DashboardPage.RadarCard
   Visible=true Active=false Size={1, 0}, {0, 196} Position={0, 0}, {0, 0}
 Frame | Players.Kertia911.PlayerGui.RojekGui.PhonePanel.InnerBezel.ScreenShell.ScreenArea.RojekApp.DashboardPage.RadarCard.Building1
@@ -708,7 +693,7 @@ Frame | Players.Kertia911.PlayerGui.RojekGui.PhonePanel.InnerBezel.ScreenShell.S
 ImageLabel | Players.Kertia911.PlayerGui.RojekGui.PhonePanel.InnerBezel.ScreenShell.ScreenArea.RojekApp.DashboardPage.SpawnMotorCard.ArrowBadge.Icon
   Visible=true Active=false Size={0, 18}, {0, 18} Position={0.5, 0}, {0.5, 0}
   Image=rbxassetid://99513889303457
-Total=3084 | Listed=260
+Total=2576 | Listed=260
 
 [REPLICATED STORAGE REMOTES]
 RemoteEvent | ReplicatedStorage.SpeakerEvent
@@ -1051,16 +1036,16 @@ Total=2
 IntValue | Players.Kertia911.leaderstats.Level
   Value | 2
 StringValue | Players.Kertia911.leaderstats.Rp
-  Value | "Rp879.774"
+  Value | "Rp915.014"
 Total=2 | Listed=2
 
 [PLAYER VALUE OBJECTS / INVENTORY VALUES]
 NumberValue | Players.Kertia911.PlayerGui.RojekGui.GameplayHudRoot.WalletCard.BalanceValue
-  Value | 879774
+  Value | 915014
 IntValue | Players.Kertia911.leaderstats.Level
   Value | 2
 StringValue | Players.Kertia911.leaderstats.Rp
-  Value | "Rp879.774"
+  Value | "Rp915.014"
 Total=3 | Listed=3
 
 [PLAYER SCRIPT NAMES]
@@ -1186,215 +1171,230 @@ Script names/paths only. Source code was not read.
 ProximityPrompt | Workspace.Camera.RojekStreetLife.Pedagang_Bakso.Gerobak.Badan.BeliJajan
 ProximityPrompt | Workspace.Camera.RojekStreetLife.Pedagang_Sate.Gerobak.Badan.BeliJajan
 ProximityPrompt | Workspace.Camera.RojekStreetLife.Pedagang_EsKrim.Gerobak.Badan.BeliJajan
-ProximityPrompt | Workspace.RojekMap.Kos.Penghalang.Pintu_03.KosPromptAt.ProximityPrompt
-ProximityPrompt | Workspace.RojekMap.TempatDuduk.Kos.KursiBelajar_05.DudukPrompt
-  Attribute | Icon = "laptop"
-ProximityPrompt | Workspace.RojekMap.TempatDuduk.Kos.KursiBelajar_12.DudukPrompt
-  Attribute | Icon = "laptop"
-ProximityPrompt | Workspace.RojekMap.TempatDuduk.Kos.KursiBelajar_03.DudukPrompt
-  Attribute | Icon = "laptop"
-ProximityPrompt | Workspace.RojekMap.TempatDuduk.Kos.KursiBelajar_04.DudukPrompt
-  Attribute | Icon = "laptop"
-ProximityPrompt | Workspace.RojekMap.TempatDuduk.Kos.KursiBelajar_10.DudukPrompt
-  Attribute | Icon = "laptop"
-ProximityPrompt | Workspace.RojekMap.TempatDuduk.Kos.KursiBelajar_08.DudukPrompt
-  Attribute | Icon = "laptop"
-ProximityPrompt | Workspace.RojekMap.TempatDuduk.Kos.KursiBelajar_09.DudukPrompt
-  Attribute | Icon = "laptop"
-ProximityPrompt | Workspace.RojekMap.TempatDuduk.Kos.KursiBelajar_11.DudukPrompt
-  Attribute | Icon = "laptop"
-ProximityPrompt | Workspace.RojekMap.TempatDuduk.Kos.KursiBelajar_01.DudukPrompt
-  Attribute | Icon = "laptop"
-ProximityPrompt | Workspace.RojekMap.TempatDuduk.Kos.KursiBelajar_02.DudukPrompt
-  Attribute | Icon = "laptop"
-ProximityPrompt | Workspace.RojekMap.TempatDuduk.Kos.KursiBelajar_06.DudukPrompt
-  Attribute | Icon = "laptop"
-ProximityPrompt | Workspace.RojekMap.TempatDuduk.Kos.KursiBelajar_07.DudukPrompt
-  Attribute | Icon = "laptop"
-ProximityPrompt | Workspace.RojekMap.TempatDuduk.Kos.BangkuTeras_2_1.DudukPrompt
-  Attribute | Icon = "house"
-ProximityPrompt | Workspace.RojekMap.TempatDuduk.Kos.BangkuTeras_2_2.DudukPrompt
-  Attribute | Icon = "house"
-ProximityPrompt | Workspace.RojekMap.TempatDuduk.Kos.BangkuTeras_1_2.DudukPrompt
-  Attribute | Icon = "house"
-ProximityPrompt | Workspace.RojekMap.TempatDuduk.Kos.KursiBalkon_2.DudukPrompt
-  Attribute | Icon = "house"
-ProximityPrompt | Workspace.RojekMap.TempatDuduk.Kos.BangkuTeras_1_1.DudukPrompt
-  Attribute | Icon = "house"
-ProximityPrompt | Workspace.RojekMap.TempatDuduk.Kos.KursiBalkon_1.DudukPrompt
-  Attribute | Icon = "house"
-ProximityPrompt | Workspace.RojekMap.TempatDuduk.Kos.KursiBelajar_13.DudukPrompt
-  Attribute | Icon = "laptop"
-ProximityPrompt | Workspace.RojekMap.TempatDuduk.Kos.KursiBelajar_15.DudukPrompt
-  Attribute | Icon = "laptop"
-ProximityPrompt | Workspace.RojekMap.TempatDuduk.Kos.KursiBelajar_14.DudukPrompt
-  Attribute | Icon = "laptop"
-ProximityPrompt | Workspace.RojekMap.TempatDuduk.Kos.Sofa3_1.DudukPrompt
-  Attribute | Icon = "house"
-ProximityPrompt | Workspace.RojekMap.TempatDuduk.Kos.Sofa2_2.DudukPrompt
-  Attribute | Icon = "house"
-ProximityPrompt | Workspace.RojekMap.TempatDuduk.Kos.Sofa3_2.DudukPrompt
-  Attribute | Icon = "house"
-ProximityPrompt | Workspace.RojekMap.TempatDuduk.Kos.Sofa2_1.DudukPrompt
-  Attribute | Icon = "house"
-ProximityPrompt | Workspace.RojekMap.TempatDuduk.Kos.Sofa3_3.DudukPrompt
-  Attribute | Icon = "house"
-ProximityPrompt | Workspace.RojekMap.TempatDuduk.Kos.BangkuMakan_4_2.DudukPrompt
-  Attribute | Icon = "house"
-ProximityPrompt | Workspace.RojekMap.TempatDuduk.Kos.BangkuMakan_4_1.DudukPrompt
-  Attribute | Icon = "house"
-ProximityPrompt | Workspace.RojekMap.TempatDuduk.Kos.BangkuMakan_3_1.DudukPrompt
-  Attribute | Icon = "house"
-ProximityPrompt | Workspace.RojekMap.TempatDuduk.Kos.BangkuMakan_3_2.DudukPrompt
-  Attribute | Icon = "house"
-ProximityPrompt | Workspace.RojekMap.TempatDuduk.Kos.BangkuMakan_2_2.DudukPrompt
-  Attribute | Icon = "house"
-ProximityPrompt | Workspace.RojekMap.TempatDuduk.Kos.BangkuMakan_2_1.DudukPrompt
-  Attribute | Icon = "house"
-ProximityPrompt | Workspace.RojekMap.TempatDuduk.Kos.BangkuMakan_1_2.DudukPrompt
-  Attribute | Icon = "house"
-ProximityPrompt | Workspace.RojekMap.TempatDuduk.Kos.BangkuMakan_1_1.DudukPrompt
-  Attribute | Icon = "house"
-ProximityPrompt | Workspace.RojekMap.TempatDuduk.Restoran.Kursi_47.DudukPrompt
+ProximityPrompt | Workspace.RojekMap.TempatDuduk.Restoran.Kursi_144.DudukPrompt
   Attribute | Icon = "utensils"
-ProximityPrompt | Workspace.RojekMap.TempatDuduk.Restoran.Kursi_146.DudukPrompt
+ProximityPrompt | Workspace.RojekMap.TempatDuduk.Restoran.Kursi_10.DudukPrompt
   Attribute | Icon = "utensils"
-ProximityPrompt | Workspace.RojekMap.TempatDuduk.Restoran.Kursi_73.DudukPrompt
+ProximityPrompt | Workspace.RojekMap.TempatDuduk.Restoran.Kursi_7.DudukPrompt
   Attribute | Icon = "utensils"
-ProximityPrompt | Workspace.RojekMap.TempatDuduk.Restoran.Kursi_60.DudukPrompt
+ProximityPrompt | Workspace.RojekMap.TempatDuduk.Restoran.Kursi_2.DudukPrompt
   Attribute | Icon = "utensils"
-ProximityPrompt | Workspace.RojekMap.TempatDuduk.Restoran.Kursi_59.DudukPrompt
+ProximityPrompt | Workspace.RojekMap.TempatDuduk.Restoran.Kursi_9.DudukPrompt
   Attribute | Icon = "utensils"
-ProximityPrompt | Workspace.RojekMap.TempatDuduk.Restoran.Kursi_66.DudukPrompt
+ProximityPrompt | Workspace.RojekMap.TempatDuduk.Restoran.Kursi_1.DudukPrompt
   Attribute | Icon = "utensils"
-ProximityPrompt | Workspace.RojekMap.TempatDuduk.Restoran.Kursi_71.DudukPrompt
+ProximityPrompt | Workspace.RojekMap.TempatDuduk.Restoran.Kursi_3.DudukPrompt
   Attribute | Icon = "utensils"
-ProximityPrompt | Workspace.RojekMap.TempatDuduk.Restoran.Kursi_68.DudukPrompt
+ProximityPrompt | Workspace.RojekMap.TempatDuduk.Restoran.Kursi_4.DudukPrompt
   Attribute | Icon = "utensils"
-ProximityPrompt | Workspace.RojekMap.TempatDuduk.Restoran.Kursi_147.DudukPrompt
+ProximityPrompt | Workspace.RojekMap.TempatDuduk.Restoran.Kursi_11.DudukPrompt
   Attribute | Icon = "utensils"
-ProximityPrompt | Workspace.RojekMap.TempatDuduk.Restoran.Kursi_69.DudukPrompt
+ProximityPrompt | Workspace.RojekMap.TempatDuduk.Restoran.Kursi_5.DudukPrompt
   Attribute | Icon = "utensils"
-ProximityPrompt | Workspace.RojekMap.TempatDuduk.Restoran.Bangku_180.DudukPrompt
+ProximityPrompt | Workspace.RojekMap.TempatDuduk.Restoran.Kursi_8.DudukPrompt
   Attribute | Icon = "utensils"
-ProximityPrompt | Workspace.RojekMap.TempatDuduk.Restoran.Kursi_56.DudukPrompt
+ProximityPrompt | Workspace.RojekMap.TempatDuduk.Restoran.Kursi_6.DudukPrompt
   Attribute | Icon = "utensils"
-ProximityPrompt | Workspace.RojekMap.TempatDuduk.Restoran.Bangku_179.DudukPrompt
+ProximityPrompt | Workspace.RojekMap.TempatDuduk.Restoran.Kursi_23.DudukPrompt
   Attribute | Icon = "utensils"
-ProximityPrompt | Workspace.RojekMap.TempatDuduk.Restoran.Bangku_177.DudukPrompt
+ProximityPrompt | Workspace.RojekMap.TempatDuduk.Restoran.Kursi_27.DudukPrompt
   Attribute | Icon = "utensils"
-ProximityPrompt | Workspace.RojekMap.TempatDuduk.Restoran.Kursi_53.DudukPrompt
+ProximityPrompt | Workspace.RojekMap.TempatDuduk.Restoran.Kursi_16.DudukPrompt
   Attribute | Icon = "utensils"
-ProximityPrompt | Workspace.RojekMap.TempatDuduk.Restoran.Kursi_145.DudukPrompt
+ProximityPrompt | Workspace.RojekMap.TempatDuduk.Restoran.Kursi_14.DudukPrompt
   Attribute | Icon = "utensils"
-ProximityPrompt | Workspace.RojekMap.TempatDuduk.Restoran.Bangku_178.DudukPrompt
+ProximityPrompt | Workspace.RojekMap.TempatDuduk.Restoran.Kursi_26.DudukPrompt
   Attribute | Icon = "utensils"
-ProximityPrompt | Workspace.RojekMap.TempatDuduk.Restoran.Kursi_52.DudukPrompt
+ProximityPrompt | Workspace.RojekMap.TempatDuduk.Restoran.Kursi_30.DudukPrompt
   Attribute | Icon = "utensils"
-ProximityPrompt | Workspace.RojekMap.TempatDuduk.Restoran.Kursi_51.DudukPrompt
+ProximityPrompt | Workspace.RojekMap.TempatDuduk.Restoran.Kursi_31.DudukPrompt
   Attribute | Icon = "utensils"
-ProximityPrompt | Workspace.RojekMap.TempatDuduk.Restoran.Kursi_70.DudukPrompt
+ProximityPrompt | Workspace.RojekMap.TempatDuduk.Restoran.Kursi_12.DudukPrompt
   Attribute | Icon = "utensils"
-ProximityPrompt | Workspace.RojekMap.TempatDuduk.Restoran.Kursi_46.DudukPrompt
+ProximityPrompt | Workspace.RojekMap.TempatDuduk.Restoran.Kursi_25.DudukPrompt
   Attribute | Icon = "utensils"
-ProximityPrompt | Workspace.RojekMap.TempatDuduk.Restoran.Kursi_48.DudukPrompt
+ProximityPrompt | Workspace.RojekMap.TempatDuduk.Restoran.Kursi_21.DudukPrompt
   Attribute | Icon = "utensils"
-ProximityPrompt | Workspace.RojekMap.TempatDuduk.Restoran.Kursi_72.DudukPrompt
+ProximityPrompt | Workspace.RojekMap.TempatDuduk.Restoran.Kursi_24.DudukPrompt
   Attribute | Icon = "utensils"
-ProximityPrompt | Workspace.RojekMap.TempatDuduk.Restoran.Kursi_67.DudukPrompt
+ProximityPrompt | Workspace.RojekMap.TempatDuduk.Restoran.Kursi_13.DudukPrompt
   Attribute | Icon = "utensils"
 ProximityPrompt | Workspace.RojekMap.TempatDuduk.Restoran.Kursi_61.DudukPrompt
   Attribute | Icon = "utensils"
 ProximityPrompt | Workspace.RojekMap.TempatDuduk.Restoran.Kursi_58.DudukPrompt
   Attribute | Icon = "utensils"
-ProximityPrompt | Workspace.RojekMap.TempatDuduk.Restoran.Kursi_148.DudukPrompt
+ProximityPrompt | Workspace.RojekMap.TempatDuduk.Restoran.Kursi_29.DudukPrompt
+  Attribute | Icon = "utensils"
+ProximityPrompt | Workspace.RojekMap.TempatDuduk.Restoran.Kursi_15.DudukPrompt
+  Attribute | Icon = "utensils"
+ProximityPrompt | Workspace.RojekMap.TempatDuduk.Restoran.Kursi_32.DudukPrompt
+  Attribute | Icon = "utensils"
+ProximityPrompt | Workspace.RojekMap.TempatDuduk.Restoran.Kursi_19.DudukPrompt
+  Attribute | Icon = "utensils"
+ProximityPrompt | Workspace.RojekMap.TempatDuduk.Restoran.Kursi_22.DudukPrompt
+  Attribute | Icon = "utensils"
+ProximityPrompt | Workspace.RojekMap.TempatDuduk.Restoran.Kursi_18.DudukPrompt
+  Attribute | Icon = "utensils"
+ProximityPrompt | Workspace.RojekMap.TempatDuduk.Restoran.Kursi_17.DudukPrompt
+  Attribute | Icon = "utensils"
+ProximityPrompt | Workspace.RojekMap.TempatDuduk.Restoran.Kursi_20.DudukPrompt
+  Attribute | Icon = "utensils"
+ProximityPrompt | Workspace.RojekMap.TempatDuduk.Restoran.Kursi_33.DudukPrompt
+  Attribute | Icon = "utensils"
+ProximityPrompt | Workspace.RojekMap.TempatDuduk.Restoran.Kursi_28.DudukPrompt
+  Attribute | Icon = "utensils"
+ProximityPrompt | Workspace.RojekMap.TempatDuduk.Restoran.Kursi_59.DudukPrompt
+  Attribute | Icon = "utensils"
+ProximityPrompt | Workspace.RojekMap.TempatDuduk.Restoran.Kursi_60.DudukPrompt
+  Attribute | Icon = "utensils"
+ProximityPrompt | Workspace.RojekMap.TempatDuduk.Restoran.Kursi_103.DudukPrompt
+  Attribute | Icon = "utensils"
+ProximityPrompt | Workspace.RojekMap.TempatDuduk.Restoran.Kursi_102.DudukPrompt
+  Attribute | Icon = "utensils"
+ProximityPrompt | Workspace.RojekMap.TempatDuduk.Restoran.Kursi_71.DudukPrompt
+  Attribute | Icon = "utensils"
+ProximityPrompt | Workspace.RojekMap.TempatDuduk.Restoran.Kursi_73.DudukPrompt
+  Attribute | Icon = "utensils"
+ProximityPrompt | Workspace.RojekMap.TempatDuduk.Restoran.Kursi_68.DudukPrompt
+  Attribute | Icon = "utensils"
+ProximityPrompt | Workspace.RojekMap.TempatDuduk.Restoran.Kursi_69.DudukPrompt
+  Attribute | Icon = "utensils"
+ProximityPrompt | Workspace.RojekMap.TempatDuduk.Restoran.Kursi_66.DudukPrompt
+  Attribute | Icon = "utensils"
+ProximityPrompt | Workspace.RojekMap.TempatDuduk.Restoran.Kursi_67.DudukPrompt
+  Attribute | Icon = "utensils"
+ProximityPrompt | Workspace.RojekMap.TempatDuduk.Restoran.Kursi_72.DudukPrompt
+  Attribute | Icon = "utensils"
+ProximityPrompt | Workspace.RojekMap.TempatDuduk.Restoran.Kursi_70.DudukPrompt
+  Attribute | Icon = "utensils"
+ProximityPrompt | Workspace.RojekMap.TempatDuduk.Restoran.Kursi_154.DudukPrompt
+  Attribute | Icon = "utensils"
+ProximityPrompt | Workspace.RojekMap.TempatDuduk.Restoran.Bangku_175.DudukPrompt
+  Attribute | Icon = "utensils"
+ProximityPrompt | Workspace.RojekMap.TempatDuduk.Restoran.Kursi_163.DudukPrompt
+  Attribute | Icon = "utensils"
+ProximityPrompt | Workspace.RojekMap.TempatDuduk.Restoran.Bangku_176.DudukPrompt
+  Attribute | Icon = "utensils"
+ProximityPrompt | Workspace.RojekMap.TempatDuduk.Restoran.Kursi_152.DudukPrompt
+  Attribute | Icon = "utensils"
+ProximityPrompt | Workspace.RojekMap.TempatDuduk.Restoran.Bangku_173.DudukPrompt
+  Attribute | Icon = "utensils"
+ProximityPrompt | Workspace.RojekMap.TempatDuduk.Restoran.Kursi_153.DudukPrompt
+  Attribute | Icon = "utensils"
+ProximityPrompt | Workspace.RojekMap.TempatDuduk.Restoran.Bangku_174.DudukPrompt
+  Attribute | Icon = "utensils"
+ProximityPrompt | Workspace.RojekMap.TempatDuduk.Restoran.Kursi_158.DudukPrompt
+  Attribute | Icon = "utensils"
+ProximityPrompt | Workspace.RojekMap.TempatDuduk.Restoran.Kursi_156.DudukPrompt
+  Attribute | Icon = "utensils"
+ProximityPrompt | Workspace.RojekMap.TempatDuduk.Restoran.Kursi_162.DudukPrompt
+  Attribute | Icon = "utensils"
+ProximityPrompt | Workspace.RojekMap.TempatDuduk.Restoran.Kursi_155.DudukPrompt
+  Attribute | Icon = "utensils"
+ProximityPrompt | Workspace.RojekMap.TempatDuduk.Restoran.Kursi_157.DudukPrompt
+  Attribute | Icon = "utensils"
+ProximityPrompt | Workspace.RojekMap.TempatDuduk.Restoran.Kursi_161.DudukPrompt
+  Attribute | Icon = "utensils"
+ProximityPrompt | Workspace.RojekMap.TempatDuduk.Restoran.Kursi_149.DudukPrompt
+  Attribute | Icon = "utensils"
+ProximityPrompt | Workspace.RojekMap.TempatDuduk.Restoran.Kursi_159.DudukPrompt
+  Attribute | Icon = "utensils"
+ProximityPrompt | Workspace.RojekMap.TempatDuduk.Restoran.Kursi_150.DudukPrompt
+  Attribute | Icon = "utensils"
+ProximityPrompt | Workspace.RojekMap.TempatDuduk.Restoran.Kursi_164.DudukPrompt
+  Attribute | Icon = "utensils"
+ProximityPrompt | Workspace.RojekMap.TempatDuduk.Restoran.Kursi_160.DudukPrompt
+  Attribute | Icon = "utensils"
+ProximityPrompt | Workspace.RojekMap.TempatDuduk.Restoran.Kursi_151.DudukPrompt
+  Attribute | Icon = "utensils"
+ProximityPrompt | Workspace.RojekMap.TempatDuduk.Restoran.Kursi_80.DudukPrompt
+  Attribute | Icon = "utensils"
+ProximityPrompt | Workspace.RojekMap.TempatDuduk.Restoran.Kursi_75.DudukPrompt
+  Attribute | Icon = "utensils"
+ProximityPrompt | Workspace.RojekMap.TempatDuduk.Restoran.Kursi_85.DudukPrompt
+  Attribute | Icon = "utensils"
+ProximityPrompt | Workspace.RojekMap.TempatDuduk.Restoran.Kursi_84.DudukPrompt
+  Attribute | Icon = "utensils"
+ProximityPrompt | Workspace.RojekMap.TempatDuduk.Restoran.Kursi_74.DudukPrompt
+  Attribute | Icon = "utensils"
+ProximityPrompt | Workspace.RojekMap.TempatDuduk.Restoran.Kursi_77.DudukPrompt
+  Attribute | Icon = "utensils"
+ProximityPrompt | Workspace.RojekMap.TempatDuduk.Restoran.Kursi_83.DudukPrompt
+  Attribute | Icon = "utensils"
+ProximityPrompt | Workspace.RojekMap.TempatDuduk.Restoran.Kursi_79.DudukPrompt
+  Attribute | Icon = "utensils"
+ProximityPrompt | Workspace.RojekMap.TempatDuduk.Restoran.Kursi_82.DudukPrompt
+  Attribute | Icon = "utensils"
+ProximityPrompt | Workspace.RojekMap.TempatDuduk.Restoran.Kursi_76.DudukPrompt
+  Attribute | Icon = "utensils"
+ProximityPrompt | Workspace.RojekMap.TempatDuduk.Restoran.Kursi_78.DudukPrompt
+  Attribute | Icon = "utensils"
+ProximityPrompt | Workspace.RojekMap.TempatDuduk.Restoran.Kursi_81.DudukPrompt
+  Attribute | Icon = "utensils"
+ProximityPrompt | Workspace.RojekMap.TempatDuduk.Restoran.Kursi_52.DudukPrompt
   Attribute | Icon = "utensils"
 ProximityPrompt | Workspace.RojekMap.TempatDuduk.Restoran.Kursi_54.DudukPrompt
   Attribute | Icon = "utensils"
-ProximityPrompt | Workspace.RojekMap.TempatDuduk.Restoran.Kursi_55.DudukPrompt
-  Attribute | Icon = "utensils"
-ProximityPrompt | Workspace.RojekMap.TempatDuduk.Restoran.Kursi_50.DudukPrompt
-  Attribute | Icon = "utensils"
 ProximityPrompt | Workspace.RojekMap.TempatDuduk.Restoran.Kursi_57.DudukPrompt
+  Attribute | Icon = "utensils"
+ProximityPrompt | Workspace.RojekMap.TempatDuduk.Restoran.Kursi_53.DudukPrompt
+  Attribute | Icon = "utensils"
+ProximityPrompt | Workspace.RojekMap.TempatDuduk.Restoran.Kursi_48.DudukPrompt
+  Attribute | Icon = "utensils"
+ProximityPrompt | Workspace.RojekMap.TempatDuduk.Restoran.Kursi_47.DudukPrompt
+  Attribute | Icon = "utensils"
+ProximityPrompt | Workspace.RojekMap.TempatDuduk.Restoran.Kursi_56.DudukPrompt
   Attribute | Icon = "utensils"
 ProximityPrompt | Workspace.RojekMap.TempatDuduk.Restoran.Kursi_49.DudukPrompt
   Attribute | Icon = "utensils"
-ProximityPrompt | Workspace.RojekStaffSpots.FuelPoints.FUEL_02.RefuelPrompt
-  Attribute | Icon = "fuel"
-ProximityPrompt | Workspace.RojekStaffSpots.FuelPoints.FUEL_01.RefuelPrompt
-  Attribute | Icon = "fuel"
-ProximityPrompt | Workspace.RojekRuntime.ShopStaff.ShopBuy_MART_12.ShopBuy
-  Attribute | LocationId = "MART_12"
-  Attribute | MenuKind = "Mart"
-  Attribute | Icon = "store"
-  Attribute | StackRow = 1
-ProximityPrompt | Workspace.RojekRuntime.ShopStaff.ShopBuy_MART_06.ShopBuy
-  Attribute | LocationId = "MART_06"
-  Attribute | MenuKind = "Mart"
-  Attribute | Icon = "store"
-  Attribute | StackRow = 1
-ProximityPrompt | Workspace.RojekRuntime.ShopStaff.ShopBuy_FOOD_13.ShopBuy
-  Attribute | LocationId = "FOOD_13"
-  Attribute | MenuKind = "Warteg"
+ProximityPrompt | Workspace.RojekMap.TempatDuduk.Restoran.Kursi_51.DudukPrompt
   Attribute | Icon = "utensils"
-  Attribute | StackRow = 1
-ProximityPrompt | Workspace.RojekRuntime.ShopStaff.ShopBuy_FOOD_10.ShopBuy
-  Attribute | LocationId = "FOOD_10"
-  Attribute | MenuKind = "Warteg"
+ProximityPrompt | Workspace.RojekMap.TempatDuduk.Restoran.Kursi_50.DudukPrompt
   Attribute | Icon = "utensils"
-  Attribute | StackRow = 1
-ProximityPrompt | Workspace.RojekRuntime.ShopStaff.ShopBuy_MART_07.ShopBuy
-  Attribute | LocationId = "MART_07"
-  Attribute | MenuKind = "Mart"
-  Attribute | Icon = "store"
-  Attribute | StackRow = 1
-ProximityPrompt | Workspace.RojekRuntime.ShopStaff.ShopBuy_FOOD_11.ShopBuy
-  Attribute | LocationId = "FOOD_11"
-  Attribute | MenuKind = "Padang"
+ProximityPrompt | Workspace.RojekMap.TempatDuduk.Restoran.Kursi_46.DudukPrompt
   Attribute | Icon = "utensils"
-  Attribute | StackRow = 1
-ProximityPrompt | Workspace.RojekRuntime.ShopStaff.ShopBuy_FOOD_12.ShopBuy
-  Attribute | LocationId = "FOOD_12"
-  Attribute | MenuKind = "Padang"
+ProximityPrompt | Workspace.RojekMap.TempatDuduk.Restoran.Kursi_55.DudukPrompt
   Attribute | Icon = "utensils"
-  Attribute | StackRow = 1
-ProximityPrompt | Workspace.RojekRuntime.PangkalanStaff.Koordinator_KOS_DISTRICT.HumanoidRootPart.KoordinatorPrompt
-  Attribute | Icon = "users"
-ProximityPrompt | Workspace.RojekRuntime.OrderProps.PickupTalk_ORD_7172517829_179683515489_320.PickupTalk
-  Attribute | Icon = "message-square"
-  Attribute | OnlyOwner = 7172517829
-ProximityPrompt | Workspace.RojekRuntime.Mechanic_WORKSHOP_01.HumanoidRootPart.MechanicPrompt
-  Attribute | Icon = "wrench"
-ProximityPrompt | Workspace.RojekRuntime.Customers.Customer_2297554562_ORD_2297554562_179683522987_258.HumanoidRootPart.PickupTalk
-  Attribute | Icon = "message-square"
-  Attribute | OnlyOwner = 2297554562
-ProximityPrompt | Workspace.RojekRuntime.RoBoxClerk.HumanoidRootPart.RoBoxLoket
-  Attribute | Icon = "truck"
-ProximityPrompt | Workspace.RojekRuntime.RoBox.RoBox_10257029766.PassengerSeat.RidePrompt
-  Attribute | Icon = "users"
-  Attribute | OwnerId = 10257029766
-ProximityPrompt | Workspace.RojekRuntime.RoBox.RoBox_10257029766.DriverSeat.DrivePrompt
-  Attribute | Icon = "truck"
-  Attribute | OnlyOwner = 10257029766
-ProximityPrompt | Workspace.RojekRuntime.Vehicles.Motor_8656750352.PassengerSeat.RidePrompt
-  Attribute | Icon = "users"
-  Attribute | OwnerId = 8656750352
-ProximityPrompt | Workspace.RojekRuntime.Vehicles.Motor_8656750352.DriverSeat.DrivePrompt
-  Attribute | Icon = "scooter"
-  Attribute | OnlyOwner = 8656750352
-ProximityPrompt | Workspace.RojekRuntime.Vehicles.Motor_2297554562.PassengerSeat.RidePrompt
-  Attribute | Icon = "users"
-  Attribute | OwnerId = 2297554562
-ProximityPrompt | Workspace.RojekRuntime.Vehicles.Motor_2297554562.DriverSeat.DrivePrompt
-  Attribute | Icon = "scooter"
-  Attribute | OnlyOwner = 2297554562
-ProximityPrompt | Workspace.RojekRuntime.Vehicles.Motor_2633394887.PassengerSeat.RidePrompt
-  Attribute | Icon = "users"
-  Attribute | OwnerId = 2633394887
-ProximityPrompt | Workspace.RojekRuntime.Vehicles.Motor_2633394887.DriverSeat.DrivePrompt
-  Attribute | Icon = "scooter"
-  Attribute | OnlyOwner = 2633394887
-ProximityPrompt | Workspace.RojekRuntime.Vehicles.Motor_7172517829.PassengerSeat.RidePrompt
-  Attribute | Icon = "users"
-  Attribute | OwnerId = 7172517829
-ProximityPrompt | Workspace.RojekRuntime.Vehicles.Motor_7172517829.DriverSeat.DrivePrompt
+ProximityPrompt | Workspace.RojekMap.TempatDuduk.Restoran.Kursi_139.DudukPrompt
+  Attribute | Icon = "utensils"
+ProximityPrompt | Workspace.RojekMap.TempatDuduk.Restoran.Kursi_140.DudukPrompt
+  Attribute | Icon = "utensils"
+ProximityPrompt | Workspace.RojekMap.TempatDuduk.Restoran.Kursi_136.DudukPrompt
+  Attribute | Icon = "utensils"
+ProximityPrompt | Workspace.RojekMap.TempatDuduk.Restoran.Kursi_141.DudukPrompt
+  Attribute | Icon = "utensils"
+ProximityPrompt | Workspace.RojekMap.TempatDuduk.Restoran.Kursi_134.DudukPrompt
+  Attribute | Icon = "utensils"
+ProximityPrompt | Workspace.RojekMap.TempatDuduk.Restoran.Kursi_133.DudukPrompt
+  Attribute | Icon = "utensils"
+ProximityPrompt | Workspace.RojekMap.TempatDuduk.Restoran.Kursi_143.DudukPrompt
+  Attribute | Icon = "utensils"
+ProximityPrompt | Workspace.RojekMap.TempatDuduk.Restoran.Kursi_142.DudukPrompt
+  Attribute | Icon = "utensils"
+ProximityPrompt | Workspace.RojekMap.TempatDuduk.Restoran.Kursi_137.DudukPrompt
+  Attribute | Icon = "utensils"
+ProximityPrompt | Workspace.RojekMap.TempatDuduk.Restoran.Kursi_138.DudukPrompt
+  Attribute | Icon = "utensils"
+ProximityPrompt | Workspace.RojekMap.TempatDuduk.Restoran.Kursi_135.DudukPrompt
+  Attribute | Icon = "utensils"
+ProximityPrompt | Workspace.RojekMap.TempatDuduk.Restoran.Kursi_132.DudukPrompt
+  Attribute | Icon = "utensils"
+ProximityPrompt | Workspace.RojekMap.TempatDuduk.Restoran.Kursi_101.DudukPrompt
+  Attribute | Icon = "utensils"
+ProximityPrompt | Workspace.RojekMap.TempatDuduk.Restoran.Kursi_98.DudukPrompt
+  Attribute | Icon = "utensils"
+ProximityPrompt | Workspace.RojekMap.TempatDuduk.Restoran.Kursi_99.DudukPrompt
+  Attribute | Icon = "utensils"
+ProximityPrompt | Workspace.RojekMap.TempatDuduk.Restoran.Kursi_100.DudukPrompt
+  Attribute | Icon = "utensils"
+ProximityPrompt | Workspace.RojekMap.TempatDuduk.Restoran.Kursi_147.DudukPrompt
+  Attribute | Icon = "utensils"
+ProximityPrompt | Workspace.RojekMap.TempatDuduk.Restoran.Bangku_178.DudukPrompt
+  Attribute | Icon = "utensils"
+ProximityPrompt | Workspace.RojekMap.TempatDuduk.Restoran.Bangku_179.DudukPrompt
+  Attribute | Icon = "utensils"
+ProximityPrompt | Workspace.RojekMap.TempatDuduk.Restoran.Kursi_145.DudukPrompt
+  Attribute | Icon = "utensils"
+ProximityPrompt | Workspace.RojekMap.TempatDuduk.Restoran.Bangku_180.DudukPrompt
+  Attribute | Icon = "utensils"
+ProximityPrompt | Workspace.RojekMap.TempatDuduk.Restoran.Kursi_146.DudukPrompt

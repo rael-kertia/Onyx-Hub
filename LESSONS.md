@@ -6,3 +6,4 @@
 - Rojek auto-navigation controls were registered on Onyx FeatureScroll but hidden on the Home page; resolve the actual PlayerGui root and activate Nav_Automation after ChildAdded registration.
 - Rojek Onyx lookup failed when the executor parented the hub outside PlayerGui; search PlayerGui, CoreGui, and gethui, and copy the exact failure stage to clipboard.
 - Rojek Auto Nav must not depend on the main Onyx FeatureScroll; give it a standalone Onyx-styled ScreenGui, and measure speed from chassis displacement because the game's vehicle chassis may be Anchored so AssemblyLinearVelocity can stay zero.
+- A disabled Rojek Auto Nav must not write throttle or brake every frame; only neutralize its own input once when switching off, otherwise manual driving is overridden.

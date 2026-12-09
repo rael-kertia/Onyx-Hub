@@ -40,6 +40,7 @@ end
 
 local AppController = loadModule("AppController")
 local NavigationController = loadModule("NavigationController")
+local HudController = loadModule("HudController")
 local VehicleInputController = loadModule("VehicleInputController")
 
 local GUI_NAME = "OnyxRojekAutoNav"
@@ -215,13 +216,10 @@ local function findOwnedMotor()
     return nil
 end
 
-local function getNavigationRoute()
-    local points = NavigationController.ActiveWaypoints
-    if type(points) ~= "table" or #points < 2 then
-        return nil
-    end
+local function normalizeWaypoints(source)
+    if type(source) ~= "table" or #source < 2 then return nil end
     local clean = {}
-    for _, point in ipairs(points) do
+    for _, point in ipairs(source) do
         if typeof(point) == "Vector3" then
             clean[#clean + 1] = flat(point)
         elseif typeof(point) == "CFrame" then
@@ -230,15 +228,44 @@ local function getNavigationRoute()
             clean[#clean + 1] = flat(point.Position)
         end
     end
-    if #clean < 2 then return nil end
-    local keyParts = {tostring(NavigationController.FacilityTargetLocationId), tostring(#clean)}
-    for _, point in ipairs(clean) do keyParts[#keyParts + 1] = tostring(point) end
+    return #clean >= 2 and clean or nil
+end
+
+local function getNavigationRoute()
+    -- HudController owns the real map/facility and service navigation state.
+    -- NavigationController.ActiveWaypoints belongs to the compact order HUD and
+    -- can remain populated independently of the user's selected map target.
+    local mapTarget, mapWaypoints, serviceTarget, serviceWaypoints
+    local okMap, _, _, target, waypoints = pcall(function()
+        return HudController.GetMapNavigation()
+    end)
+    if okMap then
+        mapTarget = target
+        mapWaypoints = waypoints
+    end
+    local okService, target, _, waypoints = pcall(function()
+        return HudController.GetServiceNavigation()
+    end)
+    if okService then
+        serviceTarget = target
+        serviceWaypoints = waypoints
+    end
+
+    local targetPosition = typeof(serviceTarget) == "Vector3" and serviceTarget or mapTarget
+    local points = normalizeWaypoints(serviceWaypoints) or normalizeWaypoints(mapWaypoints)
+    if typeof(targetPosition) ~= "Vector3" or not points then return nil end
+
+    if (points[#points] - flat(targetPosition)).Magnitude > 5 then
+        points[#points + 1] = flat(targetPosition)
+    end
+    local keyParts = {tostring(targetPosition), tostring(#points)}
+    for _, point in ipairs(points) do keyParts[#keyParts + 1] = tostring(point) end
     local key = table.concat(keyParts, "|")
     if key ~= routeKey then
         routeKey = key
         progressIndex = 1
     end
-    return clean
+    return points
 end
 
 local function hasDrivingOrder(order, state)
@@ -648,9 +675,24 @@ RunService:BindToRenderStep(BIND_NAME, Enum.RenderPriority.Input.Value + 2, func
         if ok then
             lastStatus = result
             if LocalPlayer:GetAttribute("AutoDrive") == true then
-                local throttle = VehicleInputController.TouchThrottle or 0
-                if throttle > 0 then
-                    VehicleInputController.TouchThrottle = math.clamp(throttle * math.clamp(maxSpeed / 34, 1, 4.4), 0, 1)
+                -- The stock controller hard-caps its target at 34. On clear,
+                -- straight road, bypass only that artificial speed cap while
+                -- preserving its steering, stop flag, and close-obstacle braking.
+                local vehicle = select(1, getVehicle())
+                local debugText = LocalPlayer:GetAttribute("AutoDriveDebug")
+                if vehicle and type(debugText) == "string" then
+                    local currentSpeed, _, room, steer, _, _, stop = debugText:match(
+                        "v=([%-%.%d]+)%s+want=([%-%.%d]+)%s+room=([%-%.%d]+)%s+steer=([%-%.%d]+)%s+seg=(%d+)/(%d+)%s+stop=(%a+)"
+                    )
+                    currentSpeed = tonumber(currentSpeed)
+                    room = tonumber(room)
+                    steer = tonumber(steer)
+                    if currentSpeed and steer and stop == "false"
+                        and (room == -1 or (room and room > (currentSpeed * currentSpeed / 28 + 22)))
+                        and math.abs(steer) < 0.38 then
+                        VehicleInputController.TouchThrottle = 1
+                        VehicleInputController.KeyBrake = false
+                    end
                 end
             end
             status.Text = "STATUS: " .. result

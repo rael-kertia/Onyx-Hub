@@ -1,5 +1,5 @@
 -- ROJEK SIMULATOR - DEEP TARGETED DIAGNOSTIC
--- Version: 5.2.0
+-- Version: 5.3.0
 -- Replaces the previous diagnostic; safe to rerun (old panel is removed).
 -- READ ONLY: never invokes remotes, simulates input, edits values, or moves the player.
 -- Captures complete source for compact order/drive controllers and focused call-site excerpts
@@ -75,6 +75,7 @@ end
 
 local FULL_SOURCE_NAMES = {
     AutoDriveController = true,
+    VehicleInputController = true,
     MotorArrivalController = true,
     NavigationController = true,
     OrderStatusController = true,
@@ -86,6 +87,7 @@ local FULL_SOURCE_NAMES = {
 
 local PRIORITY_NAMES = {
     AutoDriveController = true,
+    VehicleInputController = true,
     MotorArrivalController = true,
     NavigationController = true,
     OfferPopupController = true,
@@ -329,6 +331,54 @@ local function scanRemoteInventory(lines, state)
     add(lines, state, "Total remotes=" .. #remotes)
 end
 
+local function scanLiveInputController(lines, state)
+    add(lines, state, "")
+    add(lines, state, "[LIVE VEHICLE INPUT CONTROLLER - READ ONLY]")
+    local playerScripts = LocalPlayer:FindFirstChild("PlayerScripts")
+    local client = playerScripts and playerScripts:FindFirstChild("RojekClient")
+    local module = client and client:FindFirstChild("VehicleInputController")
+    if not module or not module:IsA("ModuleScript") then
+        add(lines, state, "VehicleInputController ModuleScript not found.")
+        return
+    end
+    local ok, controller = pcall(require, module)
+    if not ok or type(controller) ~= "table" then
+        add(lines, state, "require failed: " .. tostring(controller))
+        return
+    end
+    local keys = {}
+    for key in pairs(controller) do keys[#keys + 1] = tostring(key) end
+    table.sort(keys)
+    add(lines, state, "EXPORTED_KEYS=" .. table.concat(keys, ", "))
+    local function snapshot(label)
+        local fields = {"TouchThrottle", "TouchSteer", "KeyBrake", "Throttle", "Steer", "Brake", "CurrentSpeed"}
+        local values = {}
+        for _, key in ipairs(fields) do
+            local value = controller[key]
+            if value ~= nil then values[#values + 1] = key .. "=" .. stringify(value) end
+        end
+        add(lines, state, label .. " | " .. (#values > 0 and table.concat(values, " | ") or "No public input fields"))
+        local character = LocalPlayer.Character
+        local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+        local seat = humanoid and humanoid.SeatPart
+        local vehicle = seat and seat.Parent
+        if vehicle and vehicle:IsA("Model") then
+            local root = vehicle.PrimaryPart
+            add(lines, state, label .. " | AutoDrive=" .. tostring(LocalPlayer:GetAttribute("AutoDrive"))
+                .. " | EffectiveSpeed=" .. tostring(vehicle:GetAttribute("EffectiveSpeed"))
+                .. " | EffectiveAcceleration=" .. tostring(vehicle:GetAttribute("EffectiveAcceleration"))
+                .. " | CurrentSpeed=" .. tostring(vehicle:GetAttribute("CurrentSpeed"))
+                .. " | ChassisPos=" .. (root and stringify(root.Position) or "nil"))
+        end
+    end
+    snapshot("INPUT_SAMPLE_0")
+    for i = 1, 8 do
+        task.wait(0.25)
+        snapshot("INPUT_SAMPLE_" .. i)
+        if state.truncated then break end
+    end
+end
+
 local function scanPlayerVehicle(lines, state)
     add(lines, state, "")
     add(lines, state, "[LIVE SEATED VEHICLE STATE - READ ONLY]")
@@ -463,7 +513,7 @@ end
 
 local function scan()
     local lines, state = {}, { size = 0, truncated = false }
-    add(lines, state, "ROJEK SIMULATOR DEEP TARGETED DIAGNOSTIC | v5.2.0")
+    add(lines, state, "ROJEK SIMULATOR DEEP TARGETED DIAGNOSTIC | v5.3.0")
     add(lines, state, "UTC=" .. os.date("!%Y-%m-%d %H:%M:%S"))
     add(lines, state, "PlaceId=" .. game.PlaceId .. " | GameId=" .. game.GameId .. " | JobId=" .. game.JobId)
     add(lines, state, "Player=" .. LocalPlayer.Name .. " | UserId=" .. LocalPlayer.UserId)
@@ -480,6 +530,7 @@ local function scan()
 
     -- Bootstrap must run first so verbose vehicle/module output cannot crowd it out.
     runStage("CLIENT BOOTSTRAP", scanClientBootstrap)
+    runStage("LIVE INPUT CONTROLLER", scanLiveInputController)
     runStage("LIVE VEHICLE", scanPlayerVehicle)
     runStage("REMOTE INVENTORY", scanRemoteInventory)
     runStage("MODULE SOURCE", scanModules)
@@ -528,7 +579,7 @@ local function showPanel(message)
     title.Size = UDim2.new(1, -52, 0, 32)
     title.Position = UDim2.fromOffset(12, 7)
     title.BackgroundTransparency = 1
-    title.Text = "ROJEK DIAGNOSTIC v5.2"
+    title.Text = "ROJEK DIAGNOSTIC v5.3"
     title.TextColor3 = Color3.new(1, 1, 1)
     title.Font = Enum.Font.GothamBold
     title.TextSize = 13
@@ -622,7 +673,7 @@ if ok then
         setclipboard(lastReport)
         return true
     end, false)
-    showPanel(copied and ("Scan v5.2 selesai: " .. #lastReport .. " karakter. Clipboard terisi; tekan COPY REPORT bila perlu.")
+    showPanel(copied and ("Scan v5.3 selesai: " .. #lastReport .. " karakter. Clipboard terisi; tekan COPY REPORT bila perlu.")
         or ("Scan v5.2 selesai: " .. #lastReport .. " karakter. Tekan COPY REPORT untuk menyalin."))
 else
     lastReport = "DIAGNOSTIC SCAN FAILED: " .. tostring(result)

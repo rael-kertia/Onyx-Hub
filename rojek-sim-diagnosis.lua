@@ -1,8 +1,9 @@
--- ROJEK SIMULATOR - TARGETED GAME LOGIC DIAGNOSTIC
--- Version: 2.1.0
--- REPLACES the previous diagnostic; safe to rerun (old panel is removed).
+-- ROJEK SIMULATOR - DEEP TARGETED DIAGNOSTIC
+-- Version: 3.0.0
+-- Replaces the previous diagnostic; safe to rerun (old panel is removed).
 -- READ ONLY: never invokes remotes, simulates input, edits values, or moves the player.
--- Purpose: inspect relevant client ModuleScript source and remote call sites when executor decompile() is available.
+-- Captures complete source for compact order/drive controllers and focused call-site excerpts
+-- across client modules, including the code that owns InvokeAction and AutoDrive.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -10,9 +11,9 @@ local Workspace = game:GetService("Workspace")
 local LocalPlayer = Players.LocalPlayer
 
 local GUI_NAME = "RojekSimulatorDiagnostic"
-local MAX_REPORT = 95000
-local MAX_SOURCE_LINES_PER_MODULE = 180
-local MAX_MODULES = 45
+local MAX_REPORT = 180000
+local MAX_FULL_SOURCE = 16000
+local MAX_CONTEXT_LINES = 7
 local lastReport = ""
 
 local function safe(fn, fallback)
@@ -25,11 +26,16 @@ local function pathOf(object)
     return safe(function() return object:GetFullName() end, object.Name)
 end
 
-local function add(lines, value)
-    local text = tostring(value)
-    if #table.concat(lines, "\n") + #text + 1 < MAX_REPORT then
-        lines[#lines + 1] = text
+local function add(lines, state, value)
+    local line = tostring(value)
+    local extra = #line + 1
+    if state.size + extra <= MAX_REPORT - 1200 then
+        lines[#lines + 1] = line
+        state.size = state.size + extra
+        return true
     end
+    state.truncated = true
+    return false
 end
 
 local function stringify(value)
@@ -41,204 +47,278 @@ local function stringify(value)
     return tostring(value)
 end
 
-local function scanValues(lines, root, label, limit)
-    add(lines, "")
-    add(lines, "[" .. label .. "]")
-    if not root then add(lines, "NOT FOUND"); return end
-    local count = 0
-    for _, obj in ipairs(safe(function() return root:GetDescendants() end, {})) do
-        if obj:IsA("ValueBase") then
-            count += 1
-            if count <= limit then
-                add(lines, obj.ClassName .. " | " .. pathOf(obj) .. " = " .. stringify(obj.Value))
-            end
-        end
-    end
-    add(lines, "Total=" .. count .. " | Listed=" .. math.min(count, limit))
+local function getModuleRoots()
+    local roots = {}
+    local playerScripts = LocalPlayer:FindFirstChild("PlayerScripts")
+    if playerScripts then table.insert(roots, playerScripts) end
+    local rojek = ReplicatedStorage:FindFirstChild("Rojek")
+    if rojek then table.insert(roots, rojek) end
+    return roots
 end
 
-local function scanRemotes(lines)
-    add(lines, "")
-    add(lines, "[REMOTE INVENTORY - NO CALLS MADE]")
-    local count = 0
-    for _, obj in ipairs(ReplicatedStorage:GetDescendants()) do
-        if obj:IsA("RemoteEvent") or obj:IsA("RemoteFunction") then
-            count += 1
-            add(lines, obj.ClassName .. " | " .. pathOf(obj))
-        end
-    end
-    add(lines, "Total=" .. count)
-end
-
-local function sourceApi()
-    if type(decompile) == "function" then return "decompile" end
-    if type(getscriptbytecode) == "function" then return "getscriptbytecode (bytecode only; not decoded)" end
-    return "UNAVAILABLE"
-end
-
-local function matchesModule(name)
-    local n = name:lower()
-    local terms = {
-        "order", "delivery", "pickup", "navigation", "route", "drive", "vehicle",
-        "motor", "customer", "service", "location", "road", "state", "phone",
-        "offer", "hud", "panel", "career", "mission", "progression", "config",
-        "reward", "wallet", "job", "shop", "garage"
-    }
-    for _, term in ipairs(terms) do
-        if n:find(term, 1, true) then return true end
-    end
-    return false
-end
-
-local function extractRelevantSource(lines, module)
-    if type(decompile) ~= "function" then
-        add(lines, "SOURCE UNAVAILABLE: executor does not expose decompile(ModuleScript).")
-        return
-    end
-
-    local ok, source = pcall(decompile, module)
-    if not ok or type(source) ~= "string" or source == "" then
-        add(lines, "DECOMPILE FAILED: " .. tostring(source))
-        return
-    end
-
-    add(lines, "DecompiledLength=" .. #source)
-    local sourceLines = {}
-    for line in (source .. "\n"):gmatch("(.-)\n") do
-        sourceLines[#sourceLines + 1] = line
-    end
-
-    local needles = {
-        "FireServer", "InvokeServer", "OnClientEvent", "OnClientInvoke",
-        "Order", "order", "Delivery", "delivery", "Pickup", "pickup",
-        "Customer", "customer", "Route", "route", "Vehicle", "vehicle",
-        "AutoDrive", "StateSync", "PlayerAction", "GetInitialState"
-    }
-    local selected, used = {}, {}
-    for i, line in ipairs(sourceLines) do
-        local hit = false
-        for _, needle in ipairs(needles) do
-            if line:find(needle, 1, true) then hit = true break end
-        end
-        if hit then
-            local first = math.max(1, i - 4)
-            local last = math.min(#sourceLines, i + 5)
-            for j = first, last do
-                if not used[j] then
-                    used[j] = true
-                    selected[#selected + 1] = string.format("%04d | %s", j, sourceLines[j])
-                end
-            end
-        end
-    end
-
-    if #selected == 0 then
-        add(lines, "No matching logic lines found in this module.")
-        return
-    end
-
-    add(lines, "Relevant source excerpts (line numbers refer to decompiled source):")
-    local emitted = 0
-    for _, line in ipairs(selected) do
-        emitted += 1
-        if emitted > MAX_SOURCE_LINES_PER_MODULE then
-            add(lines, "... excerpts truncated at " .. MAX_SOURCE_LINES_PER_MODULE .. " lines.")
-            break
-        end
-        add(lines, line)
-    end
-end
-
-local function scanModules(lines)
-    add(lines, "")
-    add(lines, "[TARGETED CLIENT MODULE SOURCE]")
-    add(lines, "Source API: " .. sourceApi())
-    local roots = {
-        LocalPlayer:FindFirstChild("PlayerScripts"),
-        ReplicatedStorage
-    }
+local function collectModules()
     local modules, seen = {}, {}
-    for _, root in ipairs(roots) do
-        if root then
-            for _, obj in ipairs(root:GetDescendants()) do
-                if obj:IsA("ModuleScript") and matchesModule(obj.Name) then
-                    local path = pathOf(obj)
-                    if not seen[path] then
-                        seen[path] = true
-                        modules[#modules + 1] = obj
-                    end
+    for _, root in ipairs(getModuleRoots()) do
+        for _, obj in ipairs(safe(function() return root:GetDescendants() end, {})) do
+            if obj:IsA("ModuleScript") then
+                local path = pathOf(obj)
+                if not seen[path] then
+                    seen[path] = true
+                    modules[#modules + 1] = obj
                 end
             end
         end
     end
     table.sort(modules, function(a, b) return pathOf(a) < pathOf(b) end)
-    add(lines, "Matching modules=" .. #modules .. " | maximum listed=" .. MAX_MODULES)
-    for index, module in ipairs(modules) do
-        if index > MAX_MODULES then break end
-        add(lines, "")
-        add(lines, "### MODULE " .. index .. " | " .. pathOf(module))
-        extractRelevantSource(lines, module)
-    end
+    return modules
 end
 
-local function scanWorld(lines)
-    add(lines, "")
-    add(lines, "[WORLD INTERACTION OBJECTS]")
-    local count = 0
-    for _, obj in ipairs(Workspace:GetDescendants()) do
-        if obj:IsA("ProximityPrompt") or obj:IsA("ClickDetector") then
-            count += 1
-            if count <= 180 then
-                add(lines, obj.ClassName .. " | " .. pathOf(obj))
-                for key, value in pairs(safe(function() return obj:GetAttributes() end, {})) do
-                    add(lines, "  Attribute " .. key .. "=" .. stringify(value))
-                end
-                if obj:IsA("ProximityPrompt") then
-                    add(lines, "  ActionText=" .. obj.ActionText .. " | ObjectText=" .. obj.ObjectText
-                        .. " | Enabled=" .. tostring(obj.Enabled) .. " | HoldDuration=" .. tostring(obj.HoldDuration))
+local FULL_SOURCE_NAMES = {
+    AutoDriveController = true,
+    MotorArrivalController = true,
+    NavigationController = true,
+    OrderStatusController = true,
+    OrderWaitController = true,
+    CustomerChatController = true,
+    CustomerToastController = true,
+    HolderPhoneView = true
+}
+
+local PRIORITY_NAMES = {
+    AutoDriveController = true,
+    MotorArrivalController = true,
+    NavigationController = true,
+    OfferPopupController = true,
+    OrderStatusController = true,
+    OrderWaitController = true,
+    CustomerChatController = true,
+    CustomerToastController = true,
+    HolderPhoneView = true,
+    HudController = true,
+    PanelsController = true,
+    OrderDuoController = true
+}
+
+local function isRelevantLine(line)
+    local lower = line:lower()
+    local needles = {
+        "invokeserver", "fireserver", "invokeaction", "onclientevent", "onclientinvoke",
+        "autodrive", "setattribute", "getattribute", "acceptoffer", "declineoffer",
+        "pickup", "dropoff", "handover", "complete", "arrived", "startdriving",
+        "availability", "jobstate", "currentorder", "playeraction", "motorarrival",
+        "proximityprompt", "triggered", "fireproximityprompt", "touchinterest",
+        "vehicle", "throttle", "steer", "brake"
+    }
+    for _, needle in ipairs(needles) do
+        if lower:find(needle, 1, true) then return true end
+    end
+    return false
+end
+
+local function decompileModule(module)
+    if type(decompile) ~= "function" then
+        return nil, "decompile(ModuleScript) is unavailable in this executor."
+    end
+    local ok, source = pcall(decompile, module)
+    if not ok then return nil, "DECOMPILE FAILED: " .. tostring(source) end
+    if type(source) ~= "string" or source == "" then
+        return nil, "DECOMPILE returned empty/non-string source."
+    end
+    return source
+end
+
+local function emitFullSource(lines, state, module, source)
+    add(lines, state, "SOURCE_MODE=FULL | DecompiledLength=" .. #source)
+    if #source > MAX_FULL_SOURCE then
+        add(lines, state, "Full source exceeds per-module limit; focused excerpts follow.")
+        return false
+    end
+    add(lines, state, "----- BEGIN FULL SOURCE -----")
+    local lineNo = 0
+    for line in (source .. "\n"):gmatch("(.-)\n") do
+        lineNo = lineNo + 1
+        if not add(lines, state, string.format("%04d | %s", lineNo, line)) then
+            add(lines, state, "SOURCE TRUNCATED BY GLOBAL REPORT LIMIT.")
+            return true
+        end
+    end
+    add(lines, state, "----- END FULL SOURCE -----")
+    return true
+end
+
+local function emitRelevantExcerpts(lines, state, source)
+    local sourceLines = {}
+    for line in (source .. "\n"):gmatch("(.-)\n") do
+        sourceLines[#sourceLines + 1] = line
+    end
+
+    local selected, used = {}, {}
+    for i, line in ipairs(sourceLines) do
+        if isRelevantLine(line) then
+            local first = math.max(1, i - MAX_CONTEXT_LINES)
+            local last = math.min(#sourceLines, i + MAX_CONTEXT_LINES)
+            for j = first, last do
+                if not used[j] then
+                    used[j] = true
+                    selected[#selected + 1] = j
                 end
             end
         end
     end
-    add(lines, "Total=" .. count .. " | Listed=" .. math.min(count, 180))
+
+    add(lines, state, "SOURCE_MODE=FOCUSED_EXCERPTS | DecompiledLength=" .. #source)
+    if #selected == 0 then
+        add(lines, state, "No matching order/drive/remote call sites in this module.")
+        return
+    end
+
+    add(lines, state, "----- BEGIN RELEVANT SOURCE EXCERPTS -----")
+    local previous = 0
+    for _, lineNo in ipairs(selected) do
+        if lineNo > previous + 1 then add(lines, state, "...") end
+        if not add(lines, state, string.format("%04d | %s", lineNo, sourceLines[lineNo])) then
+            break
+        end
+        previous = lineNo
+    end
+    add(lines, state, "----- END RELEVANT SOURCE EXCERPTS -----")
+end
+
+local function scanModules(lines, state)
+    add(lines, state, "")
+    add(lines, state, "[TARGETED MODULE SOURCE]")
+    add(lines, state, "Source API: " .. (type(decompile) == "function" and "decompile available" or "decompile unavailable"))
+    local modules = collectModules()
+    local found = {}
+    for _, module in ipairs(modules) do
+        if PRIORITY_NAMES[module.Name] then
+            found[module.Name] = (found[module.Name] or 0) + 1
+        end
+    end
+    add(lines, state, "ModuleScripts found=" .. #modules)
+    for name in pairs(PRIORITY_NAMES) do
+        add(lines, state, "Target " .. name .. " = " .. tostring(found[name] or 0))
+    end
+
+    local processed = {}
+    for _, module in ipairs(modules) do
+        local name = module.Name
+        if PRIORITY_NAMES[name] then
+            local path = pathOf(module)
+            add(lines, state, "")
+            add(lines, state, "### MODULE | " .. path)
+            local source, err = decompileModule(module)
+            if not source then
+                add(lines, state, err)
+            else
+                local fullAllowed = FULL_SOURCE_NAMES[name] and #source <= MAX_FULL_SOURCE
+                if fullAllowed then
+                    emitFullSource(lines, state, module, source)
+                else
+                    emitRelevantExcerpts(lines, state, source)
+                end
+            end
+            processed[path] = true
+        end
+    end
+
+    add(lines, state, "")
+    add(lines, state, "[OTHER MODULES WITH ORDER/DRIVE CALL SITES]")
+    local extraCount = 0
+    for _, module in ipairs(modules) do
+        local path = pathOf(module)
+        if not processed[path] then
+            local source = decompileModule(module)
+            if source then
+                local lower = source:lower()
+                if lower:find("invokeaction", 1, true)
+                    or lower:find("invokeserver", 1, true)
+                    or lower:find("fireserver", 1, true)
+                    or lower:find("autodrive", 1, true) then
+                    extraCount = extraCount + 1
+                    add(lines, state, "")
+                    add(lines, state, "### MODULE | " .. path)
+                    emitRelevantExcerpts(lines, state, source)
+                    if extraCount >= 18 or state.truncated then break end
+                end
+            end
+        end
+    end
+    add(lines, state, "Additional matching modules=" .. extraCount)
+end
+
+local function scanRemoteInventory(lines, state)
+    add(lines, state, "")
+    add(lines, state, "[REMOTE INVENTORY - NAMES ONLY; NO CALLS]")
+    local remotes = {}
+    for _, obj in ipairs(ReplicatedStorage:GetDescendants()) do
+        if obj:IsA("RemoteEvent") or obj:IsA("RemoteFunction") then
+            remotes[#remotes + 1] = obj
+        end
+    end
+    table.sort(remotes, function(a, b) return pathOf(a) < pathOf(b) end)
+    for _, remote in ipairs(remotes) do
+        add(lines, state, remote.ClassName .. " | " .. pathOf(remote))
+    end
+    add(lines, state, "Total remotes=" .. #remotes)
+end
+
+local function scanPlayerVehicle(lines, state)
+    add(lines, state, "")
+    add(lines, state, "[AUTODRIVE PLAYER/VEHICLE STATE - READ ONLY]")
+    add(lines, state, "Player AutoDrive attribute=" .. tostring(LocalPlayer:GetAttribute("AutoDrive")))
+    local character = LocalPlayer.Character
+    if character then
+        add(lines, state, "Character=" .. pathOf(character))
+        add(lines, state, "Character AutoDrive attribute=" .. tostring(character:GetAttribute("AutoDrive")))
+        local humanoid = character:FindFirstChildOfClass("Humanoid")
+        local root = character:FindFirstChild("HumanoidRootPart")
+        if humanoid then
+            add(lines, state, "Humanoid Sit=" .. tostring(humanoid.Sit)
+                .. " WalkSpeed=" .. tostring(humanoid.WalkSpeed)
+                .. " Health=" .. tostring(humanoid.Health))
+        end
+        if root then add(lines, state, "RootPosition=" .. stringify(root.Position)) end
+    else
+        add(lines, state, "Character=NOT SPAWNED")
+    end
+
+    local runtime = Workspace:FindFirstChild("RojekRuntime")
+    local vehicles = runtime and runtime:FindFirstChild("Vehicles")
+    local motor = vehicles and vehicles:FindFirstChild("Motor_" .. tostring(LocalPlayer.UserId))
+    if not motor then
+        add(lines, state, "Own motor model not found at RojekRuntime.Vehicles.Motor_<UserId>.")
+        return
+    end
+    add(lines, state, "OwnMotor=" .. pathOf(motor) .. " | Class=" .. motor.ClassName)
+    for key, value in pairs(safe(function() return motor:GetAttributes() end, {})) do
+        add(lines, state, "Motor Attribute " .. key .. "=" .. stringify(value))
+    end
+    for _, child in ipairs(motor:GetDescendants()) do
+        if child:IsA("VehicleSeat") or child:IsA("Seat") or child:IsA("VehicleController") then
+            add(lines, state, "Motor component=" .. child.ClassName .. " | " .. pathOf(child))
+            for key, value in pairs(safe(function() return child:GetAttributes() end, {})) do
+                add(lines, state, "  Attribute " .. key .. "=" .. stringify(value))
+            end
+        end
+    end
 end
 
 local function scan()
-    local lines = {}
-    add(lines, "ROJEK SIMULATOR TARGETED DIAGNOSTIC | v2.1.0")
-    add(lines, "UTC=" .. os.date("!%Y-%m-%d %H:%M:%S"))
-    add(lines, "PlaceId=" .. game.PlaceId .. " | GameId=" .. game.GameId .. " | JobId=" .. game.JobId)
-    add(lines, "Player=" .. LocalPlayer.Name .. " | UserId=" .. LocalPlayer.UserId)
-    add(lines, "READ ONLY: no remotes invoked, no input simulation, no value edits, no movement.")
-
-    local character = LocalPlayer.Character
-    if character then
-        local hum = character:FindFirstChildOfClass("Humanoid")
-        local root = character:FindFirstChild("HumanoidRootPart")
-        if hum then
-            add(lines, "Character Health=" .. hum.Health .. "/" .. hum.MaxHealth
-                .. " | Sit=" .. tostring(hum.Sit) .. " | WalkSpeed=" .. hum.WalkSpeed)
-        end
-        if root then add(lines, "Character Position=" .. stringify(root.Position)) end
-    else
-        add(lines, "Character=NOT SPAWNED")
+    local lines, state = {}, { size = 0, truncated = false }
+    add(lines, state, "ROJEK SIMULATOR DEEP TARGETED DIAGNOSTIC | v3.0.0")
+    add(lines, state, "UTC=" .. os.date("!%Y-%m-%d %H:%M:%S"))
+    add(lines, state, "PlaceId=" .. game.PlaceId .. " | GameId=" .. game.GameId .. " | JobId=" .. game.JobId)
+    add(lines, state, "Player=" .. LocalPlayer.Name .. " | UserId=" .. LocalPlayer.UserId)
+    add(lines, state, "READ ONLY: no remotes invoked, no input simulation, no value edits, no movement.")
+    scanModules(lines, state)
+    scanPlayerVehicle(lines, state)
+    scanRemoteInventory(lines, state)
+    if state.truncated then
+        add(lines, state, "")
+        add(lines, state, "[REPORT LIMIT]")
+        add(lines, state, "Report reached the size limit. Some later module source or inventory may be omitted.")
     end
-
-    -- Put source extraction first: the previous inventory-first order consumed the 95 KB cap before module source was reached.
-    scanModules(lines)
-
-    scanValues(lines, LocalPlayer:FindFirstChild("leaderstats"), "LEADERSTATS", 40)
-    scanValues(lines, LocalPlayer, "PLAYER REPLICATED VALUES", 80)
-    scanValues(lines, ReplicatedStorage, "REPLICATED STORAGE VALUES", 60)
-    scanRemotes(lines)
-    scanWorld(lines)
-
-    add(lines, "")
-    add(lines, "[IMPORTANT LIMITS]")
-    add(lines, "Client source is available only if the executor's decompile(ModuleScript) works.")
-    add(lines, "Server-only code and authoritative validation cannot be inspected from the client.")
-    add(lines, "This report does not hook, intercept, invoke, or replay any remote.")
-    add(lines, "If source extraction is unavailable, report will still include live object paths and values.")
     return table.concat(lines, "\n")
 end
 
@@ -279,31 +359,31 @@ local function showPanel(message)
     title.Size = UDim2.new(1, -52, 0, 32)
     title.Position = UDim2.fromOffset(12, 7)
     title.BackgroundTransparency = 1
-    title.Text = "ROJEK DIAGNOSTIC v2.1"
+    title.Text = "ROJEK DIAGNOSTIC v3.0"
     title.TextColor3 = Color3.new(1, 1, 1)
     title.Font = Enum.Font.GothamBold
     title.TextSize = 13
     title.TextXAlignment = Enum.TextXAlignment.Left
     title.Parent = frame
 
-    local function button(name, text, x, width, color)
-        local b = Instance.new("TextButton")
-        b.Name = name
-        b.Size = UDim2.fromOffset(width, 34)
-        b.Position = UDim2.fromOffset(x, 49)
-        b.BackgroundColor3 = color
-        b.Text = text
-        b.TextColor3 = Color3.new(1, 1, 1)
-        b.Font = Enum.Font.GothamBold
-        b.TextSize = 11
-        b.Parent = frame
-        Instance.new("UICorner", b).CornerRadius = UDim.new(0, 6)
-        return b
+    local function makeButton(name, text, x, width, color)
+        local button = Instance.new("TextButton")
+        button.Name = name
+        button.Size = UDim2.fromOffset(width, 34)
+        button.Position = UDim2.fromOffset(x, 49)
+        button.BackgroundColor3 = color
+        button.Text = text
+        button.TextColor3 = Color3.new(1, 1, 1)
+        button.Font = Enum.Font.GothamBold
+        button.TextSize = 11
+        button.Parent = frame
+        Instance.new("UICorner", button).CornerRadius = UDim.new(0, 6)
+        return button
     end
 
-    local close = button("Close", "X", 328, 30, Color3.fromRGB(150, 55, 55))
-    local scanButton = button("Scan", "SCAN ULANG", 12, 105, Color3.fromRGB(48, 100, 170))
-    local copyButton = button("Copy", "COPY REPORT", 126, 120, Color3.fromRGB(45, 125, 80))
+    local closeButton = makeButton("Close", "X", 328, 30, Color3.fromRGB(150, 55, 55))
+    local scanButton = makeButton("Scan", "SCAN ULANG", 12, 105, Color3.fromRGB(48, 100, 170))
+    local copyButton = makeButton("Copy", "COPY REPORT", 126, 120, Color3.fromRGB(45, 125, 80))
 
     local status = Instance.new("TextLabel")
     status.Size = UDim2.new(1, -24, 0, 100)
@@ -318,7 +398,7 @@ local function showPanel(message)
     status.Parent = frame
 
     scanButton.MouseButton1Click:Connect(function()
-        status.Text = "Memindai module dan struktur game..."
+        status.Text = "Memindai source controller order dan motor..."
         local ok, result = pcall(scan)
         if ok then
             lastReport = result
@@ -361,7 +441,7 @@ local function showPanel(message)
         status.Text = "Clipboard tidak tersedia; report tampil di kotak teks."
     end)
 
-    close.MouseButton1Click:Connect(function() gui:Destroy() end)
+    closeButton.MouseButton1Click:Connect(function() gui:Destroy() end)
 end
 
 destroyOldPanel()
@@ -373,9 +453,8 @@ if ok then
         setclipboard(lastReport)
         return true
     end, false)
-    -- Always show the panel so the user can see the scan status and explicitly copy the current report.
-    showPanel(copied and ("Scan v2.1 selesai: " .. #lastReport .. " karakter. Clipboard terisi; tekan COPY REPORT bila perlu.") or
-        ("Scan v2.1 selesai: " .. #lastReport .. " karakter. Clipboard otomatis gagal; tekan COPY REPORT." ))
+    showPanel(copied and ("Scan v3.0 selesai: " .. #lastReport .. " karakter. Clipboard terisi; tekan COPY REPORT bila perlu.")
+        or ("Scan v3.0 selesai: " .. #lastReport .. " karakter. Tekan COPY REPORT untuk menyalin."))
 else
     lastReport = "DIAGNOSTIC SCAN FAILED: " .. tostring(result)
     showPanel(lastReport)

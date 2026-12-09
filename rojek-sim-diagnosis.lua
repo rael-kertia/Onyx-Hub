@@ -303,7 +303,7 @@ local function scanClientBootstrap(lines, state)
                     prev = n
                 end
                 emitted = emitted + 1
-                if emitted >= 24 or state.truncated then break end
+                if emitted >= 10 or state.truncated then break end
             end
         elseif scriptObject:IsA("LocalScript") then
             add(lines, state, "DECOMPILE ERROR | " .. pathOf(scriptObject) .. " | " .. tostring(err))
@@ -480,8 +480,8 @@ local function scan()
 
     runStage("LIVE VEHICLE", scanPlayerVehicle)
     runStage("REMOTE INVENTORY", scanRemoteInventory)
-    runStage("MODULE SOURCE", scanModules)
     runStage("CLIENT BOOTSTRAP", scanClientBootstrap)
+    runStage("MODULE SOURCE", scanModules)
     if state.truncated then
         add(lines, state, "")
         add(lines, state, "[REPORT LIMIT]")

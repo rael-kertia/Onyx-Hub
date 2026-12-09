@@ -54,7 +54,7 @@ end)
 
 local enabled = false
 local alive = true
-local maxSpeed = 100
+local maxSpeed = 150
 local boostedVehicle = nil
 local originalVehicleAttributes = nil
 
@@ -79,7 +79,7 @@ local function applyVehicleBoost(vehicle)
     end
     -- Raise the client-side limits used by the vehicle and Auto Nav controller.
     vehicle:SetAttribute("EffectiveSpeed", maxSpeed)
-    vehicle:SetAttribute("EffectiveAcceleration", 28)
+    vehicle:SetAttribute("EffectiveAcceleration", 45)
 end
 local routeKey = nil
 local progressIndex = 1
@@ -309,7 +309,7 @@ end
 local function followMapNavigation(vehicle, root, points)
     local position = flat(root.Position)
     local index, projected, crossTrack = findProgress(points, position)
-    local lookAhead = math.clamp(10 + measuredSpeed * 0.35, 10, 24)
+    local lookAhead = math.clamp(18 + measuredSpeed * 0.45, 18, 36)
     local targetPoint = pointAlong(points, index, projected, lookAhead)
     local direction = flat(targetPoint - position)
     if direction.Magnitude < 0.5 then
@@ -323,7 +323,7 @@ local function followMapNavigation(vehicle, root, points)
     forward = forward.Unit
     local angle = math.atan2(forward.X * direction.Z - forward.Z * direction.X,
         forward.X * direction.X + forward.Z * direction.Z)
-    local steer = math.clamp(angle * 2.1, -1, 1)
+    local steer = math.clamp(angle * 2.6, -1, 1)
 
     local params = RaycastParams.new()
     params.FilterType = Enum.RaycastFilterType.Exclude
@@ -336,7 +336,7 @@ local function followMapNavigation(vehicle, root, points)
         local rightHit = workspace:Spherecast(castOrigin, 1.8, (forward + right * 0.85).Unit * 13, params)
         if not leftHit or leftHit.Distance > 9 then
             steer = -0.85
-            setInputs(0.35, steer, false)
+            setInputs(0.6, steer, false)
             return "MENGHINDARI HALANGAN KIRI"
         elseif not rightHit or rightHit.Distance > 9 then
             steer = 0.85
@@ -354,7 +354,7 @@ local function followMapNavigation(vehicle, root, points)
         desiredSpeed = math.min(desiredSpeed, math.max(7, finalDistance * 0.8))
     end
     local throttle = math.clamp(desiredSpeed / math.max(maxSpeed, 1), 0.15, 1)
-    if math.abs(angle) > 0.9 then throttle = math.min(throttle, 0.45) end
+    if math.abs(angle) > 0.9 then throttle = math.min(throttle, 0.7) end
     setInputs(throttle, steer, false)
     return string.format("NAVIGASI AKTIF | %.0f m", finalDistance)
 end

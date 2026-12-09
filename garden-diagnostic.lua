@@ -1,14 +1,19 @@
--- ONYX GARDEN DIAGNOSTIC v1
--- Tujuan: mengumpulkan BUKTI (path remote, argumen persis, gundukan, prompt, perubahan inventori)
--- untuk fitur auto beli bibit cabai + auto tanam. Tidak mengubah apa pun di game.
+-- ONYX GARDEN DIAGNOSTIC v2 (TANPA HOOK)
+-- v1 memakai hookmetamethod pada __namecall dan game ini mengeluarkan kick
+-- "namecallInstance detector detected (267)". v2 sama sekali tidak memasang hook.
+--
+-- Tujuan: mengumpulkan bukti untuk auto beli bibit cabai + auto tanam secara PASIF:
+--   struktur remote, gundukan, prompt, GUI toko, perubahan inventori, prompt yang kamu tekan.
+-- Argumen remote TIDAK direkam (itu butuh hook). Jika dibutuhkan, argumen dibaca dari kode client
+-- yang sudah ada di game lewat decompile (opsional, default MATI).
 --
 -- CARA PAKAI:
--- 1. Jalankan script ini lewat loader.
--- 2. Saat muncul "MEREKAM", LAKUKAN MANUAL dengan UI game: beli 1 bibit cabai di toko,
---    lalu tanam 1 bibit di gundukan kebun milikmu.
--- 3. Setelah waktu habis, laporan otomatis disalin ke clipboard. Tempel ke chat.
+-- 1. Jalankan lewat loader.
+-- 2. Saat muncul "MENGAMATI", lakukan MANUAL lewat UI: beli 1 bibit cabai, lalu tanam 1 di gundukanmu.
+-- 3. Setelah waktu habis, laporan disalin ke clipboard. Tempel ke chat.
 
-local RECORD_SECONDS = 90
+local OBSERVE_SECONDS = 90
+local ENABLE_DECOMPILE = false -- ubah ke true hanya jika diminta; membaca kode client game, bisa lambat
 local KEYWORDS = {
     "bibit", "seed", "cabai", "chili", "chilli", "kebun", "garden", "gundukan", "mound",
     "plot", "tanam", "plant", "panen", "harvest", "toko", "shop", "store", "beli", "buy",
@@ -38,25 +43,11 @@ local function path(inst)
     return tostring(inst)
 end
 
-local function ser(v, depth)
-    depth = depth or 0
+local function ser(v)
     local t = typeof(v)
     if t == "string" then return string.format("%q", v) end
     if t == "number" or t == "boolean" or t == "nil" then return tostring(v) end
     if t == "Instance" then return "<" .. path(v) .. ">" end
-    if t == "Vector3" or t == "CFrame" or t == "Vector2" or t == "Color3" or t == "EnumItem" then
-        return t .. ":" .. tostring(v)
-    end
-    if t == "table" then
-        if depth >= 2 then return "{...}" end
-        local parts, n = {}, 0
-        for k, val in pairs(v) do
-            n = n + 1
-            if n > 12 then parts[#parts + 1] = "..."; break end
-            parts[#parts + 1] = "[" .. ser(k, depth + 1) .. "]=" .. ser(val, depth + 1)
-        end
-        return "{" .. table.concat(parts, ", ") .. "}"
-    end
     return t .. ":" .. tostring(v)
 end
 
@@ -87,9 +78,8 @@ local function snapshotTools()
         if not container then return end
         for _, c in ipairs(container:GetChildren()) do
             if c:IsA("Tool") then
-                local key = c.Name
-                local e = snap[key]
-                if not e then e = {n = 0, where = label, attrs = attrs(c, 10)}; snap[key] = e end
+                local e = snap[c.Name]
+                if not e then e = {n = 0, where = label, attrs = attrs(c, 10)}; snap[c.Name] = e end
                 e.n = e.n + 1
             end
         end
@@ -204,28 +194,61 @@ for _, d in ipairs(workspace:GetDescendants()) do
 end
 add("  ditampilkan: " .. promptCount)
 
--- ---------- 7. REKAM AKSI MANUAL ----------
-local recording = true
-local queue = {}
-local promptLog = {}
-
-local hooked = false
-if type(hookmetamethod) == "function" and type(getnamecallmethod) == "function" then
-    local old
-    old = hookmetamethod(game, "__namecall", function(self, ...)
-        local method = getnamecallmethod()
-        if recording and (method == "FireServer" or method == "InvokeServer") and typeof(self) == "Instance" then
-            local className = self.ClassName
-            if className == "RemoteEvent" or className == "RemoteFunction" then
-                -- Hanya kumpulkan di sini; serialisasi dilakukan nanti (hindari namecall di dalam hook).
-                queue[#queue + 1] = {self, method, table.pack(...)}
+-- ---------- 7. GUI TOKO / KEBUN ----------
+section("TEKS/TOMBOL GUI BERKATA KUNCI (PlayerGui)")
+local guiCount = 0
+local playerGui = player:FindFirstChild("PlayerGui")
+if playerGui then
+    for _, d in ipairs(playerGui:GetDescendants()) do
+        if guiCount >= 50 then break end
+        if d:IsA("TextLabel") or d:IsA("TextButton") then
+            local k = matches(d.Text) or matches(d.Name)
+            if k then
+                guiCount = guiCount + 1
+                add("  " .. d.ClassName .. "  " .. path(d) .. "  teks=" .. ser(d.Text))
             end
         end
-        return old(self, ...)
-    end)
-    hooked = true
+    end
+end
+add("  ditampilkan: " .. guiCount)
+
+-- ---------- 8. DECOMPILE (opsional) ----------
+if ENABLE_DECOMPILE then
+    section("KODE CLIENT YANG MEMANGGIL REMOTE (decompile, baris FireServer/InvokeServer)")
+    if type(decompile) ~= "function" then
+        add("  decompile tidak tersedia di executor ini")
+    else
+        local scriptsShown = 0
+        local containers = {RS, player:FindFirstChild("PlayerScripts"), playerGui}
+        for _, container in ipairs(containers) do
+            if container then
+                for _, d in ipairs(container:GetDescendants()) do
+                    if scriptsShown >= 12 then break end
+                    if (d:IsA("LocalScript") or d:IsA("ModuleScript")) and matches(d.Name) then
+                        local ok, src = pcall(decompile, d)
+                        if ok and type(src) == "string" then
+                            scriptsShown = scriptsShown + 1
+                            add("  [" .. path(d) .. "]")
+                            local shown = 0
+                            for line in string.gmatch(src, "[^\n]+") do
+                                if shown < 20 and (string.find(line, "FireServer", 1, true)
+                                    or string.find(line, "InvokeServer", 1, true)) then
+                                    shown = shown + 1
+                                    add("      " .. string.sub(line, 1, 200))
+                                end
+                            end
+                            if shown == 0 then add("      (tidak ada baris FireServer/InvokeServer)") end
+                        end
+                    end
+                end
+            end
+        end
+        add("  script ditampilkan: " .. scriptsShown)
+    end
 end
 
+-- ---------- 9. AMATI AKSI MANUAL (pasif, tanpa hook) ----------
+local promptLog = {}
 local promptConn = PPS.PromptTriggered:Connect(function(prompt, who)
     if who == player then
         promptLog[#promptLog + 1] = path(prompt) .. "  ActionText=" .. ser(prompt.ActionText)
@@ -233,43 +256,16 @@ local promptConn = PPS.PromptTriggered:Connect(function(prompt, who)
     end
 end)
 
-warn("[ONYX GARDEN DIAG] MEREKAM " .. RECORD_SECONDS .. " detik. Beli 1 bibit cabai, lalu tanam 1 di gundukan milikmu.")
-if not hooked then
-    warn("[ONYX GARDEN DIAG] hookmetamethod/getnamecallmethod tidak ada di executor ini: remote tidak bisa direkam.")
-end
-for elapsed = 1, RECORD_SECONDS do
+warn("[ONYX GARDEN DIAG] MENGAMATI " .. OBSERVE_SECONDS .. " detik. Beli 1 bibit cabai, lalu tanam 1 di gundukan milikmu.")
+for elapsed = 1, OBSERVE_SECONDS do
     task.wait(1)
     if elapsed % 30 == 0 then
-        warn("[ONYX GARDEN DIAG] sisa " .. (RECORD_SECONDS - elapsed) .. " detik")
+        warn("[ONYX GARDEN DIAG] sisa " .. (OBSERVE_SECONDS - elapsed) .. " detik")
     end
 end
-recording = false
 promptConn:Disconnect()
 
-section("REMOTE YANG DIPANGGIL SAAT MEREKAM (dikelompokkan)")
-local grouped, order = {}, {}
-for _, item in ipairs(queue) do
-    local remote, method, packed = item[1], item[2], item[3]
-    local key = method .. "  " .. path(remote)
-    local g = grouped[key]
-    if not g then g = {n = 0, samples = {}, seen = {}}; grouped[key] = g; order[#order + 1] = key end
-    g.n = g.n + 1
-    local parts = {}
-    for i = 1, packed.n do parts[#parts + 1] = ser(packed[i]) end
-    local sample = table.concat(parts, ", ")
-    if #g.samples < 4 and not g.seen[sample] then
-        g.seen[sample] = true
-        g.samples[#g.samples + 1] = sample
-    end
-end
-if #order == 0 then add("  (tidak ada panggilan remote tercatat)") end
-for _, key in ipairs(order) do
-    local g = grouped[key]
-    add("  " .. key .. "   dipanggil " .. g.n .. "x")
-    for _, s in ipairs(g.samples) do add("      args: (" .. s .. ")") end
-end
-
-section("PROMPT YANG DITEKAN SAAT MEREKAM")
+section("PROMPT YANG DITEKAN SAAT MENGAMATI")
 if #promptLog == 0 then add("  (tidak ada)") end
 for _, line in ipairs(promptLog) do add("  " .. line) end
 
@@ -293,7 +289,7 @@ for name, b in pairs(before) do
         add("  HILANG " .. name .. "  (sebelumnya jumlah_tool=" .. b.n .. ")")
     end
 end
-if changed == 0 then add("  (tidak ada perubahan Tool; jumlah bibit mungkin bukan Tool, lihat atribut player di atas)") end
+if changed == 0 then add("  (tidak ada perubahan Tool; jumlah bibit mungkin bukan Tool, lihat atribut player)") end
 
 section("ATRIBUT PLAYER SESUDAH")
 add(attrs(player, 30))

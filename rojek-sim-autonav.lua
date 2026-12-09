@@ -549,7 +549,7 @@ RunService:BindToRenderStep(BIND_NAME, Enum.RenderPriority.Input.Value + 2, func
             if LocalPlayer:GetAttribute("AutoDrive") == true then
                 local throttle = VehicleInputController.TouchThrottle or 0
                 if throttle > 0 then
-                    VehicleInputController.TouchThrottle = math.clamp(throttle * 2.8, 0, 1)
+                    VehicleInputController.TouchThrottle = math.clamp(throttle * math.clamp(maxSpeed / 34, 1, 4.4), 0, 1)
                 end
             end
             status.Text = "STATUS: " .. result

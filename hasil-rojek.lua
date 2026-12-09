@@ -1,5 +1,5 @@
 ROJEK SIMULATOR DEEP TARGETED DIAGNOSTIC | v4.0.0
-UTC=2026-12-09 20:41:29
+UTC=2026-12-09 20:43:17
 PlaceId=132183479688792 | GameId=10773797495 | JobId=1dfd6b30-4a60-4ffa-975a-b8e091c26ff3
 Player=Kertia911 | UserId=8861459559
 READ ONLY: no remotes invoked, no input simulation, no value edits, no movement.
@@ -7,7 +7,7 @@ READ ONLY: no remotes invoked, no input simulation, no value edits, no movement.
 [LIVE SEATED VEHICLE STATE - READ ONLY]
 Player AutoDrive attribute=nil
 Humanoid Sit=true | SeatPart=Workspace.RojekRuntime.Vehicles.Motor_8861459559.DriverSeat | WalkSpeed=16 | Health=100
-CharacterRoot Position=(-15.82, 4.43, 21.15) | AssemblyLinearVelocity=(-0.00, 0.00, 0.00)
+CharacterRoot Position=(-253.73, 4.10, 44.13) | AssemblyLinearVelocity=(-39.40, 0.00, 1.61)
 SEAT_PART=Workspace.RojekRuntime.Vehicles.Motor_8861459559.DriverSeat | Class=VehicleSeat
 VEHICLE_MODEL=Workspace.RojekRuntime.Vehicles.Motor_8861459559 | PrimaryPart=Workspace.RojekRuntime.Vehicles.Motor_8861459559.Chassis
 PLAYER Attribute FishCount=0
@@ -23,8 +23,8 @@ VEHICLE Attribute ActiveColor="BawaanJenio"
 VEHICLE Attribute BrakesLevel=3
 VEHICLE Attribute ClientMountedAt=174.57110384001862
 VEHICLE Attribute CollisionGroupWatched=true
-VEHICLE Attribute CurrentSpeed=0
-VEHICLE Attribute CurrentYaw=1.5707963705062866
+VEHICLE Attribute CurrentSpeed=39.429662314967665
+VEHICLE Attribute CurrentYaw=1.6116516035394592
 VEHICLE Attribute Damage=0
 VEHICLE Attribute DisplayName="Hondo Jenio"
 VEHICLE Attribute EffectiveAcceleration=9.360000000000001
@@ -32,214 +32,214 @@ VEHICLE Attribute EffectiveBraking=115
 VEHICLE Attribute EffectiveHandling=2.69
 VEHICLE Attribute EffectiveSpeed=48.4
 VEHICLE Attribute EngineLevel=3
-VEHICLE Attribute ForkCompression=-6.01381422725942e-17
+VEHICLE Attribute ForkCompression=-0.013592347826086936
 VEHICLE Attribute ForkRakeDeg=16
-VEHICLE Attribute Fuel=99.9
+VEHICLE Attribute Fuel=99.8
 VEHICLE Attribute HandlingLevel=3
 VEHICLE Attribute HasStrobe=true
 VEHICLE Attribute IsBraking=false
 VEHICLE Attribute IsRebel3D=true
 VEHICLE Attribute LastBrakeLightState=false
-VEHICLE Attribute LeanAngle=0
+VEHICLE Attribute LeanAngle=-3.0088330513145004e-08
 VEHICLE Attribute MotorId="city_125"
 VEHICLE Attribute MotorName="Hondo Jenio"
-VEHICLE Attribute MotorSampleAck=1796848889.277541
+VEHICLE Attribute MotorSampleAck=1796848996.945419
 VEHICLE Attribute MountedServerAt=1796848818.32495
 VEHICLE Attribute OwnerName="Kertia911"
 VEHICLE Attribute OwnerUserId=8861459559
 VEHICLE Attribute PegX=0.55
 VEHICLE Attribute PegY=-0.96
 VEHICLE Attribute PegZ=-0.45
-VEHICLE Attribute PitchAngle=1.1757209588352137e-15
+VEHICLE Attribute PitchAngle=0.0012061334793247338
 VEHICLE Attribute ResetGeneration=1
-VEHICLE Attribute ServerPos=(-16.43, 2.75, 21.15)
-VEHICLE Attribute SlopePitch=-0.009901229876603409
-VEHICLE Attribute SteerAngle=0
+VEHICLE Attribute ServerPos=(-254.07, 2.43, 44.14)
+VEHICLE Attribute SlopePitch=-1.0770240516615157e-56
+VEHICLE Attribute SteerAngle=-1.1314379336369633e-09
 VEHICLE Attribute StockEffectiveSpeed=48.4
 VEHICLE Attribute WheelRadius=0.905
 VEHICLE Attribute Wheelbase=4.37
 SEAT Attribute PaintableBody=false
-SEAT_PHYSICS | Workspace.RojekRuntime.Vehicles.Motor_8861459559.DriverSeat | Anchored=false | Mass=inf | AssemblyLinearVelocity=(-0.00, 0.00, 0.00) | AssemblyAngularVelocity=(0.00, 0.00, 0.00) | CanCollide=false
-PRIMARY_PART_PHYSICS | Workspace.RojekRuntime.Vehicles.Motor_8861459559.Chassis | Anchored=true | Mass=inf | AssemblyLinearVelocity=(-0.00, 0.00, 0.00) | AssemblyAngularVelocity=(0.00, 0.00, 0.00) | CanCollide=true
+SEAT_PHYSICS | Workspace.RojekRuntime.Vehicles.Motor_8861459559.DriverSeat | Anchored=false | Mass=inf | AssemblyLinearVelocity=(-39.40, 0.00, 1.61) | AssemblyAngularVelocity=(0.00, 0.00, 0.00) | CanCollide=false
+PRIMARY_PART_PHYSICS | Workspace.RojekRuntime.Vehicles.Motor_8861459559.Chassis | Anchored=true | Mass=inf | AssemblyLinearVelocity=(-39.40, 0.00, 1.61) | AssemblyAngularVelocity=(0.00, 0.00, 0.00) | CanCollide=true
 [VEHICLE DESCENDANTS - CLASSES, PHYSICS, VALUES]
-PART_1 | Workspace.RojekRuntime.Vehicles.Motor_8861459559.01a_Stang_Cockpit.Genio_01a_Stang_Trim_HitamGloss | Anchored=false | Mass=inf | AssemblyLinearVelocity=(-0.00, 0.00, 0.00) | AssemblyAngularVelocity=(0.00, 0.00, 0.00) | CanCollide=false
+PART_1 | Workspace.RojekRuntime.Vehicles.Motor_8861459559.01a_Stang_Cockpit.Genio_01a_Stang_Trim_HitamGloss | Anchored=false | Mass=inf | AssemblyLinearVelocity=(-39.40, 0.00, 1.61) | AssemblyAngularVelocity=(0.00, 0.00, 0.00) | CanCollide=false
 PART_1 Attribute Group="Stang"
 PART_1 Attribute PaintableBody=false
 COMPONENT | WeldConstraint | Workspace.RojekRuntime.Vehicles.Motor_8861459559.01a_Stang_Cockpit.Genio_01a_Stang_Trim_HitamGloss.WeldConstraint
-PART_2 | Workspace.RojekRuntime.Vehicles.Motor_8861459559.01a_Stang_Cockpit.Rebel_Handgrip | Anchored=false | Mass=inf | AssemblyLinearVelocity=(-0.00, 0.00, 0.00) | AssemblyAngularVelocity=(0.00, 0.00, 0.00) | CanCollide=false
+PART_2 | Workspace.RojekRuntime.Vehicles.Motor_8861459559.01a_Stang_Cockpit.Rebel_Handgrip | Anchored=false | Mass=inf | AssemblyLinearVelocity=(-39.40, 0.00, 1.61) | AssemblyAngularVelocity=(0.00, 0.00, 0.00) | CanCollide=false
 PART_2 Attribute GameName="Rebel_Handgrip"
 PART_2 Attribute Group="Stang"
 PART_2 Attribute PaintableBody=false
 COMPONENT | WeldConstraint | Workspace.RojekRuntime.Vehicles.Motor_8861459559.01a_Stang_Cockpit.Rebel_Handgrip.WeldConstraint
-PART_3 | Workspace.RojekRuntime.Vehicles.Motor_8861459559.01a_Stang_Cockpit.Genio_01a_Stang_Dash_Housing_Dark | Anchored=false | Mass=inf | AssemblyLinearVelocity=(-0.00, 0.00, 0.00) | AssemblyAngularVelocity=(0.00, 0.00, 0.00) | CanCollide=false
+PART_3 | Workspace.RojekRuntime.Vehicles.Motor_8861459559.01a_Stang_Cockpit.Genio_01a_Stang_Dash_Housing_Dark | Anchored=false | Mass=inf | AssemblyLinearVelocity=(-39.40, 0.00, 1.61) | AssemblyAngularVelocity=(0.00, 0.00, 0.00) | CanCollide=false
 PART_3 Attribute Group="Stang"
 PART_3 Attribute PaintableBody=false
 COMPONENT | WeldConstraint | Workspace.RojekRuntime.Vehicles.Motor_8861459559.01a_Stang_Cockpit.Genio_01a_Stang_Dash_Housing_Dark.WeldConstraint
-PART_4 | Workspace.RojekRuntime.Vehicles.Motor_8861459559.01a_Stang_Cockpit.Genio_01a_Stang_Dash_Bezel_Gloss | Anchored=false | Mass=inf | AssemblyLinearVelocity=(-0.00, 0.00, 0.00) | AssemblyAngularVelocity=(0.00, 0.00, 0.00) | CanCollide=false
+PART_4 | Workspace.RojekRuntime.Vehicles.Motor_8861459559.01a_Stang_Cockpit.Genio_01a_Stang_Dash_Bezel_Gloss | Anchored=false | Mass=inf | AssemblyLinearVelocity=(-39.40, 0.00, 1.61) | AssemblyAngularVelocity=(0.00, 0.00, 0.00) | CanCollide=false
 PART_4 Attribute Group="Stang"
 PART_4 Attribute PaintableBody=false
 COMPONENT | WeldConstraint | Workspace.RojekRuntime.Vehicles.Motor_8861459559.01a_Stang_Cockpit.Genio_01a_Stang_Dash_Bezel_Gloss.WeldConstraint
-PART_5 | Workspace.RojekRuntime.Vehicles.Motor_8861459559.01a_Stang_Cockpit.Genio_01a_Stang_Part_AbuTua | Anchored=false | Mass=inf | AssemblyLinearVelocity=(-0.00, 0.00, 0.00) | AssemblyAngularVelocity=(0.00, 0.00, 0.00) | CanCollide=false
+PART_5 | Workspace.RojekRuntime.Vehicles.Motor_8861459559.01a_Stang_Cockpit.Genio_01a_Stang_Part_AbuTua | Anchored=false | Mass=inf | AssemblyLinearVelocity=(-39.40, 0.00, 1.61) | AssemblyAngularVelocity=(0.00, 0.00, 0.00) | CanCollide=false
 PART_5 Attribute Group="Stang"
 PART_5 Attribute PaintableBody=false
 COMPONENT | WeldConstraint | Workspace.RojekRuntime.Vehicles.Motor_8861459559.01a_Stang_Cockpit.Genio_01a_Stang_Part_AbuTua.WeldConstraint
-PART_6 | Workspace.RojekRuntime.Vehicles.Motor_8861459559.01a_Stang_Cockpit.Genio_01a_Stang_Dash_Accent_Orange | Anchored=false | Mass=inf | AssemblyLinearVelocity=(-0.00, 0.00, 0.00) | AssemblyAngularVelocity=(0.00, 0.00, 0.00) | CanCollide=false
+PART_6 | Workspace.RojekRuntime.Vehicles.Motor_8861459559.01a_Stang_Cockpit.Genio_01a_Stang_Dash_Accent_Orange | Anchored=false | Mass=inf | AssemblyLinearVelocity=(-39.40, 0.00, 1.61) | AssemblyAngularVelocity=(0.00, 0.00, 0.00) | CanCollide=false
 PART_6 Attribute Group="Stang"
 PART_6 Attribute PaintableBody=false
 COMPONENT | WeldConstraint | Workspace.RojekRuntime.Vehicles.Motor_8861459559.01a_Stang_Cockpit.Genio_01a_Stang_Dash_Accent_Orange.WeldConstraint
-PART_7 | Workspace.RojekRuntime.Vehicles.Motor_8861459559.01a_Stang_Cockpit.Rebel_Handgrip | Anchored=false | Mass=inf | AssemblyLinearVelocity=(-0.00, 0.00, 0.00) | AssemblyAngularVelocity=(0.00, 0.00, 0.00) | CanCollide=false
+PART_7 | Workspace.RojekRuntime.Vehicles.Motor_8861459559.01a_Stang_Cockpit.Rebel_Handgrip | Anchored=false | Mass=inf | AssemblyLinearVelocity=(-39.40, 0.00, 1.61) | AssemblyAngularVelocity=(0.00, 0.00, 0.00) | CanCollide=false
 PART_7 Attribute GameName="Rebel_Handgrip"
 PART_7 Attribute Group="Stang"
 PART_7 Attribute PaintableBody=false
 COMPONENT | WeldConstraint | Workspace.RojekRuntime.Vehicles.Motor_8861459559.01a_Stang_Cockpit.Rebel_Handgrip.WeldConstraint
-PART_8 | Workspace.RojekRuntime.Vehicles.Motor_8861459559.01a_Stang_Cockpit.Genio_01a_Stang_Dash_Accent_Blue | Anchored=false | Mass=inf | AssemblyLinearVelocity=(-0.00, 0.00, 0.00) | AssemblyAngularVelocity=(0.00, 0.00, 0.00) | CanCollide=false
+PART_8 | Workspace.RojekRuntime.Vehicles.Motor_8861459559.01a_Stang_Cockpit.Genio_01a_Stang_Dash_Accent_Blue | Anchored=false | Mass=inf | AssemblyLinearVelocity=(-39.40, 0.00, 1.61) | AssemblyAngularVelocity=(0.00, 0.00, 0.00) | CanCollide=false
 PART_8 Attribute Group="Stang"
 PART_8 Attribute PaintableBody=false
 COMPONENT | WeldConstraint | Workspace.RojekRuntime.Vehicles.Motor_8861459559.01a_Stang_Cockpit.Genio_01a_Stang_Dash_Accent_Blue.WeldConstraint
-PART_9 | Workspace.RojekRuntime.Vehicles.Motor_8861459559.01a_Stang_Cockpit.Genio_01a_Stang_Dashboard_Screen | Anchored=false | Mass=inf | AssemblyLinearVelocity=(-0.00, 0.00, 0.00) | AssemblyAngularVelocity=(0.00, 0.00, 0.00) | CanCollide=false
+PART_9 | Workspace.RojekRuntime.Vehicles.Motor_8861459559.01a_Stang_Cockpit.Genio_01a_Stang_Dashboard_Screen | Anchored=false | Mass=inf | AssemblyLinearVelocity=(-39.40, 0.00, 1.61) | AssemblyAngularVelocity=(0.00, 0.00, 0.00) | CanCollide=false
 PART_9 Attribute Group="Stang"
 PART_9 Attribute PaintableBody=false
 COMPONENT | WeldConstraint | Workspace.RojekRuntime.Vehicles.Motor_8861459559.01a_Stang_Cockpit.Genio_01a_Stang_Dashboard_Screen.WeldConstraint
-PART_10 | Workspace.RojekRuntime.Vehicles.Motor_8861459559.01a_Stang_Cockpit.Genio_01a_Stang_Dashboard_Screen.DashScreenSurface | Anchored=false | Mass=inf | AssemblyLinearVelocity=(-0.00, 0.00, 0.00) | AssemblyAngularVelocity=(0.00, 0.00, 0.00) | CanCollide=false
+PART_10 | Workspace.RojekRuntime.Vehicles.Motor_8861459559.01a_Stang_Cockpit.Genio_01a_Stang_Dashboard_Screen.DashScreenSurface | Anchored=false | Mass=inf | AssemblyLinearVelocity=(-39.40, 0.00, 1.61) | AssemblyAngularVelocity=(0.00, 0.00, 0.00) | CanCollide=false
 PART_10 Attributes=(none)
 COMPONENT | WeldConstraint | Workspace.RojekRuntime.Vehicles.Motor_8861459559.01a_Stang_Cockpit.Genio_01a_Stang_Dashboard_Screen.DashScreenSurface.DashSurfaceWeld
-PART_11 | Workspace.RojekRuntime.Vehicles.Motor_8861459559.01a_Stang_Cockpit.Genio_01a_Stang_Dek_HitamMatte | Anchored=false | Mass=inf | AssemblyLinearVelocity=(-0.00, 0.00, 0.00) | AssemblyAngularVelocity=(0.00, 0.00, 0.00) | CanCollide=false
+PART_11 | Workspace.RojekRuntime.Vehicles.Motor_8861459559.01a_Stang_Cockpit.Genio_01a_Stang_Dek_HitamMatte | Anchored=false | Mass=inf | AssemblyLinearVelocity=(-39.40, 0.00, 1.61) | AssemblyAngularVelocity=(0.00, 0.00, 0.00) | CanCollide=false
 PART_11 Attribute Group="Stang"
 PART_11 Attribute PaintableBody=false
 COMPONENT | WeldConstraint | Workspace.RojekRuntime.Vehicles.Motor_8861459559.01a_Stang_Cockpit.Genio_01a_Stang_Dek_HitamMatte.WeldConstraint
-PART_12 | Workspace.RojekRuntime.Vehicles.Motor_8861459559.01a_Stang_Cockpit.Genio_01a_Stang_Ban_KaretHitam | Anchored=false | Mass=inf | AssemblyLinearVelocity=(-0.00, 0.00, 0.00) | AssemblyAngularVelocity=(0.00, 0.00, 0.00) | CanCollide=false
+PART_12 | Workspace.RojekRuntime.Vehicles.Motor_8861459559.01a_Stang_Cockpit.Genio_01a_Stang_Ban_KaretHitam | Anchored=false | Mass=inf | AssemblyLinearVelocity=(-39.40, 0.00, 1.61) | AssemblyAngularVelocity=(0.00, 0.00, 0.00) | CanCollide=false
 PART_12 Attribute Group="Stang"
 PART_12 Attribute PaintableBody=false
 COMPONENT | WeldConstraint | Workspace.RojekRuntime.Vehicles.Motor_8861459559.01a_Stang_Cockpit.Genio_01a_Stang_Ban_KaretHitam.WeldConstraint
-PART_13 | Workspace.RojekRuntime.Vehicles.Motor_8861459559.01a_Stang_Cockpit.Genio_01a_Stang_Body_BiruCobalt | Anchored=false | Mass=inf | AssemblyLinearVelocity=(-0.00, 0.00, 0.00) | AssemblyAngularVelocity=(0.00, 0.00, 0.00) | CanCollide=false
+PART_13 | Workspace.RojekRuntime.Vehicles.Motor_8861459559.01a_Stang_Cockpit.Genio_01a_Stang_Body_BiruCobalt | Anchored=false | Mass=inf | AssemblyLinearVelocity=(-39.40, 0.00, 1.61) | AssemblyAngularVelocity=(0.00, 0.00, 0.00) | CanCollide=false
 PART_13 Attribute Group="Stang"
 PART_13 Attribute PaintableBody=true
 COMPONENT | WeldConstraint | Workspace.RojekRuntime.Vehicles.Motor_8861459559.01a_Stang_Cockpit.Genio_01a_Stang_Body_BiruCobalt.WeldConstraint
-PART_14 | Workspace.RojekRuntime.Vehicles.Motor_8861459559.01a_Stang_Cockpit.Genio_01a_Stang_Dash_Trim_Chrome | Anchored=false | Mass=inf | AssemblyLinearVelocity=(-0.00, 0.00, 0.00) | AssemblyAngularVelocity=(0.00, 0.00, 0.00) | CanCollide=false
+PART_14 | Workspace.RojekRuntime.Vehicles.Motor_8861459559.01a_Stang_Cockpit.Genio_01a_Stang_Dash_Trim_Chrome | Anchored=false | Mass=inf | AssemblyLinearVelocity=(-39.40, 0.00, 1.61) | AssemblyAngularVelocity=(0.00, 0.00, 0.00) | CanCollide=false
 PART_14 Attribute Group="Stang"
 PART_14 Attribute PaintableBody=false
 COMPONENT | WeldConstraint | Workspace.RojekRuntime.Vehicles.Motor_8861459559.01a_Stang_Cockpit.Genio_01a_Stang_Dash_Trim_Chrome.WeldConstraint
-PART_15 | Workspace.RojekRuntime.Vehicles.Motor_8861459559.01a_Stang_Cockpit.Genio_01a_Stang_Dash_Accent_Green | Anchored=false | Mass=inf | AssemblyLinearVelocity=(-0.00, 0.00, 0.00) | AssemblyAngularVelocity=(0.00, 0.00, 0.00) | CanCollide=false
+PART_15 | Workspace.RojekRuntime.Vehicles.Motor_8861459559.01a_Stang_Cockpit.Genio_01a_Stang_Dash_Accent_Green | Anchored=false | Mass=inf | AssemblyLinearVelocity=(-39.40, 0.00, 1.61) | AssemblyAngularVelocity=(0.00, 0.00, 0.00) | CanCollide=false
 PART_15 Attribute Group="Stang"
 PART_15 Attribute PaintableBody=false
 COMPONENT | WeldConstraint | Workspace.RojekRuntime.Vehicles.Motor_8861459559.01a_Stang_Cockpit.Genio_01a_Stang_Dash_Accent_Green.WeldConstraint
-PART_16 | Workspace.RojekRuntime.Vehicles.Motor_8861459559.01a_Stang_Cockpit.Genio_01a_Stang_Dash_Button_Rubber | Anchored=false | Mass=inf | AssemblyLinearVelocity=(-0.00, 0.00, 0.00) | AssemblyAngularVelocity=(0.00, 0.00, 0.00) | CanCollide=false
+PART_16 | Workspace.RojekRuntime.Vehicles.Motor_8861459559.01a_Stang_Cockpit.Genio_01a_Stang_Dash_Button_Rubber | Anchored=false | Mass=inf | AssemblyLinearVelocity=(-39.40, 0.00, 1.61) | AssemblyAngularVelocity=(0.00, 0.00, 0.00) | CanCollide=false
 PART_16 Attribute Group="Stang"
 PART_16 Attribute PaintableBody=false
 COMPONENT | WeldConstraint | Workspace.RojekRuntime.Vehicles.Motor_8861459559.01a_Stang_Cockpit.Genio_01a_Stang_Dash_Button_Rubber.WeldConstraint
-PART_17 | Workspace.RojekRuntime.Vehicles.Motor_8861459559.01a_Stang_Cockpit.Genio_01a_Stang_Logam_SilverChrome | Anchored=false | Mass=inf | AssemblyLinearVelocity=(-0.00, 0.00, 0.00) | AssemblyAngularVelocity=(0.00, 0.00, 0.00) | CanCollide=false
+PART_17 | Workspace.RojekRuntime.Vehicles.Motor_8861459559.01a_Stang_Cockpit.Genio_01a_Stang_Logam_SilverChrome | Anchored=false | Mass=inf | AssemblyLinearVelocity=(-39.40, 0.00, 1.61) | AssemblyAngularVelocity=(0.00, 0.00, 0.00) | CanCollide=false
 PART_17 Attribute Group="Stang"
 PART_17 Attribute PaintableBody=false
 COMPONENT | WeldConstraint | Workspace.RojekRuntime.Vehicles.Motor_8861459559.01a_Stang_Cockpit.Genio_01a_Stang_Logam_SilverChrome.WeldConstraint
-PART_18 | Workspace.RojekRuntime.Vehicles.Motor_8861459559.01b_Spatbor_Fork_Depan.Genio_01b_Fork_Mesin_CVT_HitamAbu | Anchored=false | Mass=inf | AssemblyLinearVelocity=(-0.00, 0.00, 0.00) | AssemblyAngularVelocity=(0.00, 0.00, 0.00) | CanCollide=false
+PART_18 | Workspace.RojekRuntime.Vehicles.Motor_8861459559.01b_Spatbor_Fork_Depan.Genio_01b_Fork_Mesin_CVT_HitamAbu | Anchored=false | Mass=inf | AssemblyLinearVelocity=(-39.40, 0.00, 1.61) | AssemblyAngularVelocity=(0.00, 0.00, 0.00) | CanCollide=false
 PART_18 Attribute Group="ForkLow"
 PART_18 Attribute PaintableBody=false
 COMPONENT | WeldConstraint | Workspace.RojekRuntime.Vehicles.Motor_8861459559.01b_Spatbor_Fork_Depan.Genio_01b_Fork_Mesin_CVT_HitamAbu.WeldConstraint
-PART_19 | Workspace.RojekRuntime.Vehicles.Motor_8861459559.01b_Spatbor_Fork_Depan.Genio_01b_Fork_Ban_KaretHitam | Anchored=false | Mass=inf | AssemblyLinearVelocity=(-0.00, 0.00, 0.00) | AssemblyAngularVelocity=(0.00, 0.00, 0.00) | CanCollide=false
+PART_19 | Workspace.RojekRuntime.Vehicles.Motor_8861459559.01b_Spatbor_Fork_Depan.Genio_01b_Fork_Ban_KaretHitam | Anchored=false | Mass=inf | AssemblyLinearVelocity=(-39.40, 0.00, 1.61) | AssemblyAngularVelocity=(0.00, 0.00, 0.00) | CanCollide=false
 PART_19 Attribute Group="ForkLow"
 PART_19 Attribute PaintableBody=false
 COMPONENT | WeldConstraint | Workspace.RojekRuntime.Vehicles.Motor_8861459559.01b_Spatbor_Fork_Depan.Genio_01b_Fork_Ban_KaretHitam.WeldConstraint
-PART_20 | Workspace.RojekRuntime.Vehicles.Motor_8861459559.01b_Spatbor_Fork_Depan.Genio_01b_Fork_Logam_SilverChrome | Anchored=false | Mass=inf | AssemblyLinearVelocity=(-0.00, 0.00, 0.00) | AssemblyAngularVelocity=(0.00, 0.00, 0.00) | CanCollide=false
+PART_20 | Workspace.RojekRuntime.Vehicles.Motor_8861459559.01b_Spatbor_Fork_Depan.Genio_01b_Fork_Logam_SilverChrome | Anchored=false | Mass=inf | AssemblyLinearVelocity=(-39.40, 0.00, 1.61) | AssemblyAngularVelocity=(0.00, 0.00, 0.00) | CanCollide=false
 PART_20 Attribute Group="ForkLow"
 PART_20 Attribute PaintableBody=false
 COMPONENT | WeldConstraint | Workspace.RojekRuntime.Vehicles.Motor_8861459559.01b_Spatbor_Fork_Depan.Genio_01b_Fork_Logam_SilverChrome.WeldConstraint
-PART_21 | Workspace.RojekRuntime.Vehicles.Motor_8861459559.01b_Spatbor_Fork_Depan.Genio_01b_Fork_Dek_HitamMatte | Anchored=false | Mass=inf | AssemblyLinearVelocity=(-0.00, 0.00, 0.00) | AssemblyAngularVelocity=(0.00, 0.00, 0.00) | CanCollide=false
+PART_21 | Workspace.RojekRuntime.Vehicles.Motor_8861459559.01b_Spatbor_Fork_Depan.Genio_01b_Fork_Dek_HitamMatte | Anchored=false | Mass=inf | AssemblyLinearVelocity=(-39.40, 0.00, 1.61) | AssemblyAngularVelocity=(0.00, 0.00, 0.00) | CanCollide=false
 PART_21 Attribute Group="ForkLow"
 PART_21 Attribute PaintableBody=false
 COMPONENT | WeldConstraint | Workspace.RojekRuntime.Vehicles.Motor_8861459559.01b_Spatbor_Fork_Depan.Genio_01b_Fork_Dek_HitamMatte.WeldConstraint
-PART_22 | Workspace.RojekRuntime.Vehicles.Motor_8861459559.01b_Spatbor_Fork_Depan.Genio_01b_Fork_Body_PutihPearl | Anchored=false | Mass=inf | AssemblyLinearVelocity=(-0.00, 0.00, 0.00) | AssemblyAngularVelocity=(0.00, 0.00, 0.00) | CanCollide=false
+PART_22 | Workspace.RojekRuntime.Vehicles.Motor_8861459559.01b_Spatbor_Fork_Depan.Genio_01b_Fork_Body_PutihPearl | Anchored=false | Mass=inf | AssemblyLinearVelocity=(-39.40, 0.00, 1.61) | AssemblyAngularVelocity=(0.00, 0.00, 0.00) | CanCollide=false
 PART_22 Attribute Group="ForkLow"
 PART_22 Attribute PaintableBody=false
 COMPONENT | WeldConstraint | Workspace.RojekRuntime.Vehicles.Motor_8861459559.01b_Spatbor_Fork_Depan.Genio_01b_Fork_Body_PutihPearl.WeldConstraint
-PART_23 | Workspace.RojekRuntime.Vehicles.Motor_8861459559.01b_Spatbor_Fork_Depan.Genio_01b_Fork_Trim_HitamGloss | Anchored=false | Mass=inf | AssemblyLinearVelocity=(-0.00, 0.00, 0.00) | AssemblyAngularVelocity=(0.00, 0.00, 0.00) | CanCollide=false
+PART_23 | Workspace.RojekRuntime.Vehicles.Motor_8861459559.01b_Spatbor_Fork_Depan.Genio_01b_Fork_Trim_HitamGloss | Anchored=false | Mass=inf | AssemblyLinearVelocity=(-39.40, 0.00, 1.61) | AssemblyAngularVelocity=(0.00, 0.00, 0.00) | CanCollide=false
 PART_23 Attribute Group="ForkLow"
 PART_23 Attribute PaintableBody=false
 COMPONENT | WeldConstraint | Workspace.RojekRuntime.Vehicles.Motor_8861459559.01b_Spatbor_Fork_Depan.Genio_01b_Fork_Trim_HitamGloss.WeldConstraint
-PART_24 | Workspace.RojekRuntime.Vehicles.Motor_8861459559.01c_Wheel_Depan.Genio_01c_WheelF_Logam_SilverChrome | Anchored=false | Mass=inf | AssemblyLinearVelocity=(-0.00, 0.00, 0.00) | AssemblyAngularVelocity=(0.00, 0.00, 0.00) | CanCollide=false
+PART_24 | Workspace.RojekRuntime.Vehicles.Motor_8861459559.01c_Wheel_Depan.Genio_01c_WheelF_Logam_SilverChrome | Anchored=false | Mass=inf | AssemblyLinearVelocity=(-39.40, 0.00, 1.61) | AssemblyAngularVelocity=(0.00, 0.00, 0.00) | CanCollide=false
 PART_24 Attribute Group="WheelF"
 PART_24 Attribute PaintableBody=false
 COMPONENT | WeldConstraint | Workspace.RojekRuntime.Vehicles.Motor_8861459559.01c_Wheel_Depan.Genio_01c_WheelF_Logam_SilverChrome.WeldConstraint
-PART_25 | Workspace.RojekRuntime.Vehicles.Motor_8861459559.01c_Wheel_Depan.Genio_01c_WheelF_Ban_KaretHitam | Anchored=false | Mass=inf | AssemblyLinearVelocity=(-0.00, 0.00, 0.00) | AssemblyAngularVelocity=(0.00, 0.00, 0.00) | CanCollide=false
+PART_25 | Workspace.RojekRuntime.Vehicles.Motor_8861459559.01c_Wheel_Depan.Genio_01c_WheelF_Ban_KaretHitam | Anchored=false | Mass=inf | AssemblyLinearVelocity=(-39.40, 0.00, 1.61) | AssemblyAngularVelocity=(0.00, 0.00, 0.00) | CanCollide=false
 PART_25 Attribute Group="WheelF"
 PART_25 Attribute PaintableBody=false
 COMPONENT | WeldConstraint | Workspace.RojekRuntime.Vehicles.Motor_8861459559.01c_Wheel_Depan.Genio_01c_WheelF_Ban_KaretHitam.WeldConstraint
-PART_26 | Workspace.RojekRuntime.Vehicles.Motor_8861459559.01c_Wheel_Depan.Genio_01c_WheelF_Velg_HitamGloss | Anchored=false | Mass=inf | AssemblyLinearVelocity=(-0.00, 0.00, 0.00) | AssemblyAngularVelocity=(0.00, 0.00, 0.00) | CanCollide=false
+PART_26 | Workspace.RojekRuntime.Vehicles.Motor_8861459559.01c_Wheel_Depan.Genio_01c_WheelF_Velg_HitamGloss | Anchored=false | Mass=inf | AssemblyLinearVelocity=(-39.40, 0.00, 1.61) | AssemblyAngularVelocity=(0.00, 0.00, 0.00) | CanCollide=false
 PART_26 Attribute Group="WheelF"
 PART_26 Attribute PaintableBody=false
 COMPONENT | WeldConstraint | Workspace.RojekRuntime.Vehicles.Motor_8861459559.01c_Wheel_Depan.Genio_01c_WheelF_Velg_HitamGloss.WeldConstraint
-PART_27 | Workspace.RojekRuntime.Vehicles.Motor_8861459559.02_Body_Rangka_Mesin.Genio_02_Body_Mesin_CVT_HitamAbu | Anchored=false | Mass=inf | AssemblyLinearVelocity=(-0.00, 0.00, 0.00) | AssemblyAngularVelocity=(0.00, 0.00, 0.00) | CanCollide=false
+PART_27 | Workspace.RojekRuntime.Vehicles.Motor_8861459559.02_Body_Rangka_Mesin.Genio_02_Body_Mesin_CVT_HitamAbu | Anchored=false | Mass=inf | AssemblyLinearVelocity=(-39.40, 0.00, 1.61) | AssemblyAngularVelocity=(0.00, 0.00, 0.00) | CanCollide=false
 PART_27 Attribute Group="Body"
 PART_27 Attribute PaintableBody=false
 COMPONENT | WeldConstraint | Workspace.RojekRuntime.Vehicles.Motor_8861459559.02_Body_Rangka_Mesin.Genio_02_Body_Mesin_CVT_HitamAbu.WeldConstraint
-PART_28 | Workspace.RojekRuntime.Vehicles.Motor_8861459559.02_Body_Rangka_Mesin.Genio_02_Body_LampuRem_Merah | Anchored=false | Mass=inf | AssemblyLinearVelocity=(-0.00, 0.00, 0.00) | AssemblyAngularVelocity=(0.00, 0.00, 0.00) | CanCollide=false
+PART_28 | Workspace.RojekRuntime.Vehicles.Motor_8861459559.02_Body_Rangka_Mesin.Genio_02_Body_LampuRem_Merah | Anchored=false | Mass=inf | AssemblyLinearVelocity=(-39.40, 0.00, 1.61) | AssemblyAngularVelocity=(0.00, 0.00, 0.00) | CanCollide=false
 PART_28 Attribute Group="Body"
 PART_28 Attribute IsBrakeLight=true
 PART_28 Attribute PaintableBody=false
 COMPONENT | WeldConstraint | Workspace.RojekRuntime.Vehicles.Motor_8861459559.02_Body_Rangka_Mesin.Genio_02_Body_LampuRem_Merah.WeldConstraint
-PART_29 | Workspace.RojekRuntime.Vehicles.Motor_8861459559.02_Body_Rangka_Mesin.Genio_02_Body_Sein_KuningAmber | Anchored=false | Mass=inf | AssemblyLinearVelocity=(-0.00, 0.00, 0.00) | AssemblyAngularVelocity=(0.00, 0.00, 0.00) | CanCollide=false
+PART_29 | Workspace.RojekRuntime.Vehicles.Motor_8861459559.02_Body_Rangka_Mesin.Genio_02_Body_Sein_KuningAmber | Anchored=false | Mass=inf | AssemblyLinearVelocity=(-39.40, 0.00, 1.61) | AssemblyAngularVelocity=(0.00, 0.00, 0.00) | CanCollide=false
 PART_29 Attribute Group="Body"
 PART_29 Attribute PaintableBody=false
 COMPONENT | WeldConstraint | Workspace.RojekRuntime.Vehicles.Motor_8861459559.02_Body_Rangka_Mesin.Genio_02_Body_Sein_KuningAmber.WeldConstraint
-PART_30 | Workspace.RojekRuntime.Vehicles.Motor_8861459559.02_Body_Rangka_Mesin.Genio_02_Body_Body_BiruCobalt | Anchored=false | Mass=inf | AssemblyLinearVelocity=(-0.00, 0.00, 0.00) | AssemblyAngularVelocity=(0.00, 0.00, 0.00) | CanCollide=false
+PART_30 | Workspace.RojekRuntime.Vehicles.Motor_8861459559.02_Body_Rangka_Mesin.Genio_02_Body_Body_BiruCobalt | Anchored=false | Mass=inf | AssemblyLinearVelocity=(-39.40, 0.00, 1.61) | AssemblyAngularVelocity=(0.00, 0.00, 0.00) | CanCollide=false
 PART_30 Attribute Group="Body"
 PART_30 Attribute PaintableBody=true
 COMPONENT | WeldConstraint | Workspace.RojekRuntime.Vehicles.Motor_8861459559.02_Body_Rangka_Mesin.Genio_02_Body_Body_BiruCobalt.WeldConstraint
-PART_31 | Workspace.RojekRuntime.Vehicles.Motor_8861459559.02_Body_Rangka_Mesin.Genio_02_Body_Lampu_LED_Putih | Anchored=false | Mass=inf | AssemblyLinearVelocity=(-0.00, 0.00, 0.00) | AssemblyAngularVelocity=(0.00, 0.00, 0.00) | CanCollide=false
+PART_31 | Workspace.RojekRuntime.Vehicles.Motor_8861459559.02_Body_Rangka_Mesin.Genio_02_Body_Lampu_LED_Putih | Anchored=false | Mass=inf | AssemblyLinearVelocity=(-39.40, 0.00, 1.61) | AssemblyAngularVelocity=(0.00, 0.00, 0.00) | CanCollide=false
 PART_31 Attribute Group="Body"
 PART_31 Attribute PaintableBody=false
 COMPONENT | WeldConstraint | Workspace.RojekRuntime.Vehicles.Motor_8861459559.02_Body_Rangka_Mesin.Genio_02_Body_Lampu_LED_Putih.WeldConstraint
-PART_32 | Workspace.RojekRuntime.Vehicles.Motor_8861459559.02_Body_Rangka_Mesin.Genio_02_Body_Knalpot_HeaderPipe | Anchored=false | Mass=inf | AssemblyLinearVelocity=(-0.00, 0.00, 0.00) | AssemblyAngularVelocity=(0.00, 0.00, 0.00) | CanCollide=false
+PART_32 | Workspace.RojekRuntime.Vehicles.Motor_8861459559.02_Body_Rangka_Mesin.Genio_02_Body_Knalpot_HeaderPipe | Anchored=false | Mass=inf | AssemblyLinearVelocity=(-39.40, 0.00, 1.61) | AssemblyAngularVelocity=(0.00, 0.00, 0.00) | CanCollide=false
 PART_32 Attribute Group="Body"
 PART_32 Attribute PaintableBody=false
 COMPONENT | WeldConstraint | Workspace.RojekRuntime.Vehicles.Motor_8861459559.02_Body_Rangka_Mesin.Genio_02_Body_Knalpot_HeaderPipe.WeldConstraint
-PART_33 | Workspace.RojekRuntime.Vehicles.Motor_8861459559.02_Body_Rangka_Mesin.Genio_02_Body_Dek_HitamMatte | Anchored=false | Mass=inf | AssemblyLinearVelocity=(-0.00, 0.00, 0.00) | AssemblyAngularVelocity=(0.00, 0.00, 0.00) | CanCollide=false
+PART_33 | Workspace.RojekRuntime.Vehicles.Motor_8861459559.02_Body_Rangka_Mesin.Genio_02_Body_Dek_HitamMatte | Anchored=false | Mass=inf | AssemblyLinearVelocity=(-39.40, 0.00, 1.61) | AssemblyAngularVelocity=(0.00, 0.00, 0.00) | CanCollide=false
 PART_33 Attribute Group="Body"
 PART_33 Attribute PaintableBody=false
 COMPONENT | WeldConstraint | Workspace.RojekRuntime.Vehicles.Motor_8861459559.02_Body_Rangka_Mesin.Genio_02_Body_Dek_HitamMatte.WeldConstraint
-PART_34 | Workspace.RojekRuntime.Vehicles.Motor_8861459559.02_Body_Rangka_Mesin.Genio_02_Body_Trim_HitamGloss | Anchored=false | Mass=inf | AssemblyLinearVelocity=(-0.00, 0.00, 0.00) | AssemblyAngularVelocity=(0.00, 0.00, 0.00) | CanCollide=false
+PART_34 | Workspace.RojekRuntime.Vehicles.Motor_8861459559.02_Body_Rangka_Mesin.Genio_02_Body_Trim_HitamGloss | Anchored=false | Mass=inf | AssemblyLinearVelocity=(-39.40, 0.00, 1.61) | AssemblyAngularVelocity=(0.00, 0.00, 0.00) | CanCollide=false
 PART_34 Attribute Group="Body"
 PART_34 Attribute PaintableBody=false
 COMPONENT | WeldConstraint | Workspace.RojekRuntime.Vehicles.Motor_8861459559.02_Body_Rangka_Mesin.Genio_02_Body_Trim_HitamGloss.WeldConstraint
-PART_35 | Workspace.RojekRuntime.Vehicles.Motor_8861459559.02_Body_Rangka_Mesin.Rebel_Jok_Bobber | Anchored=false | Mass=inf | AssemblyLinearVelocity=(-0.00, 0.00, 0.00) | AssemblyAngularVelocity=(0.00, 0.00, 0.00) | CanCollide=false
+PART_35 | Workspace.RojekRuntime.Vehicles.Motor_8861459559.02_Body_Rangka_Mesin.Rebel_Jok_Bobber | Anchored=false | Mass=inf | AssemblyLinearVelocity=(-39.40, 0.00, 1.61) | AssemblyAngularVelocity=(0.00, 0.00, 0.00) | CanCollide=false
 PART_35 Attribute BaseColor=0.258824, 0.266667, 0.282353
 PART_35 Attribute GameName="Rebel_Jok_Bobber"
 PART_35 Attribute Group="Body"
 PART_35 Attribute PaintableBody=false
 COMPONENT | WeldConstraint | Workspace.RojekRuntime.Vehicles.Motor_8861459559.02_Body_Rangka_Mesin.Rebel_Jok_Bobber.WeldConstraint
-PART_36 | Workspace.RojekRuntime.Vehicles.Motor_8861459559.02_Body_Rangka_Mesin.Genio_02_Body_Body_PutihPearl | Anchored=false | Mass=inf | AssemblyLinearVelocity=(-0.00, 0.00, 0.00) | AssemblyAngularVelocity=(0.00, 0.00, 0.00) | CanCollide=false
+PART_36 | Workspace.RojekRuntime.Vehicles.Motor_8861459559.02_Body_Rangka_Mesin.Genio_02_Body_Body_PutihPearl | Anchored=false | Mass=inf | AssemblyLinearVelocity=(-39.40, 0.00, 1.61) | AssemblyAngularVelocity=(0.00, 0.00, 0.00) | CanCollide=false
 PART_36 Attribute Group="Body"
 PART_36 Attribute PaintableBody=false
 COMPONENT | WeldConstraint | Workspace.RojekRuntime.Vehicles.Motor_8861459559.02_Body_Rangka_Mesin.Genio_02_Body_Body_PutihPearl.WeldConstraint
-PART_37 | Workspace.RojekRuntime.Vehicles.Motor_8861459559.02_Body_Rangka_Mesin.Genio_02_Body_Logam_SilverChrome | Anchored=false | Mass=inf | AssemblyLinearVelocity=(-0.00, 0.00, 0.00) | AssemblyAngularVelocity=(0.00, 0.00, 0.00) | CanCollide=false
+PART_37 | Workspace.RojekRuntime.Vehicles.Motor_8861459559.02_Body_Rangka_Mesin.Genio_02_Body_Logam_SilverChrome | Anchored=false | Mass=inf | AssemblyLinearVelocity=(-39.40, 0.00, 1.61) | AssemblyAngularVelocity=(0.00, 0.00, 0.00) | CanCollide=false
 PART_37 Attribute Group="Body"
 PART_37 Attribute PaintableBody=false
 COMPONENT | WeldConstraint | Workspace.RojekRuntime.Vehicles.Motor_8861459559.02_Body_Rangka_Mesin.Genio_02_Body_Logam_SilverChrome.WeldConstraint
-PART_38 | Workspace.RojekRuntime.Vehicles.Motor_8861459559.02_Body_Rangka_Mesin.Genio_02_Body_Part_AbuTua | Anchored=false | Mass=inf | AssemblyLinearVelocity=(-0.00, 0.00, 0.00) | AssemblyAngularVelocity=(0.00, 0.00, 0.00) | CanCollide=false
+PART_38 | Workspace.RojekRuntime.Vehicles.Motor_8861459559.02_Body_Rangka_Mesin.Genio_02_Body_Part_AbuTua | Anchored=false | Mass=inf | AssemblyLinearVelocity=(-39.40, 0.00, 1.61) | AssemblyAngularVelocity=(0.00, 0.00, 0.00) | CanCollide=false
 PART_38 Attribute Group="Body"
 PART_38 Attribute PaintableBody=false
 COMPONENT | WeldConstraint | Workspace.RojekRuntime.Vehicles.Motor_8861459559.02_Body_Rangka_Mesin.Genio_02_Body_Part_AbuTua.WeldConstraint
-PART_39 | Workspace.RojekRuntime.Vehicles.Motor_8861459559.03_Wheel_Belakang.Genio_03_WheelR_Logam_SilverChrome | Anchored=false | Mass=inf | AssemblyLinearVelocity=(-0.00, 0.00, 0.00) | AssemblyAngularVelocity=(0.00, 0.00, 0.00) | CanCollide=false
+PART_39 | Workspace.RojekRuntime.Vehicles.Motor_8861459559.03_Wheel_Belakang.Genio_03_WheelR_Logam_SilverChrome | Anchored=false | Mass=inf | AssemblyLinearVelocity=(-39.40, 0.00, 1.61) | AssemblyAngularVelocity=(0.00, 0.00, 0.00) | CanCollide=false
 PART_39 Attribute Group="WheelR"
 PART_39 Attribute PaintableBody=false
 COMPONENT | WeldConstraint | Workspace.RojekRuntime.Vehicles.Motor_8861459559.03_Wheel_Belakang.Genio_03_WheelR_Logam_SilverChrome.WeldConstraint
-PART_40 | Workspace.RojekRuntime.Vehicles.Motor_8861459559.03_Wheel_Belakang.Genio_03_WheelR_Ban_KaretHitam | Anchored=false | Mass=inf | AssemblyLinearVelocity=(-0.00, 0.00, 0.00) | AssemblyAngularVelocity=(0.00, 0.00, 0.00) | CanCollide=false
+PART_40 | Workspace.RojekRuntime.Vehicles.Motor_8861459559.03_Wheel_Belakang.Genio_03_WheelR_Ban_KaretHitam | Anchored=false | Mass=inf | AssemblyLinearVelocity=(-39.40, 0.00, 1.61) | AssemblyAngularVelocity=(0.00, 0.00, 0.00) | CanCollide=false
 PART_40 Attribute Group="WheelR"
 PART_40 Attribute PaintableBody=false
 COMPONENT | WeldConstraint | Workspace.RojekRuntime.Vehicles.Motor_8861459559.03_Wheel_Belakang.Genio_03_WheelR_Ban_KaretHitam.WeldConstraint
-PART_41 | Workspace.RojekRuntime.Vehicles.Motor_8861459559.03_Wheel_Belakang.Genio_03_WheelR_Velg_HitamGloss | Anchored=false | Mass=inf | AssemblyLinearVelocity=(-0.00, 0.00, 0.00) | AssemblyAngularVelocity=(0.00, 0.00, 0.00) | CanCollide=false
+PART_41 | Workspace.RojekRuntime.Vehicles.Motor_8861459559.03_Wheel_Belakang.Genio_03_WheelR_Velg_HitamGloss | Anchored=false | Mass=inf | AssemblyLinearVelocity=(-39.40, 0.00, 1.61) | AssemblyAngularVelocity=(0.00, 0.00, 0.00) | CanCollide=false
 PART_41 Attribute Group="WheelR"
 PART_41 Attribute PaintableBody=false
 COMPONENT | WeldConstraint | Workspace.RojekRuntime.Vehicles.Motor_8861459559.03_Wheel_Belakang.Genio_03_WheelR_Velg_HitamGloss.WeldConstraint
-PART_42 | Workspace.RojekRuntime.Vehicles.Motor_8861459559.Aksesoris.HolderHP.Mount | Anchored=false | Mass=inf | AssemblyLinearVelocity=(-0.00, 0.00, 0.00) | AssemblyAngularVelocity=(0.00, 0.00, 0.00) | CanCollide=false
+PART_42 | Workspace.RojekRuntime.Vehicles.Motor_8861459559.Aksesoris.HolderHP.Mount | Anchored=false | Mass=inf | AssemblyLinearVelocity=(-39.40, 0.00, 1.61) | AssemblyAngularVelocity=(0.00, 0.00, 0.00) | CanCollide=false
 PART_42 Attribute PaintableBody=false
 COMPONENT | WeldConstraint | Workspace.RojekRuntime.Vehicles.Motor_8861459559.Aksesoris.HolderHP.Mount.WeldConstraint
-PART_43 | Workspace.RojekRuntime.Vehicles.Motor_8861459559.Aksesoris.HolderHP.HP_Layar | Anchored=false | Mass=inf | AssemblyLinearVelocity=(-0.00, 0.00, 0.00) | AssemblyAngularVelocity=(0.00, 0.00, 0.00) | CanCollide=false
+PART_43 | Workspace.RojekRuntime.Vehicles.Motor_8861459559.Aksesoris.HolderHP.HP_Layar | Anchored=false | Mass=inf | AssemblyLinearVelocity=(-39.40, 0.00, 1.61) | AssemblyAngularVelocity=(0.00, 0.00, 0.00) | CanCollide=false
 PART_43 Attribute PaintableBody=false
 COMPONENT | WeldConstraint | Workspace.RojekRuntime.Vehicles.Motor_8861459559.Aksesoris.HolderHP.HP_Layar.WeldConstraint
-PART_44 | Workspace.RojekRuntime.Vehicles.Motor_8861459559.Aksesoris.HolderHP.HP_Layar.HP_LayarSurface | Anchored=false | Mass=inf | AssemblyLinearVelocity=(-0.00, 0.00, 0.00) | AssemblyAngularVelocity=(0.00, 0.00, 0.00) | CanCollide=false
+PART_44 | Workspace.RojekRuntime.Vehicles.Motor_8861459559.Aksesoris.HolderHP.HP_Layar.HP_LayarSurface | Anchored=false | Mass=inf | AssemblyLinearVelocity=(-39.40, 0.00, 1.61) | AssemblyAngularVelocity=(0.00, 0.00, 0.00) | CanCollide=false
 PART_44 Attributes=(none)
 COMPONENT | WeldConstraint | Workspace.RojekRuntime.Vehicles.Motor_8861459559.Aksesoris.HolderHP.HP_Layar.HP_LayarSurface.SurfaceWeld
-PART_45 | Workspace.RojekRuntime.Vehicles.Motor_8861459559.Aksesoris.HolderHP.Logam_Silver | Anchored=false | Mass=inf | AssemblyLinearVelocity=(-0.00, 0.00, 0.00) | AssemblyAngularVelocity=(0.00, 0.00, 0.00) | CanCollide=false
+PART_45 | Workspace.RojekRuntime.Vehicles.Motor_8861459559.Aksesoris.HolderHP.Logam_Silver | Anchored=false | Mass=inf | AssemblyLinearVelocity=(-39.40, 0.00, 1.61) | AssemblyAngularVelocity=(0.00, 0.00, 0.00) | CanCollide=false
 PART_45 Attribute PaintableBody=false
 COMPONENT | WeldConstraint | Workspace.RojekRuntime.Vehicles.Motor_8861459559.Aksesoris.HolderHP.Logam_Silver.WeldConstraint
 COMPONENT | Motor6D | Workspace.RojekRuntime.Vehicles.Motor_8861459559.Aksesoris.HolderHP.HP_Bodi.PhoneBuzzMotor
@@ -323,8 +323,8 @@ RUNTIME_MODEL Attribute ActiveColor="BawaanJenio"
 RUNTIME_MODEL Attribute BrakesLevel=3
 RUNTIME_MODEL Attribute ClientMountedAt=174.57110384001862
 RUNTIME_MODEL Attribute CollisionGroupWatched=true
-RUNTIME_MODEL Attribute CurrentSpeed=0
-RUNTIME_MODEL Attribute CurrentYaw=1.5707963705062866
+RUNTIME_MODEL Attribute CurrentSpeed=39.429662314967665
+RUNTIME_MODEL Attribute CurrentYaw=1.6116516035394592
 RUNTIME_MODEL Attribute Damage=0
 RUNTIME_MODEL Attribute DisplayName="Hondo Jenio"
 RUNTIME_MODEL Attribute EffectiveAcceleration=9.360000000000001
@@ -332,29 +332,29 @@ RUNTIME_MODEL Attribute EffectiveBraking=115
 RUNTIME_MODEL Attribute EffectiveHandling=2.69
 RUNTIME_MODEL Attribute EffectiveSpeed=48.4
 RUNTIME_MODEL Attribute EngineLevel=3
-RUNTIME_MODEL Attribute ForkCompression=-6.01381422725942e-17
+RUNTIME_MODEL Attribute ForkCompression=-0.013592347826086936
 RUNTIME_MODEL Attribute ForkRakeDeg=16
-RUNTIME_MODEL Attribute Fuel=99.9
+RUNTIME_MODEL Attribute Fuel=99.8
 RUNTIME_MODEL Attribute HandlingLevel=3
 RUNTIME_MODEL Attribute HasStrobe=true
 RUNTIME_MODEL Attribute IsBraking=false
 RUNTIME_MODEL Attribute IsRebel3D=true
 RUNTIME_MODEL Attribute LastBrakeLightState=false
-RUNTIME_MODEL Attribute LeanAngle=0
+RUNTIME_MODEL Attribute LeanAngle=-3.0088330513145004e-08
 RUNTIME_MODEL Attribute MotorId="city_125"
 RUNTIME_MODEL Attribute MotorName="Hondo Jenio"
-RUNTIME_MODEL Attribute MotorSampleAck=1796848889.277541
+RUNTIME_MODEL Attribute MotorSampleAck=1796848996.945419
 RUNTIME_MODEL Attribute MountedServerAt=1796848818.32495
 RUNTIME_MODEL Attribute OwnerName="Kertia911"
 RUNTIME_MODEL Attribute OwnerUserId=8861459559
 RUNTIME_MODEL Attribute PegX=0.55
 RUNTIME_MODEL Attribute PegY=-0.96
 RUNTIME_MODEL Attribute PegZ=-0.45
-RUNTIME_MODEL Attribute PitchAngle=1.1757209588352137e-15
+RUNTIME_MODEL Attribute PitchAngle=0.0012061334793247338
 RUNTIME_MODEL Attribute ResetGeneration=1
-RUNTIME_MODEL Attribute ServerPos=(-16.43, 2.75, 21.15)
-RUNTIME_MODEL Attribute SlopePitch=-0.009901229876603409
-RUNTIME_MODEL Attribute SteerAngle=0
+RUNTIME_MODEL Attribute ServerPos=(-254.07, 2.43, 44.14)
+RUNTIME_MODEL Attribute SlopePitch=-1.0770240516615157e-56
+RUNTIME_MODEL Attribute SteerAngle=-1.1314379336369633e-09
 RUNTIME_MODEL Attribute StockEffectiveSpeed=48.4
 RUNTIME_MODEL Attribute WheelRadius=0.905
 RUNTIME_MODEL Attribute Wheelbase=4.37
@@ -4203,7 +4203,3 @@ SOURCE_MODE=FOCUSED_EXCERPTS | DecompiledLength=85967
 1003 | 		v162.BackgroundTransparency = 1
 1004 | 		v162.Font = Enum.Font.GothamBlack
 1005 | 		v162.TextColor3 = v_u_4.COLORS.TextDark
-1006 | 		v162.TextSize = 14
-1007 | 		v162.TextXAlignment = Enum.TextXAlignment.Left
-1008 | 		v162.Text = "ROJEK \226\128\162 Menuju Pickup"
-1009 | 		v162.ZIndex = 70

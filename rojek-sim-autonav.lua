@@ -4,20 +4,25 @@
 
 local Players = game:GetService("Players")
 local CoreGui = game:GetService("CoreGui")
-local RunService = game:GetService("RunService")
 local LocalPlayer = Players.LocalPlayer
+
+local function reportFailure(message)
+    local report = "ROJEK AUTO NAV ERROR: " .. tostring(message)
+    pcall(function() if typeof(setclipboard) == "function" then setclipboard(report) end end)
+    pcall(function() warn(report) end)
+    error(report, 0)
+end
 
 
 local playerScripts = LocalPlayer:WaitForChild("PlayerScripts", 15)
-assert(playerScripts, "PlayerScripts tidak ditemukan")
+if not playerScripts then reportFailure("PlayerScripts tidak ditemukan") end
 local rojekClient = playerScripts:WaitForChild("RojekClient", 15)
-assert(rojekClient, "RojekClient tidak ditemukan")
+if not rojekClient then reportFailure("RojekClient tidak ditemukan") end
 local appModule = rojekClient:WaitForChild("AppController", 15)
-assert(appModule and appModule:IsA("ModuleScript"), "AppController tidak ditemukan")
+if not (appModule and appModule:IsA("ModuleScript")) then reportFailure("AppController tidak ditemukan") end
 
 local requireOk, AppController = pcall(require, appModule)
-assert(requireOk and type(AppController) == "table",
-    "Gagal membaca AppController: " .. tostring(AppController))
+if not (requireOk and type(AppController) == "table") then reportFailure("Gagal membaca AppController: " .. tostring(AppController)) end
 
 local PICKUP_STATES = {
     ToPickup = true,
@@ -29,22 +34,39 @@ local DROPOFF_STATES = {
     AtDropoff = true
 }
 
--- Find the actual Onyx Hub page container; do not create a second GUI.
+-- Locate Onyx in PlayerGui, CoreGui, or the executor hidden UI root.
 local onyxScroll
+local onyxGui
 local playerGui = LocalPlayer:WaitForChild("PlayerGui", 15)
-assert(playerGui, "PlayerGui tidak ditemukan")
-
-for attempt = 1, 100 do
-    local onyxGui = playerGui:FindFirstChild("RaelsTricksV18")
-    if onyxGui then
-        onyxScroll = onyxGui:FindFirstChild("FeatureScroll", true)
-        if onyxScroll and onyxScroll:IsA("ScrollingFrame") then
-            break
+if not playerGui then reportFailure("PlayerGui tidak ditemukan") end
+local roots = {playerGui, CoreGui}
+if type(gethui) == "function" then
+    local ok, hiddenRoot = pcall(gethui)
+    if ok and hiddenRoot then table.insert(roots, hiddenRoot) end
+end
+local function locateOnyx()
+    for _, root in ipairs(roots) do
+        if root then
+            local candidate = root:FindFirstChild("RaelsTricksV18", true)
+            if candidate then
+                local scroll = candidate:FindFirstChild("FeatureScroll", true)
+                if scroll and scroll:IsA("ScrollingFrame") then
+                    onyxGui = candidate
+                    onyxScroll = scroll
+                    return true
+                end
+            end
         end
     end
+    return false
+end
+for attempt = 1, 150 do
+    if locateOnyx() then break end
     task.wait(0.2)
 end
-assert(onyxScroll, "GUI Onyx Hub RaelsTricksV18 / FeatureScroll tidak ditemukan di PlayerGui.")
+if not onyxScroll then
+    reportFailure("Onyx Hub belum ditemukan. Pastikan Onyx Hub sudah terbuka dan GUI RaelsTricksV18 aktif.")
+end
 
 local function removeOldControls()
     for _, name in ipairs({
@@ -175,8 +197,7 @@ refresh()
 -- Open the Automation page so the inserted controls are immediately visible.
 task.defer(function()
     task.wait(0.15)
-    local navButton = playerGui:FindFirstChild("RaelsTricksV18")
-        and playerGui.RaelsTricksV18:FindFirstChild("Nav_Automation", true)
+    local navButton = onyxGui and onyxGui:FindFirstChild("Nav_Automation", true)
     if navButton and navButton:IsA("GuiButton") then
         navButton:Activate()
     end

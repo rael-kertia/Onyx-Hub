@@ -236,14 +236,14 @@ local function getNavigationRoute()
     -- NavigationController.ActiveWaypoints belongs to the compact order HUD and
     -- can remain populated independently of the user's selected map target.
     local mapTarget, mapWaypoints, serviceTarget, serviceWaypoints
-    local okMap, _, _, target, waypoints = pcall(function()
+    local okMap, _pickupPosition, _dropoffPosition, target, waypoints = pcall(function()
         return HudController.GetMapNavigation()
     end)
     if okMap then
         mapTarget = target
         mapWaypoints = waypoints
     end
-    local okService, target, _, waypoints = pcall(function()
+    local okService, target, _serviceKind, waypoints = pcall(function()
         return HudController.GetServiceNavigation()
     end)
     if okService then
@@ -681,7 +681,7 @@ RunService:BindToRenderStep(BIND_NAME, Enum.RenderPriority.Input.Value + 2, func
                 local vehicle = select(1, getVehicle())
                 local debugText = LocalPlayer:GetAttribute("AutoDriveDebug")
                 if vehicle and type(debugText) == "string" then
-                    local currentSpeed, _, room, steer, _, _, stop = debugText:match(
+                    local currentSpeed, _wantedSpeed, room, steer, _segment, _segmentCount, stop = debugText:match(
                         "v=([%-%.%d]+)%s+want=([%-%.%d]+)%s+room=([%-%.%d]+)%s+steer=([%-%.%d]+)%s+seg=(%d+)/(%d+)%s+stop=(%a+)"
                     )
                     currentSpeed = tonumber(currentSpeed)

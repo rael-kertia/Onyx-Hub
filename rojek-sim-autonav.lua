@@ -329,22 +329,27 @@ local function followMapNavigation(vehicle, root, points)
     params.FilterType = Enum.RaycastFilterType.Exclude
     params.FilterDescendantsInstances = {LocalPlayer.Character, vehicle}
     local castOrigin = root.Position + Vector3.new(0, 2.2, 0)
-    local hit = workspace:Spherecast(castOrigin, 2.1, forward * 18, params)
-    if hit and hit.Normal.Y < 0.7 then
+    -- Ignore distant traffic in the forward scan; begin evasive action only
+    -- when an object is within the near-field safety envelope.
+    local hit = workspace:Spherecast(castOrigin, 1.8, forward * 10, params)
+    if hit and hit.Normal.Y < 0.7 and hit.Distance <= 8 then
         local right = Vector3.new(-forward.Z, 0, forward.X)
-        local leftHit = workspace:Spherecast(castOrigin, 1.8, (forward - right * 0.85).Unit * 13, params)
-        local rightHit = workspace:Spherecast(castOrigin, 1.8, (forward + right * 0.85).Unit * 13, params)
-        if not leftHit or leftHit.Distance > 9 then
-            steer = -0.85
-            setInputs(0.6, steer, false)
+        local leftHit = workspace:Spherecast(castOrigin, 1.5, (forward - right * 0.85).Unit * 11, params)
+        local rightHit = workspace:Spherecast(castOrigin, 1.5, (forward + right * 0.85).Unit * 11, params)
+        if not leftHit or leftHit.Distance > 6 then
+            steer = -0.72
+            setInputs(0.9, steer, false)
             return "MENGHINDARI HALANGAN KIRI"
-        elseif not rightHit or rightHit.Distance > 9 then
-            steer = 0.85
-            setInputs(0.35, steer, false)
+        elseif not rightHit or rightHit.Distance > 6 then
+            steer = 0.72
+            setInputs(0.9, steer, false)
             return "MENGHINDARI HALANGAN KANAN"
-        else
+        elseif hit.Distance <= 4.5 then
             setInputs(-0.3, steer >= 0 and -0.7 or 0.7, false)
             return "MUNDUR - JALUR TERTUTUP"
+        else
+            setInputs(0.55, steer >= 0 and -0.55 or 0.55, false)
+            return "MENGAMBIL JALUR ALTERNATIF"
         end
     end
 

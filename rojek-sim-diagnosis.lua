@@ -224,7 +224,14 @@ local function scan()
         add(lines, "Character=NOT SPAWNED")
     end
 
-    -- Put source extraction first: the previous inventory-first order consumed the 95 KB cap before module source was reached.\n    scanModules(lines)\n\n    scanValues(lines, LocalPlayer:FindFirstChild("leaderstats"), "LEADERSTATS", 40)\n    scanValues(lines, LocalPlayer, "PLAYER REPLICATED VALUES", 80)\n    scanValues(lines, ReplicatedStorage, "REPLICATED STORAGE VALUES", 60)\n    scanRemotes(lines)\n    scanWorld(lines)
+    -- Put source extraction first: the previous inventory-first order consumed the 95 KB cap before module source was reached.
+    scanModules(lines)
+
+    scanValues(lines, LocalPlayer:FindFirstChild("leaderstats"), "LEADERSTATS", 40)
+    scanValues(lines, LocalPlayer, "PLAYER REPLICATED VALUES", 80)
+    scanValues(lines, ReplicatedStorage, "REPLICATED STORAGE VALUES", 60)
+    scanRemotes(lines)
+    scanWorld(lines)
 
     add(lines, "")
     add(lines, "[IMPORTANT LIMITS]")

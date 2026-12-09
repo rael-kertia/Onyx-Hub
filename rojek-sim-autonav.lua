@@ -215,15 +215,36 @@ local function findOwnedMotor()
     return nil
 end
 
+local function getNavigationRoute()
+    local points = NavigationController.ActiveWaypoints
+    if type(points) ~= "table" or #points < 2 then
+        return nil
+    end
+    local clean = {}
+    for _, point in ipairs(points) do
+        if typeof(point) == "Vector3" then
+            clean[#clean + 1] = flat(point)
+        elseif typeof(point) == "CFrame" then
+            clean[#clean + 1] = flat(point.Position)
+        elseif type(point) == "table" and typeof(point.Position) == "Vector3" then
+            clean[#clean + 1] = flat(point.Position)
+        end
+    end
+    return #clean >= 2 and clean or nil
+end
+
+local function hasDrivingOrder(order, state)
+    if not order then return false end
+    return state == "ToPickup" or state == "AtPickup"
+        or state == "PickupProcessing" or state == "ToDropoff"
+        or state == "AtDropoff"
+end
+
 local function autoRideStep()
     local character = LocalPlayer.Character
     local humanoid = character and character:FindFirstChildOfClass("Humanoid")
-    if not humanoid then
-        return false, "MENUNGGU KARAKTER"
-    end
-    if humanoid.SeatPart then
-        return true, "MOTOR TERDETEKSI"
-    end
+    if not humanoid then return false, "MENUNGGU KARAKTER" end
+    if humanoid.SeatPart then return true, "MOTOR TERDETEKSI" end
 
     local motor = findOwnedMotor()
     if not motor then
@@ -233,9 +254,7 @@ local function autoRideStep()
             local ok, err = pcall(function()
                 AppController.InvokeAction("SpawnMotor", {})
             end)
-            if not ok then
-                return false, "GAGAL SPAWN MOTOR: " .. tostring(err)
-            end
+            if not ok then return false, "GAGAL SPAWN MOTOR: " .. tostring(err) end
         end
         return false, "MEMANGGIL MOTOR SENDIRI"
     end
@@ -244,20 +263,84 @@ local function autoRideStep()
     if not driverSeat or not (driverSeat:IsA("VehicleSeat") or driverSeat:IsA("Seat")) then
         return false, "MENUNGGU DRIVER SEAT"
     end
-
     local now = os.clock()
     if now - lastSeatAttempt >= 1 then
         lastSeatAttempt = now
-        pcall(function()
-            driverSeat:Sit(humanoid)
-        end)
+        pcall(function() driverSeat:Sit(humanoid) end)
     end
     return false, "OTOMATIS NAIK MOTOR"
 end
 
+local function followMapNavigation(vehicle, root, points)
+    local position = flat(root.Position)
+    local index, projected, crossTrack = findProgress(points, position)
+    local lookAhead = math.clamp(10 + measuredSpeed * 0.35, 10, 24)
+    local targetPoint = pointAlong(points, index, projected, lookAhead)
+    local direction = flat(targetPoint - position)
+    if direction.Magnitude < 0.5 then
+        setInputs(0, 0, true)
+        return "MENYELESAIKAN NAVIGASI"
+    end
+    direction = direction.Unit
+
+    local forward = flat(root.CFrame.LookVector)
+    if forward.Magnitude < 0.1 then forward = Vector3.new(0, 0, 1) end
+    forward = forward.Unit
+    local angle = math.atan2(forward.X * direction.Z - forward.Z * direction.X,
+        forward.X * direction.X + forward.Z * direction.Z)
+    local steer = math.clamp(angle * 2.1, -1, 1)
+
+    local params = RaycastParams.new()
+    params.FilterType = Enum.RaycastFilterType.Exclude
+    params.FilterDescendantsInstances = {LocalPlayer.Character, vehicle}
+    local castOrigin = root.Position + Vector3.new(0, 2.2, 0)
+    local hit = workspace:Spherecast(castOrigin, 2.1, forward * 18, params)
+    if hit and hit.Normal.Y < 0.7 then
+        local right = Vector3.new(-forward.Z, 0, forward.X)
+        local leftHit = workspace:Spherecast(castOrigin, 1.8, (forward - right * 0.85).Unit * 13, params)
+        local rightHit = workspace:Spherecast(castOrigin, 1.8, (forward + right * 0.85).Unit * 13, params)
+        if not leftHit or leftHit.Distance > 9 then
+            steer = -0.85
+            setInputs(0.35, steer, false)
+            return "MENGHINDARI HALANGAN KIRI"
+        elseif not rightHit or rightHit.Distance > 9 then
+            steer = 0.85
+            setInputs(0.35, steer, false)
+            return "MENGHINDARI HALANGAN KANAN"
+        else
+            setInputs(-0.3, steer >= 0 and -0.7 or 0.7, false)
+            return "MUNDUR - JALUR TERTUTUP"
+        end
+    end
+
+    local finalDistance = (points[#points] - position).Magnitude
+    local desiredSpeed = math.min(maxSpeed, vehicle:GetAttribute("EffectiveSpeed") or maxSpeed)
+    if finalDistance < 18 then
+        desiredSpeed = math.min(desiredSpeed, math.max(7, finalDistance * 0.8))
+    end
+    local throttle = math.clamp(desiredSpeed / math.max(maxSpeed, 1), 0.15, 1)
+    if math.abs(angle) > 0.9 then throttle = math.min(throttle, 0.45) end
+    setInputs(throttle, steer, false)
+    return string.format("NAVIGASI AKTIF | %.0f m", finalDistance)
+end
+
 local function driveStep()
-    if not enabled or not alive then
-        return "NONAKTIF"
+    if not enabled or not alive then return "NONAKTIF" end
+
+    local order = AppController.CurrentOrder
+    local state = AppController.JobState
+    local orderActive = hasDrivingOrder(order, state)
+    local mapRoute = not orderActive and getNavigationRoute() or nil
+
+    if not orderActive and not mapRoute then
+        LocalPlayer:SetAttribute("AutoDrive", false)
+        setInputs(0, 0, false)
+        restoreVehicleBoost()
+        routeKey = nil
+        lastRootPosition = nil
+        lastSpeedSampleAt = nil
+        measuredSpeed = 0
+        return "MENUNGGU ORDER / NAVIGASI"
     end
 
     local seated, rideStatus = autoRideStep()
@@ -266,22 +349,32 @@ local function driveStep()
         return rideStatus
     end
 
-    -- Delegate steering, traffic simulation, pedestrian detection, obstacle
-    -- recovery, order routing and idle wandering to the game's initialized
-    -- AutoDriveController. Never call Init a second time.
-    if LocalPlayer:GetAttribute("AutoDrive") ~= true then
+    local vehicle, root = getVehicle()
+    if not vehicle or not root then
+        LocalPlayer:SetAttribute("AutoDrive", false)
+        return "MENUNGGU KENDARAAN"
+    end
+    applyVehicleBoost(vehicle)
+
+    local now = os.clock()
+    if lastRootPosition and lastSpeedSampleAt and now > lastSpeedSampleAt then
+        measuredSpeed = (root.Position - lastRootPosition).Magnitude / (now - lastSpeedSampleAt)
+    end
+    lastRootPosition = root.Position
+    lastSpeedSampleAt = now
+
+    if orderActive then
+        -- Native controller handles accepted orders, cars, pedestrians and recovery.
         LocalPlayer:SetAttribute("AutoDrive", true)
+        if state == "ToPickup" then return "ORDER AKTIF | MENUJU PENJEMPUTAN" end
+        if state == "ToDropoff" then return "ORDER AKTIF | MENUJU TUJUAN" end
+        return "ORDER AKTIF | MENUNGGU INTERAKSI"
     end
 
-    local order = AppController.CurrentOrder
-    local state = AppController.JobState
-    if order and (state == "ToPickup" or state == "ToDropoff") then
-        return state == "ToPickup" and "NAVIGASI KE PENJEMPUTAN" or "NAVIGASI KE TUJUAN"
-    end
-
-    -- With no accepted order, the stock controller computes and follows its
-    -- own RoadGraph wander route rather than leaving the vehicle idle.
-    return "JELAJAH OTOMATIS - MENJELAJAHI RUTE JALAN"
+    -- A user-selected map/facility route without an order uses its own waypoints.
+    -- Keep native AutoDrive off here because its no-order branch creates random wander routes.
+    LocalPlayer:SetAttribute("AutoDrive", false)
+    return followMapNavigation(vehicle, root, mapRoute)
 end
 
 -- ONYX HUB compact core-style panel (same visual language as main.lua).
@@ -477,7 +570,7 @@ makeDraggable(miniButton)
 toggle.Activated:Connect(function()
     enabled = not enabled
     if enabled then
-        LocalPlayer:SetAttribute("AutoDrive", true)
+        LocalPlayer:SetAttribute("AutoDrive", false)
         routeKey = nil
         progressIndex = 1
         lastRootPosition = nil
@@ -489,7 +582,7 @@ toggle.Activated:Connect(function()
         avoidSide = 0
         toggle.Text = "AUTO NAV: ON"
         toggle.BackgroundColor3 = Color3.fromRGB(5, 150, 105)
-        status.Text = "STATUS: MENYIAPKAN MOTOR"
+        status.Text = "STATUS: MENUNGGU NAVIGASI / ORDER"
     else
         toggle.Text = "AUTO NAV: OFF"
         toggle.BackgroundColor3 = Color3.fromRGB(127, 29, 29)
@@ -569,4 +662,4 @@ end)
 renderBound = true
 
 refreshSpeed()
-status.Text = "STATUS: SIAP - TERIMA ORDER MANUAL"
+status.Text = "STATUS: MENUNGGU ORDER / NAVIGASI"

@@ -37,7 +37,7 @@ end)
 
 local enabled = false
 local alive = true
-local maxSpeed = 22
+local maxSpeed = 48
 local routeKey = nil
 local progressIndex = 1
 local lastRootPosition = nil
@@ -411,7 +411,7 @@ slower.Activated:Connect(function()
     refreshSpeed()
 end)
 faster.Activated:Connect(function()
-    maxSpeed = math.min(30, maxSpeed + 2)
+    maxSpeed = math.min(60, maxSpeed + 2)
     refreshSpeed()
 end)
 

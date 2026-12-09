@@ -402,10 +402,19 @@ local function scan()
     add(lines, state, "PlaceId=" .. game.PlaceId .. " | GameId=" .. game.GameId .. " | JobId=" .. game.JobId)
     add(lines, state, "Player=" .. LocalPlayer.Name .. " | UserId=" .. LocalPlayer.UserId)
     add(lines, state, "READ ONLY: no remotes invoked, no input simulation, no value edits, no movement.")
-    -- Capture the live seated vehicle before verbose module source can fill the report.
-    scanPlayerVehicle(lines, state)
-    scanRemoteInventory(lines, state)
-    scanModules(lines, state)
+    -- Isolate scan stages so one collector error is preserved in the report.
+    local function runStage(name, callback)
+        local ok, err = pcall(callback, lines, state)
+        if not ok then
+            add(lines, state, "")
+            add(lines, state, "[SCAN STAGE ERROR] " .. name)
+            add(lines, state, tostring(err))
+        end
+    end
+
+    runStage("LIVE VEHICLE", scanPlayerVehicle)
+    runStage("REMOTE INVENTORY", scanRemoteInventory)
+    runStage("MODULE SOURCE", scanModules)
     if state.truncated then
         add(lines, state, "")
         add(lines, state, "[REPORT LIMIT]")

@@ -181,7 +181,7 @@ local function driveStep()
     local vehicle, root = getVehicle()
     if not vehicle then
         setInputs(0, 0, false)
-        return "NAIK MOTOR TERLEBIH DAULU"
+        return "NAIK MOTOR TERLEBIH DAHULU"
     end
 
     local points = routeSnapshot(target, order)

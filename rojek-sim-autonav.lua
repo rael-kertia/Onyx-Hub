@@ -69,6 +69,10 @@ local progressIndex = 1
 local lastRootPosition = nil
 local lastSpeedSampleAt = nil
 local measuredSpeed = 0
+local lowProgressSince = nil
+local reverseUntil = 0
+local avoidUntil = 0
+local avoidSide = 0
 local renderBound = false
 pcall(function() RunService:UnbindFromRenderStep(BIND_NAME) end)
 
@@ -267,32 +271,108 @@ local function driveStep()
     applyVehicleBoost(vehicle)
     local targetSpeed = maxSpeed * math.min(cornerFactor, approachFactor)
 
-    -- Stop if the route is obstructed; do not blindly accelerate into traffic.
+    -- Probe the lane with a sphere (the stock game controller uses the same
+    -- radius/height), then choose the side with more clearance instead of idling.
     local params = RaycastParams.new()
     params.FilterType = Enum.RaycastFilterType.Exclude
-    local exclusions = {vehicle}
+    local exclusions = {vehicle, workspace.Terrain}
     if LocalPlayer.Character then exclusions[#exclusions + 1] = LocalPlayer.Character end
+    local runtime = workspace:FindFirstChild("RojekRuntime")
+    if runtime then
+        local orderProps = runtime:FindFirstChild("OrderProps")
+        local customers = runtime:FindFirstChild("Customers")
+        if orderProps then exclusions[#exclusions + 1] = orderProps end
+        if customers then exclusions[#exclusions + 1] = customers end
+    end
     params.FilterDescendantsInstances = exclusions
-    local obstruction = workspace:Raycast(root.Position + Vector3.new(0, 2, 0),
-        forward * math.clamp(speed * 0.65 + 8, 10, 24), params)
-    if obstruction and obstruction.Normal.Y < 0.65 then
-        local distance = (obstruction.Position - root.Position).Magnitude
-        if distance < 9 then
-            stopDrive()
-            return "TERHALANG - MENUNGGU"
+
+    local probeDistance = math.clamp(speed * 0.65 + 10, 14, 30)
+    local castOrigin = root.Position + Vector3.new(0, 2.4, 0)
+    local right = Vector3.new(-forward.Z, 0, forward.X)
+    local frontHit = workspace:Spherecast(castOrigin + forward * 1.5, 1.7,
+        forward * probeDistance, params)
+    local blockedDistance = math.huge
+    if frontHit and frontHit.Normal.Y < 0.7
+        and frontHit.Instance.Transparency < 0.95 then
+        blockedDistance = frontHit.Distance
+    end
+
+    local function sideClearance(side)
+        local direction = (forward * 0.72 + right * side * 0.69).Unit
+        local hit = workspace:Spherecast(castOrigin + direction * 1.5, 1.35,
+            direction * 12, params)
+        if not hit or hit.Normal.Y >= 0.7 or hit.Instance.Transparency >= 0.95 then
+            return 12
         end
-        targetSpeed = math.min(targetSpeed, math.max(5, distance * 1.2))
+        return hit.Distance
+    end
+
+    local avoidanceActive = os.clock() < avoidUntil
+    if blockedDistance < 12 and not avoidanceActive then
+        local leftClear = sideClearance(-1)
+        local rightClear = sideClearance(1)
+        if math.max(leftClear, rightClear) >= 4.5 then
+            avoidSide = rightClear >= leftClear and 1 or -1
+            avoidUntil = os.clock() + 1.15
+            avoidanceActive = true
+        else
+            reverseUntil = math.max(reverseUntil, os.clock() + 1.1)
+        end
+    end
+
+    if avoidanceActive then
+        local lateralAim = (forward * 0.55 + right * avoidSide * 0.9).Unit
+        local avoidCross = forward.X * lateralAim.Z - forward.Z * lateralAim.X
+        steer = math.clamp(math.atan2(avoidCross, forward:Dot(lateralAim)) * 1.8, -1, 1)
+        targetSpeed = math.min(targetSpeed, 13)
+    end
+
+    -- Detect a genuine stall. Reverse briefly, then retry with the opposite
+    -- steering bias; this mirrors the recovery behavior in the game's controller.
+    if speed < 1.1 and targetSpeed > 6 and destinationDistance > 10 then
+        lowProgressSince = lowProgressSince or now
+        if now - lowProgressSince > 1.8 and now >= reverseUntil then
+            reverseUntil = now + 1.25
+            avoidUntil = now + 2.6
+            if avoidSide == 0 then
+                local leftClear = sideClearance(-1)
+                local rightClear = sideClearance(1)
+                avoidSide = rightClear >= leftClear and 1 or -1
+            else
+                avoidSide = -avoidSide
+            end
+            lowProgressSince = now
+        end
+    else
+        lowProgressSince = nil
+    end
+
+    if now < reverseUntil then
+        -- VehicleInputController accepts negative TouchThrottle for reverse.
+        setInputs(-0.3, math.clamp(-steer, -0.8, 0.8), false)
+        return "TERHALANG - MUNDUR & CARI JALAN"
+    end
+
+    if blockedDistance < 5 and not avoidanceActive then
+        -- A close obstacle with no safe side: reverse/reposition, never wait forever.
+        reverseUntil = now + 1
+        setInputs(-0.3, 0.35, false)
+        return "JALAN TERTUTUP - MUNDUR"
+    end
+
+    if blockedDistance < math.huge then
+        targetSpeed = math.min(targetSpeed, math.clamp((blockedDistance - 3) * 2.2, 6, 18))
     end
 
     if speed > targetSpeed + 3 then
         setInputs(0, steer, true)
     else
-        -- Keep full throttle until the selected target speed is reached.
         setInputs(1, math.abs(steer) < 0.035 and 0 or steer, false)
     end
 
-    return string.format("%s | %.0f/%.0f | belok %.0f°", label, speed, targetSpeed,
-        math.deg(headingError))
+    local obstacleStatus = avoidanceActive and " | MENGHINDAR" or ""
+    return string.format("%s | %.0f/%.0f | belok %.0f°%s", label, speed, targetSpeed,
+        math.deg(headingError), obstacleStatus)
 end
 
 -- ONYX HUB compact core-style panel (same visual language as main.lua).
@@ -494,6 +574,10 @@ toggle.Activated:Connect(function()
         lastRootPosition = nil
         lastSpeedSampleAt = nil
         measuredSpeed = 0
+        lowProgressSince = nil
+        reverseUntil = 0
+        avoidUntil = 0
+        avoidSide = 0
         toggle.Text = "AUTO NAV: ON"
         toggle.BackgroundColor3 = Color3.fromRGB(5, 150, 105)
         status.Text = "STATUS: MENCARI RUTE"

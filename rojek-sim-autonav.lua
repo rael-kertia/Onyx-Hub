@@ -230,7 +230,15 @@ local function getNavigationRoute()
             clean[#clean + 1] = flat(point.Position)
         end
     end
-    return #clean >= 2 and clean or nil
+    if #clean < 2 then return nil end
+    local keyParts = {tostring(NavigationController.FacilityTargetLocationId), tostring(#clean)}
+    for _, point in ipairs(clean) do keyParts[#keyParts + 1] = tostring(point) end
+    local key = table.concat(keyParts, "|")
+    if key ~= routeKey then
+        routeKey = key
+        progressIndex = 1
+    end
+    return clean
 end
 
 local function hasDrivingOrder(order, state)

@@ -44,6 +44,7 @@ local lastRootPosition = nil
 local lastSpeedSampleAt = nil
 local measuredSpeed = 0
 local renderBound = false
+pcall(function() RunService:UnbindFromRenderStep(BIND_NAME) end)
 
 local function setInputs(throttle, steer, brake)
     VehicleInputController.TouchThrottle = throttle
@@ -157,7 +158,6 @@ end
 
 local function driveStep()
     if not enabled or not alive then
-        stopDrive()
         return "NONAKTIF"
     end
 
@@ -174,14 +174,14 @@ local function driveStep()
         return label
     end
     if not target or typeof(target) ~= "Vector3" then
-        stopDrive()
+        setInputs(0, 0, false)
         return label
     end
 
     local vehicle, root = getVehicle()
     if not vehicle then
-        stopDrive()
-        return "NAIK MOTOR TERLEBIH DAHULU"
+        setInputs(0, 0, false)
+        return "NAIK MOTOR TERLEBIH DAULU"
     end
 
     local points = routeSnapshot(target, order)
@@ -402,7 +402,7 @@ toggle.Activated:Connect(function()
     else
         toggle.Text = "AUTO NAV  :  OFF"
         toggle.BackgroundColor3 = Color3.fromRGB(22, 54, 63)
-        stopDrive()
+        setInputs(0, 0, false)
     end
 end)
 
@@ -451,7 +451,7 @@ local function cleanup()
         renderBound = false
     end
     LocalPlayer:SetAttribute("AutoDrive", false)
-    stopDrive()
+    setInputs(0, 0, false)
     if screen and screen.Parent then screen:Destroy() end
 end
 
@@ -472,7 +472,6 @@ RunService:BindToRenderStep(BIND_NAME, Enum.RenderPriority.Input.Value + 2, func
             status.TextColor3 = Color3.fromRGB(255, 125, 125)
         end
     else
-        stopDrive()
         status.Text = "STATUS: MATIKAN"
         status.TextColor3 = Color3.fromRGB(205, 215, 225)
     end
@@ -480,5 +479,4 @@ end)
 renderBound = true
 
 refreshSpeed()
-setInputs(0, 0, false)
 status.Text = "STATUS: SIAP - TERIMA ORDER SECARA MANUAL"

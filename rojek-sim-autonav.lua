@@ -269,7 +269,7 @@ local function driveStep()
         math.deg(headingError))
 end
 
--- Standalone Onyx-styled window.
+-- Standalone Onyx dashboard. Palette and hierarchy follow the actual Onyx core.
 local guiRoot
 if type(gethui) == "function" then
     local ok, hidden = pcall(gethui)
@@ -285,107 +285,253 @@ screen.DisplayOrder = 100000
 screen.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 screen.Parent = guiRoot
 
+local function round(obj, px)
+    local c = Instance.new("UICorner")
+    c.CornerRadius = UDim.new(0, px)
+    c.Parent = obj
+end
+
+local function addStroke(obj, color, thickness)
+    local st = Instance.new("UIStroke")
+    st.Color = color
+    st.Thickness = thickness or 1
+    st.Parent = obj
+end
+
+local function makeLabel(parent, name, value, pos, size, font, textSize, color)
+    local obj = Instance.new("TextLabel")
+    obj.Name = name
+    obj.BackgroundTransparency = 1
+    obj.Position = pos
+    obj.Size = size
+    obj.Font = font
+    obj.Text = value
+    obj.TextSize = textSize
+    obj.TextColor3 = color
+    obj.TextXAlignment = Enum.TextXAlignment.Left
+    obj.Parent = parent
+    return obj
+end
+
 local panel = Instance.new("Frame")
-panel.Name = "Main"
-panel.Size = UDim2.fromOffset(292, 188)
-panel.Position = UDim2.new(0.5, -146, 0.68, -94)
-panel.BackgroundColor3 = Color3.fromRGB(10, 17, 28)
+panel.Name = "OnyxDashboard"
+panel.AnchorPoint = Vector2.new(0.5, 0.5)
+panel.Size = UDim2.fromOffset(350, 350)
+panel.Position = UDim2.new(0.5, 0, 0.52, 0)
+panel.BackgroundColor3 = Color3.fromRGB(9, 14, 25)
 panel.BorderSizePixel = 0
+panel.ClipsDescendants = true
 panel.Parent = screen
-Instance.new("UICorner", panel).CornerRadius = UDim.new(0, 12)
-local outline = Instance.new("UIStroke", panel)
-outline.Color = Color3.fromRGB(28, 190, 165)
-outline.Thickness = 1.4
+round(panel, 13)
+addStroke(panel, Color3.fromRGB(42, 65, 88), 1.4)
+local bgGradient = Instance.new("UIGradient")
+bgGradient.Rotation = 90
+bgGradient.Color = ColorSequence.new({
+    ColorSequenceKeypoint.new(0, Color3.fromRGB(17, 29, 47)),
+    ColorSequenceKeypoint.new(1, Color3.fromRGB(8, 13, 23))
+})
+bgGradient.Parent = panel
 
 local header = Instance.new("Frame")
-header.Size = UDim2.new(1, 0, 0, 38)
-header.BackgroundColor3 = Color3.fromRGB(15, 39, 48)
+header.Name = "Header"
+header.Size = UDim2.new(1, 0, 0, 48)
+header.BackgroundColor3 = Color3.fromRGB(13, 23, 37)
 header.BorderSizePixel = 0
 header.Parent = panel
-Instance.new("UICorner", header).CornerRadius = UDim.new(0, 12)
 
-local title = Instance.new("TextLabel")
-title.BackgroundTransparency = 1
-title.Position = UDim2.fromOffset(13, 0)
-title.Size = UDim2.new(1, -58, 1, 0)
-title.Font = Enum.Font.GothamBlack
-title.Text = "ONYX  /  ROJEK AUTO NAV"
-title.TextColor3 = Color3.fromRGB(104, 235, 205)
-title.TextSize = 12
-title.TextXAlignment = Enum.TextXAlignment.Left
-title.Parent = header
+local logo = Instance.new("Frame")
+logo.Size = UDim2.fromOffset(30, 30)
+logo.Position = UDim2.fromOffset(12, 9)
+logo.BackgroundColor3 = Color3.fromRGB(13, 148, 136)
+logo.BorderSizePixel = 0
+logo.Parent = header
+round(logo, 9)
+local logoText = makeLabel(logo, "LogoText", "O", UDim2.fromScale(0, 0),
+    UDim2.fromScale(1, 1), Enum.Font.GothamBlack, 18, Color3.fromRGB(240, 255, 252))
+logoText.TextXAlignment = Enum.TextXAlignment.Center
+makeLabel(header, "Brand", "ONYX", UDim2.fromOffset(51, 6),
+    UDim2.fromOffset(90, 19), Enum.Font.GothamBlack, 14, Color3.fromRGB(238, 244, 255))
+makeLabel(header, "Subtitle", "ROJEK AUTO NAV", UDim2.fromOffset(52, 25),
+    UDim2.fromOffset(140, 13), Enum.Font.GothamBold, 8, Color3.fromRGB(106, 190, 183))
+
+local minimize = Instance.new("TextButton")
+minimize.Name = "Minimize"
+minimize.Size = UDim2.fromOffset(28, 27)
+minimize.Position = UDim2.new(1, -65, 0, 10)
+minimize.BackgroundColor3 = Color3.fromRGB(31, 49, 66)
+minimize.BorderSizePixel = 0
+minimize.Text = "—"
+minimize.TextColor3 = Color3.fromRGB(220, 230, 240)
+minimize.TextSize = 15
+minimize.Font = Enum.Font.GothamBlack
+minimize.Parent = header
+round(minimize, 7)
 
 local close = Instance.new("TextButton")
-close.Size = UDim2.fromOffset(28, 26)
-close.Position = UDim2.new(1, -34, 0, 6)
-close.BackgroundColor3 = Color3.fromRGB(120, 43, 55)
+close.Name = "Close"
+close.Size = UDim2.fromOffset(28, 27)
+close.Position = UDim2.new(1, -32, 0, 10)
+close.BackgroundColor3 = Color3.fromRGB(145, 45, 55)
+close.BorderSizePixel = 0
 close.Text = "×"
 close.TextColor3 = Color3.new(1, 1, 1)
 close.TextSize = 18
 close.Font = Enum.Font.GothamBold
 close.Parent = header
-Instance.new("UICorner", close).CornerRadius = UDim.new(0, 7)
+round(close, 7)
 
-local status = Instance.new("TextLabel")
-status.BackgroundColor3 = Color3.fromRGB(17, 28, 42)
-status.Position = UDim2.fromOffset(12, 49)
-status.Size = UDim2.new(1, -24, 0, 40)
-status.Font = Enum.Font.Gotham
-status.Text = "STATUS: MATIKAN"
-status.TextColor3 = Color3.fromRGB(205, 215, 225)
-status.TextSize = 11
+local rail = Instance.new("Frame")
+rail.Name = "SideRail"
+rail.Position = UDim2.fromOffset(0, 48)
+rail.Size = UDim2.new(0, 56, 1, -48)
+rail.BackgroundColor3 = Color3.fromRGB(11, 20, 33)
+rail.BorderSizePixel = 0
+rail.Parent = panel
+local railAccent = Instance.new("Frame")
+railAccent.Position = UDim2.fromOffset(0, 12)
+railAccent.Size = UDim2.fromOffset(3, 34)
+railAccent.BackgroundColor3 = Color3.fromRGB(13, 180, 157)
+railAccent.BorderSizePixel = 0
+railAccent.Parent = rail
+round(railAccent, 2)
+local railIcon = makeLabel(rail, "NavigationIcon", "⌖", UDim2.fromOffset(0, 10),
+    UDim2.new(1, 0, 0, 36), Enum.Font.GothamBold, 22, Color3.fromRGB(104, 235, 205))
+railIcon.TextXAlignment = Enum.TextXAlignment.Center
+makeLabel(rail, "ToolsLabel", "TOOLS", UDim2.fromOffset(0, 48),
+    UDim2.new(1, 0, 0, 14), Enum.Font.GothamBold, 7, Color3.fromRGB(100, 125, 148)).TextXAlignment = Enum.TextXAlignment.Center
+
+local content = Instance.new("Frame")
+content.Name = "Content"
+content.Position = UDim2.fromOffset(56, 48)
+content.Size = UDim2.new(1, -56, 1, -48)
+content.BackgroundTransparency = 1
+content.Parent = panel
+
+makeLabel(content, "Eyebrow", "AUTOMATION  /  ROJEK SIMULATOR",
+    UDim2.fromOffset(14, 12), UDim2.new(1, -28, 0, 14),
+    Enum.Font.GothamBold, 8, Color3.fromRGB(106, 190, 183))
+makeLabel(content, "PageTitle", "Auto Navigation",
+    UDim2.fromOffset(14, 29), UDim2.new(1, -28, 0, 25),
+    Enum.Font.GothamBlack, 18, Color3.fromRGB(238, 244, 255))
+makeLabel(content, "Description", "Automatic route following for accepted orders.",
+    UDim2.fromOffset(14, 54), UDim2.new(1, -28, 0, 18),
+    Enum.Font.Gotham, 9, Color3.fromRGB(151, 169, 190))
+
+local hero = Instance.new("Frame")
+hero.Name = "StatusCard"
+hero.Position = UDim2.fromOffset(12, 82)
+hero.Size = UDim2.new(1, -24, 0, 76)
+hero.BackgroundColor3 = Color3.fromRGB(17, 43, 54)
+hero.BorderSizePixel = 0
+hero.Parent = content
+round(hero, 10)
+local heroGradient = Instance.new("UIGradient")
+heroGradient.Color = ColorSequence.new({
+    ColorSequenceKeypoint.new(0, Color3.fromRGB(20, 67, 72)),
+    ColorSequenceKeypoint.new(1, Color3.fromRGB(17, 34, 53))
+})
+heroGradient.Parent = hero
+makeLabel(hero, "StatusCaption", "NAVIGATION STATUS",
+    UDim2.fromOffset(12, 9), UDim2.new(1, -24, 0, 13),
+    Enum.Font.GothamBold, 8, Color3.fromRGB(129, 210, 196))
+local status = makeLabel(hero, "Status", "STANDBY  /  MANUAL ORDER",
+    UDim2.fromOffset(12, 28), UDim2.new(1, -24, 0, 23),
+    Enum.Font.GothamBlack, 11, Color3.fromRGB(238, 244, 255))
 status.TextWrapped = true
-status.Parent = panel
-Instance.new("UICorner", status).CornerRadius = UDim.new(0, 7)
+makeLabel(hero, "StatusHint", "Accept or reject every order yourself.",
+    UDim2.fromOffset(12, 54), UDim2.new(1, -24, 0, 13),
+    Enum.Font.Gotham, 8, Color3.fromRGB(166, 194, 201))
 
 local toggle = Instance.new("TextButton")
-toggle.Position = UDim2.fromOffset(12, 98)
-toggle.Size = UDim2.new(1, -24, 0, 36)
-toggle.BackgroundColor3 = Color3.fromRGB(22, 54, 63)
-toggle.Text = "AUTO NAV  :  OFF"
-toggle.TextColor3 = Color3.fromRGB(105, 235, 205)
-toggle.TextSize = 12
-toggle.Font = Enum.Font.GothamBold
-toggle.Parent = panel
-Instance.new("UICorner", toggle).CornerRadius = UDim.new(0, 8)
-local toggleStroke = Instance.new("UIStroke", toggle)
-toggleStroke.Color = Color3.fromRGB(35, 120, 110)
+toggle.Name = "AutoNavToggle"
+toggle.Position = UDim2.fromOffset(12, 169)
+toggle.Size = UDim2.new(1, -24, 0, 40)
+toggle.BackgroundColor3 = Color3.fromRGB(13, 148, 136)
+toggle.BorderSizePixel = 0
+toggle.Text = "START AUTO NAV"
+toggle.TextColor3 = Color3.fromRGB(245, 255, 253)
+toggle.TextSize = 11
+toggle.Font = Enum.Font.GothamBlack
+toggle.Parent = content
+round(toggle, 9)
+addStroke(toggle, Color3.fromRGB(70, 205, 184), 1)
 
-local speedLabel = Instance.new("TextLabel")
-speedLabel.BackgroundTransparency = 1
-speedLabel.Position = UDim2.fromOffset(12, 145)
-speedLabel.Size = UDim2.fromOffset(105, 26)
-speedLabel.Font = Enum.Font.GothamBold
-speedLabel.Text = "BATAS: 22"
-speedLabel.TextColor3 = Color3.fromRGB(220, 230, 240)
-speedLabel.TextSize = 11
-speedLabel.TextXAlignment = Enum.TextXAlignment.Left
-speedLabel.Parent = panel
+local speedCard = Instance.new("Frame")
+speedCard.Name = "SpeedCard"
+speedCard.Position = UDim2.fromOffset(12, 220)
+speedCard.Size = UDim2.new(1, -24, 0, 72)
+speedCard.BackgroundColor3 = Color3.fromRGB(14, 25, 40)
+speedCard.BorderSizePixel = 0
+speedCard.Parent = content
+round(speedCard, 9)
+addStroke(speedCard, Color3.fromRGB(42, 65, 88), 1)
+makeLabel(speedCard, "SpeedCaption", "TARGET SPEED LIMIT",
+    UDim2.fromOffset(12, 8), UDim2.fromOffset(145, 13),
+    Enum.Font.GothamBold, 8, Color3.fromRGB(130, 153, 177))
+local speedLabel = makeLabel(speedCard, "SpeedValue", tostring(maxSpeed),
+    UDim2.fromOffset(12, 24), UDim2.fromOffset(100, 33),
+    Enum.Font.GothamBlack, 24, Color3.fromRGB(104, 235, 205))
+makeLabel(speedCard, "SpeedUnit", "STUDS / SEC  •  MAX 60",
+    UDim2.fromOffset(13, 55), UDim2.fromOffset(145, 12),
+    Enum.Font.GothamBold, 7, Color3.fromRGB(100, 125, 148))
 
 local slower = Instance.new("TextButton")
-slower.Position = UDim2.new(1, -94, 0, 145)
-slower.Size = UDim2.fromOffset(36, 26)
+slower.Name = "SpeedDown"
+slower.Position = UDim2.new(1, -88, 0, 17)
+slower.Size = UDim2.fromOffset(32, 38)
+slower.BackgroundColor3 = Color3.fromRGB(31, 49, 66)
+slower.BorderSizePixel = 0
 slower.Text = "−"
+slower.TextColor3 = Color3.fromRGB(238, 244, 255)
+slower.TextSize = 19
 slower.Font = Enum.Font.GothamBold
-slower.TextSize = 16
-slower.TextColor3 = Color3.new(1, 1, 1)
-slower.BackgroundColor3 = Color3.fromRGB(32, 48, 64)
-slower.Parent = panel
-Instance.new("UICorner", slower).CornerRadius = UDim.new(0, 6)
+slower.Parent = speedCard
+round(slower, 7)
 
 local faster = Instance.new("TextButton")
-faster.Position = UDim2.new(1, -52, 0, 145)
-faster.Size = UDim2.fromOffset(40, 26)
+faster.Name = "SpeedUp"
+faster.Position = UDim2.new(1, -48, 0, 17)
+faster.Size = UDim2.fromOffset(36, 38)
+faster.BackgroundColor3 = Color3.fromRGB(13, 148, 136)
+faster.BorderSizePixel = 0
 faster.Text = "+"
+faster.TextColor3 = Color3.fromRGB(245, 255, 253)
+faster.TextSize = 19
 faster.Font = Enum.Font.GothamBold
-faster.TextSize = 16
-faster.TextColor3 = Color3.new(1, 1, 1)
-faster.BackgroundColor3 = Color3.fromRGB(32, 48, 64)
-faster.Parent = panel
-Instance.new("UICorner", faster).CornerRadius = UDim.new(0, 6)
+faster.Parent = speedCard
+round(faster, 7)
+
+makeLabel(content, "Footer", "ONYX SYSTEMS  •  INDEPENDENT MODULE",
+    UDim2.fromOffset(14, 304), UDim2.new(1, -28, 0, 13),
+    Enum.Font.GothamBold, 7, Color3.fromRGB(76, 112, 133))
+
+-- Restore bubble follows Onyx's floating mini-button pattern.
+local miniButton = Instance.new("TextButton")
+miniButton.Name = "OnyxMiniButton"
+miniButton.Size = UDim2.fromOffset(56, 56)
+miniButton.Position = UDim2.new(0, 18, 0.55, 0)
+miniButton.BackgroundColor3 = Color3.fromRGB(12, 24, 40)
+miniButton.BorderSizePixel = 0
+miniButton.Text = "ONYX"
+miniButton.TextColor3 = Color3.fromRGB(226, 255, 250)
+miniButton.TextSize = 10
+miniButton.Font = Enum.Font.GothamBlack
+miniButton.Visible = false
+miniButton.ZIndex = 50
+miniButton.Parent = screen
+round(miniButton, 28)
+addStroke(miniButton, Color3.fromRGB(13, 180, 157), 2)
+local miniGradient = Instance.new("UIGradient")
+miniGradient.Rotation = 35
+miniGradient.Color = ColorSequence.new({
+    ColorSequenceKeypoint.new(0, Color3.fromRGB(17, 67, 77)),
+    ColorSequenceKeypoint.new(0.5, Color3.fromRGB(12, 24, 40)),
+    ColorSequenceKeypoint.new(1, Color3.fromRGB(13, 148, 136))
+})
+miniGradient.Parent = miniButton
 
 local function refreshSpeed()
-    speedLabel.Text = "BATAS: " .. tostring(maxSpeed)
+    speedLabel.Text = tostring(maxSpeed)
 end
 
 toggle.Activated:Connect(function()
@@ -397,12 +543,14 @@ toggle.Activated:Connect(function()
         lastRootPosition = nil
         lastSpeedSampleAt = nil
         measuredSpeed = 0
-        toggle.Text = "AUTO NAV  :  ON"
-        toggle.BackgroundColor3 = Color3.fromRGB(22, 105, 78)
+        toggle.Text = "STOP AUTO NAV"
+        toggle.BackgroundColor3 = Color3.fromRGB(145, 45, 55)
+        status.Text = "INITIALIZING  /  CHECKING ROUTE"
     else
-        toggle.Text = "AUTO NAV  :  OFF"
-        toggle.BackgroundColor3 = Color3.fromRGB(22, 54, 63)
+        toggle.Text = "START AUTO NAV"
+        toggle.BackgroundColor3 = Color3.fromRGB(13, 148, 136)
         setInputs(0, 0, false)
+        status.Text = "STANDBY  /  MANUAL ORDER"
     end
 end)
 
@@ -415,7 +563,16 @@ faster.Activated:Connect(function()
     refreshSpeed()
 end)
 
--- Drag window from its header.
+minimize.Activated:Connect(function()
+    panel.Visible = false
+    miniButton.Visible = true
+end)
+miniButton.Activated:Connect(function()
+    miniButton.Visible = false
+    panel.Visible = true
+end)
+
+-- Drag the dashboard by its title bar.
 local dragging, dragInput, dragStart, startPosition
 header.InputBegan:Connect(function(input)
     if input.UserInputType == Enum.UserInputType.MouseButton1

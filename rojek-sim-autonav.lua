@@ -54,8 +54,10 @@ end)
 
 local enabled = false
 local alive = true
-local maxSpeed = 150
+local maxSpeed = 150 -- km/h shown on the vehicle dashboard
 local boostedVehicle = nil
+local smoothedSteer = 0
+local lastSteerAt = nil
 local originalVehicleAttributes = nil
 
 local function restoreVehicleBoost()
@@ -78,10 +80,41 @@ local function applyVehicleBoost(vehicle)
             EffectiveHandling = vehicle:GetAttribute("EffectiveHandling")
         }
     end
-    -- Raise the client-side limits used by the vehicle and Auto Nav controller.
-    vehicle:SetAttribute("EffectiveSpeed", maxSpeed)
-    vehicle:SetAttribute("EffectiveAcceleration", 65)
-    vehicle:SetAttribute("EffectiveHandling", 8)
+    -- Vehicle controller speed is in studs/second; the dashboard displays km/h.
+    -- Convert the UI limit so 75 means 75 km/h, not 75 studs/second.
+    vehicle:SetAttribute("EffectiveSpeed", maxSpeed / 3.6)
+    vehicle:SetAttribute("EffectiveAcceleration", 22)
+    -- Preserve the bike's native handling; the previous 8x override made steering twitchy.
+end
+
+local function speedLimitedInputs(steer, finalDistance)
+    local speedKmh = measuredSpeed * 3.6
+    local targetKmh = maxSpeed
+    if finalDistance and finalDistance < 18 then
+        targetKmh = math.min(targetKmh, math.max(12, finalDistance * 0.8 * 3.6))
+    end
+
+    local throttle
+    local brake = false
+    if speedKmh > targetKmh + 3 then
+        throttle = 0
+        brake = true
+    elseif speedKmh >= targetKmh then
+        throttle = 0
+    else
+        throttle = math.clamp((targetKmh - speedKmh) / 16, 0.12, 1)
+    end
+    setInputs(throttle, steer, brake)
+    return speedKmh
+end
+
+local function smoothSteer(target)
+    local now = os.clock()
+    local dt = lastSteerAt and math.clamp(now - lastSteerAt, 0, 0.1) or 1 / 60
+    lastSteerAt = now
+    local alpha = 1 - math.exp(-dt * 7)
+    smoothedSteer += (target - smoothedSteer) * alpha
+    return smoothedSteer
 end
 local routeKey = nil
 local progressIndex = 1
@@ -311,7 +344,7 @@ end
 local function followMapNavigation(vehicle, root, points)
     local position = flat(root.Position)
     local index, projected, crossTrack = findProgress(points, position)
-    local lookAhead = math.clamp(14 + measuredSpeed * 0.32, 14, 30)
+    local lookAhead = math.clamp(22 + measuredSpeed * 0.42, 22, 42)
     local targetPoint = pointAlong(points, index, projected, lookAhead)
     local direction = flat(targetPoint - position)
     if direction.Magnitude < 0.5 then
@@ -325,7 +358,7 @@ local function followMapNavigation(vehicle, root, points)
     forward = forward.Unit
     local angle = math.atan2(forward.X * direction.Z - forward.Z * direction.X,
         forward.X * direction.X + forward.Z * direction.Z)
-    local steer = math.clamp(angle * 4.2, -1, 1)
+    local steer = smoothSteer(math.clamp(angle * 1.45, -0.68, 0.68))
 
     local params = RaycastParams.new()
     params.FilterType = Enum.RaycastFilterType.Exclude
@@ -339,31 +372,30 @@ local function followMapNavigation(vehicle, root, points)
         local leftHit = workspace:Spherecast(castOrigin, 1.5, (forward - right * 0.85).Unit * 11, params)
         local rightHit = workspace:Spherecast(castOrigin, 1.5, (forward + right * 0.85).Unit * 11, params)
         if not leftHit or leftHit.Distance > 6 then
-            steer = -0.72
-            setInputs(0.9, steer, false)
+            steer = smoothSteer(-0.58)
+            speedLimitedInputs(steer)
             return "MENGHINDARI HALANGAN KIRI"
         elseif not rightHit or rightHit.Distance > 6 then
-            steer = 0.72
-            setInputs(0.9, steer, false)
+            steer = smoothSteer(0.58)
+            speedLimitedInputs(steer)
             return "MENGHINDARI HALANGAN KANAN"
         elseif hit.Distance <= 4.5 then
-            setInputs(-0.3, steer >= 0 and -0.7 or 0.7, false)
+            setInputs(-0.3, smoothSteer(steer >= 0 and -0.5 or 0.5), false)
             return "MUNDUR - JALUR TERTUTUP"
         else
-            setInputs(0.55, steer >= 0 and -0.55 or 0.55, false)
+            speedLimitedInputs(smoothSteer(steer >= 0 and -0.45 or 0.45))
             return "MENGAMBIL JALUR ALTERNATIF"
         end
     end
 
     local finalDistance = (points[#points] - position).Magnitude
-    local desiredSpeed = math.min(maxSpeed, vehicle:GetAttribute("EffectiveSpeed") or maxSpeed)
-    if finalDistance < 18 then
-        desiredSpeed = math.min(desiredSpeed, math.max(7, finalDistance * 0.8))
+    if math.abs(angle) > 0.65 then
+        speedLimitedInputs(steer, finalDistance)
+    else
+        speedLimitedInputs(steer, finalDistance)
     end
-    local throttle = math.clamp(desiredSpeed / math.max(maxSpeed, 1), 0.15, 1)
-    if math.abs(angle) > 0.9 then throttle = math.min(throttle, 0.88) end
-    setInputs(throttle, steer, false)
-    return string.format("NAVIGASI AKTIF | %.0f m", finalDistance)
+    return string.format("NAVIGASI | %.0f km/h / %.0f | %.0f m",
+        measuredSpeed * 3.6, maxSpeed, finalDistance)
 end
 
 local function driveStep()
@@ -631,6 +663,8 @@ toggle.Activated:Connect(function()
         lastRootPosition = nil
         lastSpeedSampleAt = nil
         measuredSpeed = 0
+        smoothedSteer = 0
+        lastSteerAt = nil
         lowProgressSince = nil
         reverseUntil = 0
         avoidUntil = 0

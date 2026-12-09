@@ -34,38 +34,60 @@ local DROPOFF_STATES = {
     AtDropoff = true
 }
 
--- Locate Onyx in PlayerGui, CoreGui, or the executor hidden UI root.
+-- Locate the actual FeatureScroll first; do not assume ScreenGui name or parent.
 local onyxScroll
 local onyxGui
 local playerGui = LocalPlayer:WaitForChild("PlayerGui", 15)
 if not playerGui then reportFailure("PlayerGui tidak ditemukan") end
+
 local roots = {playerGui, CoreGui}
 if type(gethui) == "function" then
     local ok, hiddenRoot = pcall(gethui)
     if ok and hiddenRoot then table.insert(roots, hiddenRoot) end
 end
+
+local function describeRoots()
+    local details = {}
+    for _, root in ipairs(roots) do
+        if root then
+            local names = {}
+            for _, child in ipairs(root:GetChildren()) do
+                names[#names + 1] = child.Name .. "<" .. child.ClassName .. ">"
+            end
+            details[#details + 1] = root.Name .. ": " .. table.concat(names, ", ")
+        end
+    end
+    return table.concat(details, " || ")
+end
+
 local function locateOnyx()
     for _, root in ipairs(roots) do
         if root then
-            local candidate = root:FindFirstChild("RaelsTricksV18", true)
-            if candidate then
-                local scroll = candidate:FindFirstChild("FeatureScroll", true)
-                if scroll and scroll:IsA("ScrollingFrame") then
-                    onyxGui = candidate
-                    onyxScroll = scroll
-                    return true
+            local scroll = root:FindFirstChild("FeatureScroll", true)
+            if scroll and scroll:IsA("ScrollingFrame") then
+                onyxScroll = scroll
+                local ancestor = scroll.Parent
+                while ancestor and ancestor ~= root do
+                    if ancestor:IsA("ScreenGui") then
+                        onyxGui = ancestor
+                        break
+                    end
+                    ancestor = ancestor.Parent
                 end
+                if not onyxGui then onyxGui = scroll.Parent end
+                return true
             end
         end
     end
     return false
 end
+
 for attempt = 1, 150 do
     if locateOnyx() then break end
     task.wait(0.2)
 end
 if not onyxScroll then
-    reportFailure("Onyx Hub belum ditemukan. Pastikan Onyx Hub sudah terbuka dan GUI RaelsTricksV18 aktif.")
+    reportFailure("FeatureScroll tidak ditemukan pada roots. " .. describeRoots())
 end
 
 local function removeOldControls()

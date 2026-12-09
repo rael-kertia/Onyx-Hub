@@ -12,3 +12,5 @@
 - Rojek Auto Nav must not disable the initialized native AutoDriveController for traffic handling; delegate vehicle routing, car/pedestrian detection, and idle RoadGraph wandering to it, and use the game's SpawnMotor action plus the owned DriverSeat for auto-mounting.
 - Rojek Auto Nav must remain idle when there is neither an active order nor an active map route; use native AutoDrive only for accepted order phases, and follow NavigationController.ActiveWaypoints separately for user-selected navigation so the native no-order wander branch never starts.
 - Rojek map/facility navigation state belongs to HudController.GetMapNavigation/GetServiceNavigation, not NavigationController.ActiveWaypoints; use the returned target plus waypoints so stale compact-order routes cannot trigger driving.
+
+- Rojek map Auto Nav terlalu lambat karena throttle dibatasi 0.35 saat menghindari hambatan dan 0.45 saat belokan tajam; tingkatkan respons gas dan lookahead tanpa menonaktifkan deteksi tabrakan.

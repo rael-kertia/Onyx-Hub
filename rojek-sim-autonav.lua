@@ -80,11 +80,12 @@ local function applyVehicleBoost(vehicle)
             EffectiveHandling = vehicle:GetAttribute("EffectiveHandling")
         }
     end
-    -- Vehicle controller speed is in studs/second; the dashboard displays km/h.
-    -- Convert the UI limit so 75 means 75 km/h, not 75 studs/second.
-    vehicle:SetAttribute("EffectiveSpeed", maxSpeed / 3.6)
-    vehicle:SetAttribute("EffectiveAcceleration", 22)
-    -- Preserve the bike's native handling; the previous 8x override made steering twitchy.
+    -- EffectiveSpeed is consumed directly by the game's vehicle controller.
+    -- Keep the UI limit in the same native scale; the separate displacement
+    -- limiter below enforces the displayed km/h cap.
+    vehicle:SetAttribute("EffectiveSpeed", maxSpeed)
+    -- Do not lower/replace native acceleration: that caused severe sluggishness.
+    -- Preserve the bike's native acceleration and handling.
 end
 
 local routeKey = nil

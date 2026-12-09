@@ -1,13 +1,591 @@
-ROJEK SIMULATOR DEEP TARGETED DIAGNOSTIC | v5.0.0
-UTC=2026-12-09 20:50:03
+ROJEK SIMULATOR DEEP TARGETED DIAGNOSTIC | v5.2.0
+UTC=2026-12-09 20:52:36
 PlaceId=132183479688792 | GameId=10773797495 | JobId=1dfd6b30-4a60-4ffa-975a-b8e091c26ff3
 Player=Kertia911 | UserId=8861459559
 READ ONLY: no remotes invoked, no input simulation, no value edits, no movement.
 
+[CLIENT BOOTSTRAP / AUTODRIVE INITIALIZATION]
+PlayerScripts.RojekClient=Players.Kertia911.PlayerScripts.RojekClient
+Client script candidates=115
+
+### CLIENT SCRIPT | ModuleScript | Players.Kertia911.PlayerScripts.RojekClient.AutoDriveController
+SourceLength=13961
+...
+0039 | 		local v26 = (p11 - (v18 + v22 * v24)).Magnitude
+0040 | 		if v26 >= v12 then
+0041 | 			continue
+0042 | 		end
+0043 | 		v13 = v14.Width or 0
+0044 | 		v12 = v26
+0045 | 	end
+0046 | 	return v12 >= 20 and 0 or v13
+0047 | end
+0048 | function v_u_10.Init(p_u_28, p_u_29, p_u_30) -- name: Init
+0049 | 	-- upvalues: (copy) v_u_1, (copy) v_u_27, (copy) v_u_5, (copy) v_u_6, (copy) v_u_8, (copy) v_u_9, (copy) v_u_4, (copy) v_u_7, (copy) v_u_10, (copy) v_u_3
+0050 | 	local v_u_31 = v_u_1.LocalPlayer
+0051 | 	local v_u_32 = false
+0052 | 	local v_u_33 = {}
+0053 | 	local v_u_34 = nil
+0054 | 	local v_u_35 = 1
+0055 | 	local v_u_36 = 0
+0056 | 	local v_u_37 = 0
+0057 | 	local v_u_38 = 0
+0058 | 	local v_u_39 = nil
+0059 | 	local v_u_40 = 0
+0060 | 	local v_u_41 = 1
+0061 | 	local v_u_42 = 0
+0062 | 	local v_u_43 = RaycastParams.new()
+...
+0304 | 					if not v136.IsCarAt(p117 + p118 * v137) then
+0305 | 						continue
+0306 | 					end
+0307 | 					return v137
+0308 | 				end
+0309 | 			end
+0310 | 		end
+0311 | 		return v126
+0312 | 	end
+0313 | 	v_u_3:BindToRenderStep("RojekAutoDrive", Enum.RenderPriority.Input.Value + 1, function(p139)
+0314 | 		-- upvalues: (copy) v_u_31, (ref) v_u_32, (copy) p_u_28, (ref) v_u_33, (ref) v_u_34, (ref) v_u_39, (ref) v_u_42, (copy) v_u_98, (copy) v_u_115, (ref) v_u_40, (ref) v_u_41, (copy) v_u_138, (ref) v_u_37, (ref) v_u_38, (ref) v_u_4, (copy) v_u_43, (ref) v_u_10, (ref) v_u_35
+0315 | 		if v_u_31:GetAttribute("AutoDrive") == true then
+0316 | 			v_u_32 = true
+0317 | 			local v140 = v_u_31.Character
+0318 | 			if v140 then
+0319 | 				v140 = v_u_31.Character:FindFirstChildOfClass("Humanoid")
+0320 | 			end
+0321 | 			if v140 then
+0322 | 				v140 = v140.SeatPart
+0323 | 			end
+0324 | 			if v140 then
+0325 | 				v140 = v140.Parent
+0326 | 			end
+0327 | 			if not (v140 and (v140:IsA("Model") and (v140.PrimaryPart and v140:GetAttribute("EffectiveSpeed")))) then
+0328 | 				v140 = nil
+0329 | 			end
+...
+0456 | 						p_u_28.KeyBrake = v195
+0457 | 						if v189 - (v_u_10.ShownAt or 0) > 0.25 then
+0458 | 							v_u_10.ShownAt = v189
+0459 | 							local v198 = v_u_31
+0460 | 							local v199 = string.format
+0461 | 							local v200 = v184 == (1 / 0) and -1 or v184
+0462 | 							local v201 = v_u_35
+0463 | 							local v202 = #v_u_33
+0464 | 							local v203 = v158 ~= nil
+0465 | 							v198:SetAttribute("AutoDriveDebug", v199("v=%.1f want=%.1f room=%.0f steer=%.2f seg=%d/%d stop=%s", v154, v178, v200, v167, v201, v202, (tostring(v203))))
+0466 | 						end
+0467 | 					end
+0468 | 				end
+0469 | 			else
+0470 | 				p_u_28.TouchThrottle = 0
+0471 | 				p_u_28.TouchSteer = 0
+0472 | 				p_u_28.KeyBrake = false
+0473 | 				return
+0474 | 			end
+0475 | 		else
+0476 | 			if v_u_32 then
+0477 | 				v_u_32 = false
+0478 | 				p_u_28.TouchThrottle = 0
+0479 | 				p_u_28.TouchSteer = 0
+
+### CLIENT SCRIPT | LocalScript | Players.Kertia911.PlayerScripts.RojekClient.Bootstrap
+SourceLength=32586
+...
+0002 | local v2 = game:GetService("ReplicatedStorage")
+0003 | local v_u_3 = v_u_1.LocalPlayer
+0004 | local v4 = v_u_3:WaitForChild("PlayerGui")
+0005 | local v_u_5 = v2:WaitForChild("Rojek"):WaitForChild("Remotes")
+0006 | local v6 = v_u_5:WaitForChild("StateSync")
+0007 | local v7 = v_u_5:WaitForChild("Notification")
+0008 | local v8 = v_u_5:WaitForChild("ChatUpdate")
+0009 | local v9 = v_u_5:WaitForChild("RouteUpdate")
+0010 | local v_u_10 = v_u_5:WaitForChild("GetInitialState")
+0011 | local v_u_11 = require(script.Parent:WaitForChild("NotificationController"))
+0012 | local v_u_12 = require(script.Parent:WaitForChild("MapController"))
+0013 | local v_u_13 = require(script.Parent:WaitForChild("NavigationController"))
+0014 | local v_u_14 = require(script.Parent:WaitForChild("VehicleInputController"))
+0015 | local v_u_15 = require(script.Parent:WaitForChild("PhoneController"))
+0016 | local v_u_16 = require(script.Parent:WaitForChild("AppController"))
+0017 | local v_u_17 = require(script.Parent:WaitForChild("HudController"))
+0018 | local v_u_18 = require(script.Parent:WaitForChild("PanelsController"))
+0019 | local v19 = require(script.Parent:WaitForChild("UITheme"))
+0020 | local v20 = require(script.Parent:WaitForChild("RiderAnimator"))
+0021 | local v21 = require(script.Parent:WaitForChild("PassengerAnimator"))
+0022 | local v22 = require(script.Parent:WaitForChild("HandoverAnimator"))
+0023 | local v23 = require(script.Parent:WaitForChild("OfferPopupController"))
+0024 | local v24 = require(script.Parent:WaitForChild("OrderWaitController"))
+0025 | local v25 = require(script.Parent:WaitForChild("FirstPersonController"))
+0026 | local v_u_26 = require(script.Parent:WaitForChild("GarageController"))
+0027 | local v27 = require(script.Parent:WaitForChild("TrafficController"))
+0028 | local v28 = require(script.Parent:WaitForChild("RagdollController"))
+0029 | local v29 = require(script.Parent:WaitForChild("OrderStatusController"))
+0030 | local v30 = require(script.Parent:WaitForChild("CareerPanel"))
+0031 | local v31 = require(script.Parent:WaitForChild("ShopPanel"))
+0032 | local v32 = require(script.Parent:WaitForChild("ProfilePanel"))
+0033 | local v33 = require(script.Parent:WaitForChild("MissionsPanel"))
+0034 | local v34 = require(script.Parent:WaitForChild("GangPanel"))
+0035 | local v35 = require(script.Parent:WaitForChild("NongkrongController"))
+0036 | require(script.Parent:WaitForChild("PhotoController"))
+0037 | local v36 = require(script.Parent:WaitForChild("RideFeelController"))
+0038 | local v_u_37 = require(script.Parent:WaitForChild("CustomerToastController"))
+0039 | local v_u_38 = require(script.Parent:WaitForChild("CustomerChatController"))
+0040 | local v39 = require(script.Parent:WaitForChild("PickupPointController"))
+0041 | local v_u_40 = require(script.Parent:WaitForChild("SoundController"))
+0042 | local v_u_41 = require(script.Parent:WaitForChild("LangController"))
+0043 | v_u_41.Init()
+0044 | local v_u_42 = v4:WaitForChild("RojekGui", 4)
+0045 | if v_u_42 then
+0046 | 	v_u_42.ResetOnSpawn = false
+0047 | else
+0048 | 	v_u_42 = Instance.new("ScreenGui")
+0049 | 	v_u_42.Name = "RojekGui"
+0050 | 	v_u_42.ResetOnSpawn = false
+0051 | 	v_u_42.IgnoreGuiInset = false
+0052 | 	v_u_42.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+0053 | 	v_u_42.Parent = v4
+0054 | end
+0055 | for _, v43 in ipairs(v4:GetChildren()) do
+0056 | 	if v43.Name ~= "RojekGui" or v43 == v_u_42 then
+0057 | 		continue
+...
+0063 | 	if p_u_44.Name == "RojekGui" and p_u_44 ~= v_u_42 then
+0064 | 		task.defer(function()
+0065 | 			-- upvalues: (copy) p_u_44
+0066 | 			p_u_44:Destroy()
+0067 | 		end)
+0068 | 	end
+0069 | end)
+0070 | v19.ApplyFontPass(v_u_42)
+0071 | v19.ApplyStylePass(v_u_42)
+0072 | require(script.Parent:WaitForChild("PromptUI")).Init()
+0073 | local v45 = game:GetService("ProximityPromptService")
+0074 | local function v50(p46) -- name: fuelHold
+0075 | 	if p46.Name == "RefuelPrompt" then
+0076 | 		local v47 = game:GetService("Players").LocalPlayer.Character
+0077 | 		if v47 then
+0078 | 			v47 = v47:FindFirstChildOfClass("Humanoid")
+0079 | 		end
+0080 | 		if v47 then
+0081 | 			v47 = v47.SeatPart
+0082 | 		end
+0083 | 		if v47 then
+0084 | 			v47 = v47.Parent
+0085 | 		end
+0086 | 		local v48
+...
+0107 | local function v54() -- name: liveSettings
+0108 | 	-- upvalues: (copy) v_u_18, (copy) v_u_16
+0109 | 	local v52 = v_u_18.CurrentSnapshot
+0110 | 	local v53 = not (v52 and (v52.Profile and v52.Profile.Settings)) and v_u_16.Profile
+0111 | 	if v53 then
+0112 | 		v53 = v_u_16.Profile.Settings
+0113 | 	end
+0114 | 	return v53
+0115 | end
+0116 | require(script.Parent:WaitForChild("RadioController")).GetSettings = v54
+0117 | local v_u_55 = {}
+0118 | local function v_u_59(p56) -- name: shimmerFor
+0119 | 	-- upvalues: (copy) v_u_55
+0120 | 	local v57 = p56:ToHex()
+0121 | 	if not v_u_55[v57] then
+0122 | 		local v58 = p56:Lerp(Color3.new(1, 1, 1), 0.75)
+0123 | 		v_u_55[v57] = ColorSequence.new({
+0124 | 			ColorSequenceKeypoint.new(0, p56),
+0125 | 			ColorSequenceKeypoint.new(0.42, p56),
+0126 | 			ColorSequenceKeypoint.new(0.5, v58),
+0127 | 			ColorSequenceKeypoint.new(0.58, p56),
+0128 | 			ColorSequenceKeypoint.new(1, p56)
+0129 | 		})
+0130 | 	end
+...
+0336 | 	if v109 then
+0337 | 		v_u_106 = v109:GetPropertyChangedSignal("CameraType"):Connect(v_u_105)
+0338 | 	end
+0339 | 	v_u_105()
+0340 | 	while true do
+0341 | 		v_u_105()
+0342 | 		task.wait(0.25)
+0343 | 	end
+0344 | end)
+0345 | local v_u_110 = require(script.Parent:WaitForChild("ImpactFxController"))
+0346 | function v_u_16.OnStateChanged(p111, p112)
+0347 | 	-- upvalues: (copy) v_u_16, (copy) v_u_14, (copy) v_u_15, (copy) v_u_40, (copy) v_u_110
+0348 | 	local v113 = v_u_16.Profile
+0349 | 	if v113 then
+0350 | 		v113 = v_u_16.Profile.Settings
+0351 | 	end
+0352 | 	local v114 = v_u_14.SetMotorSteeringSlider
+0353 | 	local v115
+0354 | 	if v113 == nil then
+0355 | 		v115 = false
+0356 | 	else
+0357 | 		v115 = v113.MotorSteerSlider == true
+0358 | 	end
+0359 | 	v114(v115)
+0360 | 	v_u_15.SetHomeBalance(p112.Balance)
+0361 | 	v_u_40.OnState(p111, p112)
+0362 | 	if p111.Level and (p112.Level and p112.Level > p111.Level) then
+0363 | 		v_u_110.LevelUp(p112.Level)
+0364 | 	end
+0365 | end
+0366 | v_u_40.WatchButtons(v4)
+0367 | v20.Init()
+0368 | v21.Init()
+0369 | v27.Init()
+0370 | require(script.Parent:WaitForChild("WeatherController")).Init()
+0371 | local v116 = require(script.Parent:WaitForChild("AmbienceController"))
+0372 | v116.GetSettings = v54
+0373 | v116.Init()
+0374 | v_u_110.Init(v_u_42)
+0375 | require(script.Parent:WaitForChild("NpcGazeController")).Init()
+0376 | require(script.Parent:WaitForChild("OnFootAnimController")).Init()
+0377 | require(script.Parent:WaitForChild("PuddleController")).Init()
+0378 | require(script.Parent:WaitForChild("CameraSmoothController")).Init()
+0379 | require(script.Parent:WaitForChild("PedestrianController")).Init()
+0380 | require(script.Parent:WaitForChild("ExhaustController")).Init()
+0381 | require(script.Parent:WaitForChild("DashboardNeedleController")).Init()
+0382 | require(script.Parent:WaitForChild("DashboardScreenController")).Init()
+0383 | v28.Init()
+0384 | v22.Init()
+0385 | require(script.Parent:WaitForChild("StreetLifeController")).Init(v_u_42, {
+0386 | 	["AppController"] = v_u_16,
+0387 | 	["NotificationController"] = v_u_11,
+0388 | 	["VehicleInputController"] = v_u_14
+0389 | })
+0390 | require(script.Parent:WaitForChild("EmoteController")).Init(v_u_42)
+0391 | require(script.Parent:WaitForChild("VisorController")).Init(v54)
+0392 | require(script.Parent:WaitForChild("HelmetFxController")).Init()
+0393 | v_u_11.Init(v_u_42)
+0394 | require(script.Parent:WaitForChild("RestartCompensationController")).Init(v_u_42)
+0395 | v_u_13.Init(v_u_42)
+0396 | v_u_14.Init(v_u_42, v_u_11)
+0397 | v_u_15.Init(v_u_42)
+0398 | v_u_17.OnRouteDistance = v_u_14.SetRouteDistance
+0399 | function v_u_17.OnRepairNeeded(p117)
+0400 | 	-- upvalues: (copy) v_u_11
+0401 | 	local v118 = game:GetService("Players").LocalPlayer:GetAttribute("FixEverywhere") == true and "Motor rusak! Tekan tombol kunci merah untuk perbaiki di tempat." or (p117 and "Motor rusak! Isi bensin dulu, lalu ikuti rute ke bengkel." or "Motor rusak! Maksimal 40 km/j. Ikuti rute kuning ke Bengkel Jaya Motor.")
+0402 | 	v_u_11.ShowToast(v118, "warning")
+0403 | end
+0404 | v_u_17.Init(v_u_42, function(p119)
+0405 | 	-- upvalues: (copy) v_u_18
+0406 | 	v_u_18.OpenPanel(p119)
+0407 | end)
+0408 | local v120 = require(script.Parent:WaitForChild("FeedbackController"))
+0409 | v120.Init()
+0410 | v_u_17.OnFeedback = v120.Open
+0411 | v_u_18.Init(v_u_42, {
+0412 | 	["NotificationController"] = v_u_11,
+0413 | 	["NavigationController"] = v_u_13,
+0414 | 	["HudController"] = v_u_17,
+0415 | 	["OnStateReceived"] = function(p121) -- name: OnStateReceived
+0416 | 		-- upvalues: (copy) v_u_41, (copy) v_u_16
+0417 | 		local v122 = type(p121) == "table" and p121.Profile
+0418 | 		if v122 then
+0419 | 			v122 = p121.Profile.Settings
+0420 | 		end
+0421 | 		if v122 then
+0422 | 			v122 = v122.Language
+0423 | 		end
+0424 | 		if type(v122) == "string" and v122 ~= v_u_41.Setting then
+0425 | 			v_u_41.Set(v122)
+...
+0430 | function v_u_15.OnPhoneVisibilityChanged(p123)
+0431 | 	-- upvalues: (copy) v_u_16, (copy) v_u_15, (copy) v_u_13, (copy) v_u_38, (copy) v_u_40
+0432 | 	if p123 and v_u_16.CurrentOrder then
+0433 | 		v_u_15.ShowApp("Rojek")
+0434 | 	end
+0435 | 	v_u_13.SetPhoneOpen(p123)
+0436 | 	v_u_38.OnChatVisibilityChanged()
+0437 | 	v_u_40.Play("Phone")
+0438 | end
+0439 | v_u_16.Init({
+0440 | 	["Container"] = v_u_15.DriverAppContainer,
+0441 | 	["PhoneController"] = v_u_15,
+0442 | 	["MapController"] = v_u_12,
+0443 | 	["NavigationController"] = v_u_13,
+0444 | 	["NotificationController"] = v_u_11,
+0445 | 	["HudController"] = v_u_17,
+0446 | 	["PanelsController"] = v_u_18
+0447 | })
+0448 | v_u_37.Init(v_u_42, v_u_15.PhonePanel)
+0449 | v_u_38.Init({
+0450 | 	["AppController"] = v_u_16,
+0451 | 	["PhoneController"] = v_u_15,
+0452 | 	["CustomerToastController"] = v_u_37
+0453 | })
+0454 | v_u_16.OnOrderState = v_u_38.OnOrderState
+0455 | v39.Init(v_u_16)
+0456 | v24.Init(v_u_42, v_u_16)
+0457 | v29.Init(v_u_42, v_u_16)
+0458 | v36.Init(v_u_42, v_u_14)
+0459 | require(script.Parent:WaitForChild("MotorFxController")).Init(v_u_14)
+0460 | task.spawn(function()
+0461 | 	-- upvalues: (copy) v_u_17, (copy) v_u_12
+0462 | 	local function v_u_126(p124) -- name: pulseFor
+0463 | 		if not (p124 and p124:IsA("GuiObject")) then
+0464 | 			return nil
+0465 | 		end
+0466 | 		local v125 = p124:FindFirstChild("Pulse")
+0467 | 		if not (v125 or p124:FindFirstChildOfClass("UIScale")) then
+0468 | 			v125 = Instance.new("UIScale")
+0469 | 			v125.Name = "Pulse"
+0470 | 			v125.Parent = p124
+0471 | 		end
+0472 | 		return v125
+0473 | 	end
+...
+0499 | 			end
+0500 | 			local v138 = v_u_12.DropoffMarker
+0501 | 			local v139 = v138 and (v138.Visible and v_u_126(v138))
+0502 | 			if v139 then
+0503 | 				v139.Scale = v130
+0504 | 			end
+0505 | 		end
+0506 | 	end)
+0507 | end)
+0508 | v25.Init(v_u_42, v_u_15)
+0509 | v_u_26.Init({
+0510 | 	["MainGui"] = v_u_42,
+0511 | 	["NotificationController"] = v_u_11,
+0512 | 	["OnStateReceived"] = v_u_16.ApplyServerState,
+0513 | 	["PanelsController"] = v_u_18
+0514 | })
+0515 | v_u_18.OnOpenGarage = v_u_26.Open
+0516 | v_u_18.OnOpenMystery = v_u_26.OpenMystery
+0517 | require(script.Parent:WaitForChild("IdleMotorCameraController")).Init(v_u_42, function()
+0518 | 	-- upvalues: (copy) v_u_3, (copy) v_u_15, (copy) v_u_26, (copy) v_u_18
+0519 | 	return v_u_3:GetAttribute("InMenu") == true and true or (v_u_15.IsOpen or v_u_26.IsOpen or (v_u_18.ActivePanelId ~= nil and true or game:GetService("UserInputService"):GetFocusedTextBox() ~= nil))
+0520 | end)
+0521 | task.spawn(function()
+0522 | 	-- upvalues: (copy) v_u_5, (copy) v_u_15, (copy) v_u_18
+0523 | 	local v140 = v_u_5:WaitForChild("OpenPanel", 30)
+0524 | 	if v140 then
+0525 | 		v140.OnClientEvent:Connect(function(p141)
+0526 | 			-- upvalues: (ref) v_u_15, (ref) v_u_18
+0527 | 			if type(p141) == "string" then
+0528 | 				v_u_15.ClosePhone()
+0529 | 				v_u_18.OpenPanel(p141)
+0530 | 			end
+0531 | 		end)
+0532 | 	end
+0533 | end)
+0534 | v30.Init(v_u_18)
+0535 | v31.Init(v_u_18)
+0536 | v32.Init(v_u_18)
+0537 | v33.Init(v_u_18)
+0538 | v34.Init(v_u_18)
+0539 | require(script.Parent:WaitForChild("BonusPanel")).Init(v_u_18)
+0540 | local v_u_142 = false
+0541 | local v_u_143 = nil
+0542 | local function v144() -- name: tryInitAdmin
+0543 | 	-- upvalues: (ref) v_u_142, (copy) v_u_3, (ref) v_u_143, (copy) v_u_18, (ref) v_u_42
+0544 | 	if not v_u_142 and v_u_3:GetAttribute("RojekAdmin") == true then
+0545 | 		v_u_142 = true
+0546 | 		if v_u_143 then
+0547 | 			v_u_143:Disconnect()
+0548 | 			v_u_143 = nil
+0549 | 		end
+0550 | 		require(script.Parent:WaitForChild("AdminPanel")).Init(v_u_18, v_u_42)
+0551 | 	end
+0552 | end
+0553 | v_u_143 = v_u_3:GetAttributeChangedSignal("RojekAdmin"):Connect(v144)
+0554 | v144()
+0555 | v_u_18.LinkTabs({
+0556 | 	{
+0557 | 		["Id"] = "Missions",
+0558 | 		["Label"] = "Misi Harian"
+0559 | 	},
+0560 | 	{
+0561 | 		["Id"] = "Bonus",
+0562 | 		["Label"] = "Bonus"
+0563 | 	}
+0564 | })
+...
+0586 | 	["TextColor"] = Color3.fromRGB(21, 128, 61),
+0587 | 	["Frame"] = v_u_15.DriverAppContainer,
+0588 | 	["OnHomeTap"] = function() -- name: OnHomeTap
+0589 | 		-- upvalues: (copy) v_u_16
+0590 | 		v_u_16.SelectWorkTab("Dashboard")
+0591 | 	end
+0592 | })
+0593 | task.spawn(function()
+0594 | 	-- upvalues: (copy) v_u_15, (copy) v_u_16, (copy) v_u_11
+0595 | 	require(script.Parent:WaitForChild("OrderDuoController")).Init(v_u_15, v_u_16, v_u_11)
+0596 | end)
+0597 | require(script.Parent:WaitForChild("CityExchangeController")).Init(v_u_15, v_u_11)
+0598 | require(script.Parent:WaitForChild("RoBoxController")).Init(v_u_42, v_u_15, v_u_16)
+0599 | require(script.Parent:WaitForChild("RedeemCodeController")).Init(v_u_15)
+0600 | local v_u_145 = "ShopMoney"
+0601 | function v_u_15.OnTopUp()
+0602 | 	-- upvalues: (copy) v_u_15, (copy) v_u_18, (copy) v_u_145
+0603 | 	v_u_15.ClosePhone()
+0604 | 	v_u_18.OpenPanel(v_u_145)
+0605 | end
+0606 | function v_u_15.OnSpawnMotor()
+0607 | 	-- upvalues: (copy) v_u_16
+0608 | 	v_u_16.InvokeAction("SpawnMotor", {})
+0609 | end
+0610 | v_u_15.AddShortcut("OrderBarang", {
+0611 | 	["Name"] = "Order Barang",
+0612 | 	["Icon"] = "package",
+0613 | 	["Tint"] = nil,
+...
+0761 | 					v174 = v174 or v175.Quantity > 0
+0762 | 				end
+0763 | 				v_u_169.Visible = v174
+0764 | 			end
+0765 | 		else
+0766 | 			return
+0767 | 		end
+0768 | 	end
+0769 | })
+0770 | require(script.Parent:WaitForChild("DisasterController")).Init({
+0771 | 	["VehicleInputController"] = v_u_14
+0772 | })
+0773 | require(script.Parent:WaitForChild("SpeakerController")).Init({
+0774 | 	["Phone"] = v_u_15,
+0775 | 	["Panels"] = v_u_18,
+0776 | 	["GetSettings"] = v54
+0777 | })
+0778 | local v_u_176 = "Profile"
+0779 | function v_u_16.OnOpenWallet()
+0780 | 	-- upvalues: (copy) v_u_15, (copy) v_u_18, (copy) v_u_176
+0781 | 	v_u_15.ClosePhone()
+0782 | 	v_u_18.OpenPanel(v_u_176)
+0783 | end
+0784 | function v_u_15.OnBadges()
+0785 | 	-- upvalues: (copy) v_u_15, (copy) v_u_16
+0786 | 	local v177 = v_u_15.Apps.Chat
+0787 | 	if v_u_16.UI.BellDot then
+...
+0789 | 		local v179
+0790 | 		if v177 == nil then
+0791 | 			v179 = false
+0792 | 		else
+0793 | 			v179 = v177.Badge > 0
+0794 | 		end
+0795 | 		v178.Visible = v179
+0796 | 	end
+0797 | end
+0798 | require(script.Parent:WaitForChild("KoridorTrafficController")).Init()
+0799 | local v180 = require(script.Parent:WaitForChild("AutoDriveController"))
+0800 | v180.TrafficSim = require(script.Parent:WaitForChild("TrafficSim"))
+0801 | v180.Init(v_u_14, v_u_13, v_u_16)
+0802 | require(script.Parent:WaitForChild("RoBoxAnimator")).Init()
+0803 | v_u_15.ShowHome()
+0804 | local v_u_181 = v_u_16.OpenModal
+0805 | function v_u_16.OpenModal(p182)
+0806 | 	-- upvalues: (copy) v_u_15, (copy) v_u_181
+0807 | 	if p182 then
+0808 | 		v_u_15.ShowApp("Rojek")
+0809 | 	end
+0810 | 	return v_u_181(p182)
+0811 | end
+0812 | require(script.Parent:WaitForChild("RewardFxController")).Init(v_u_42, v_u_17, v_u_16, v_u_18)
+0813 | require(script.Parent:WaitForChild("FirstRideController")).Init(v_u_42, v_u_16, v_u_17)
+0814 | require(script.Parent:WaitForChild("KonvoiController")).Init(v_u_42)
+0815 | require(script.Parent:WaitForChild("TutorialController")).Init(v_u_42, v_u_16, v_u_15)
+0816 | require(script.Parent:WaitForChild("RaceController")).Init(v_u_42, {
+0817 | 	["App"] = v_u_16,
+0818 | 	["Notification"] = v_u_11,
+0819 | 	["VehicleInput"] = v_u_14
+0820 | })
+0821 | require(script.Parent:WaitForChild("TopStackController")).Init(v_u_42, v_u_11.Container)
+0822 | function v_u_14.OnHorn()
+0823 | 	local v183 = require(script.Parent:WaitForChild("PedestrianController"))
+0824 | 	if v183.OnHorn then
+0825 | 		v183.OnHorn()
+0826 | 	end
+0827 | end
+0828 | function v21.DestinationOf(p184)
+0829 | 	-- upvalues: (copy) v_u_16, (copy) v_u_3
+0830 | 	local v185 = v_u_16.CurrentOrder
+0831 | 	if p184 == v_u_3.UserId and v185 then
+0832 | 		return v185.DropoffPosition
+0833 | 	else
+0834 | 		return nil
+0835 | 	end
+0836 | end
+0837 | v35.Init(v_u_42, v_u_18)
+0838 | require(script.Parent:WaitForChild("DialogueController")).Init()
+0839 | local v_u_186 = require(script.Parent:WaitForChild("WeatherController"))
+0840 | local v_u_187 = require(script.Parent:WaitForChild("PedestrianController"))
+0841 | local v_u_188 = require(script.Parent:WaitForChild("GraphicsOptimizer"))
+0842 | local v_u_189 = require(script.Parent:WaitForChild("DashboardNeedleController"))
+0843 | local v_u_190 = require(script.Parent:WaitForChild("DashboardScreenController"))
+0844 | function v_u_18.OnSnapshot(p191)
+0845 | 	-- upvalues: (copy) v_u_186, (copy) v_u_187, (copy) v_u_189, (copy) v_u_190, (copy) v_u_188, (copy) v_u_26, (copy) v_u_14
+0846 | 	local v192 = p191 and p191.Profile
+0847 | 	if v192 then
+0848 | 		v192 = p191.Profile.Settings
+0849 | 	end
+0850 | 	local v193
+0851 | 	if v192 == nil then
+0852 | 		v193 = false
+0853 | 	else
+0854 | 		v193 = v192.LowGraphics == true
+0855 | 	end
+0856 | 	v_u_186.SetLowGraphics(v193)
+0857 | 	v_u_187.SetLowGraphics(v193)
+...
+0867 | 	}
+0868 | 	local v196
+0869 | 	if v194 == nil then
+0870 | 		v196 = nil
+0871 | 	else
+0872 | 		v196 = p191.JobState ~= "OfferPending" and v195[v194.TraitId] or nil
+0873 | 	end
+0874 | 	v_u_14.SetLimitRequested(v196)
+0875 | end
+0876 | v23.Init({
+0877 | 	["AppController"] = v_u_16,
+0878 | 	["PhoneController"] = v_u_15,
+0879 | 	["Container"] = v_u_37.Stack
+0880 | })
+0881 | local v197 = v_u_42:FindFirstChild("ClientBridge")
+0882 | if v197 then
+0883 | 	v197:Destroy()
+0884 | end
+0885 | local v198 = Instance.new("BindableFunction")
+0886 | v198.Name = "ClientBridge"
+0887 | v198.Parent = v_u_42
+0888 | function v198.OnInvoke(p199, p200, _)
+0889 | 	-- upvalues: (copy) v_u_15, (copy) v_u_12, (copy) v_u_16, (copy) v_u_110, (copy) v_u_26, (copy) v_u_18, (copy) v_u_13, (copy) v_u_17, (copy) v_u_38, (copy) v_u_37
+0890 | 	if p199 == "OpenPhone" then
+...
+1081 | 		if v226 then
+1082 | 			v226 = v226.Language
+1083 | 		end
+1084 | 		if type(v226) == "string" and v226 ~= v_u_41.Setting then
+1085 | 			v_u_41.Set(v226)
+1086 | 		end
+1087 | 		v_u_16.ApplyServerState(v225)
+1088 | 	end
+1089 | end)
+1090 | require(script.Parent:WaitForChild("KosController")).Init(v_u_42)
+1091 | task.spawn(require(script.Parent:WaitForChild("BusinessController")).Init, v_u_42)
+1092 | task.spawn(require(script.Parent:WaitForChild("FishingController")).Init, v_u_42)
+1093 | require(script.Parent:WaitForChild("RespawnChoiceController")).Init(v_u_42)
+1094 | require(script.Parent:WaitForChild("SeatController")).Init(v_u_42, v_u_16, v_u_11)
+1095 | require(script.Parent:WaitForChild("FoodBagController")).Init(v_u_42)
+1096 | require(script.Parent:WaitForChild("ShopMenuController")).Init({
+1097 | 	["AppController"] = v_u_16,
+1098 | 	["NotificationController"] = v_u_11
+1099 | })
+1100 | require(script.Parent:WaitForChild("MotorGuide")).Init()
+1101 | require(script.Parent:WaitForChild("MainMenuController")).Show({
+1102 | 	["MainGui"] = v_u_42,
+1103 | 	["GarageController"] = v_u_26,
+1104 | 	["PanelsController"] = v_u_18,
+1105 | 	["HudController"] = v_u_17
+1106 | })
+Scripts containing AutoDrive references=2
+AutoDrive initialization scan complete. No attributes changed and no controller invoked.
+
 [LIVE SEATED VEHICLE STATE - READ ONLY]
 Player AutoDrive attribute=nil
 Humanoid Sit=true | SeatPart=Workspace.RojekRuntime.Vehicles.Motor_8861459559.DriverSeat | WalkSpeed=16 | Health=100
-CharacterRoot Position=(-485.84, 4.25, 75.16) | AssemblyLinearVelocity=(-0.00, 0.00, 0.00)
+CharacterRoot Position=(-485.84, 4.25, 75.16) | AssemblyLinearVelocity=(0.00, 0.00, 0.00)
 SEAT_PART=Workspace.RojekRuntime.Vehicles.Motor_8861459559.DriverSeat | Class=VehicleSeat
 VEHICLE_MODEL=Workspace.RojekRuntime.Vehicles.Motor_8861459559 | PrimaryPart=Workspace.RojekRuntime.Vehicles.Motor_8861459559.Chassis
 PLAYER Attribute FishCount=0
@@ -32,7 +610,7 @@ VEHICLE Attribute EffectiveBraking=115
 VEHICLE Attribute EffectiveHandling=2.69
 VEHICLE Attribute EffectiveSpeed=48.4
 VEHICLE Attribute EngineLevel=3
-VEHICLE Attribute ForkCompression=7.843213611224693e-180
+VEHICLE Attribute ForkCompression=-2.8591934640014135e-308
 VEHICLE Attribute ForkRakeDeg=16
 VEHICLE Attribute Fuel=99.7
 VEHICLE Attribute HandlingLevel=3
@@ -43,203 +621,203 @@ VEHICLE Attribute LastBrakeLightState=false
 VEHICLE Attribute LeanAngle=-6.610812594591918e-308
 VEHICLE Attribute MotorId="city_125"
 VEHICLE Attribute MotorName="Hondo Jenio"
-VEHICLE Attribute MotorSampleAck=1796849403.874282
+VEHICLE Attribute MotorSampleAck=1796849556.706593
 VEHICLE Attribute MountedServerAt=1796849246.008138
 VEHICLE Attribute OwnerName="Kertia911"
 VEHICLE Attribute OwnerUserId=8861459559
 VEHICLE Attribute PegX=0.55
 VEHICLE Attribute PegY=-0.96
 VEHICLE Attribute PegZ=-0.45
-VEHICLE Attribute PitchAngle=-7.912901224558382e-159
+VEHICLE Attribute PitchAngle=3.7654266302794323e-308
 VEHICLE Attribute ResetGeneration=1
 VEHICLE Attribute ServerPos=(-486.47, 2.57, 75.18)
-VEHICLE Attribute SlopePitch=-0.000980475618902106
+VEHICLE Attribute SlopePitch=-0.0009804757933546233
 VEHICLE Attribute SteerAngle=-0
 VEHICLE Attribute StockEffectiveSpeed=48.4
 VEHICLE Attribute WheelRadius=0.905
 VEHICLE Attribute Wheelbase=4.37
 SEAT Attribute PaintableBody=false
-SEAT_PHYSICS | Workspace.RojekRuntime.Vehicles.Motor_8861459559.DriverSeat | Anchored=false | Mass=inf | AssemblyLinearVelocity=(-0.00, 0.00, 0.00) | AssemblyAngularVelocity=(0.00, 0.00, 0.00) | CanCollide=false
-PRIMARY_PART_PHYSICS | Workspace.RojekRuntime.Vehicles.Motor_8861459559.Chassis | Anchored=true | Mass=inf | AssemblyLinearVelocity=(-0.00, 0.00, 0.00) | AssemblyAngularVelocity=(0.00, 0.00, 0.00) | CanCollide=true
+SEAT_PHYSICS | Workspace.RojekRuntime.Vehicles.Motor_8861459559.DriverSeat | Anchored=false | Mass=inf | AssemblyLinearVelocity=(0.00, 0.00, 0.00) | AssemblyAngularVelocity=(0.00, 0.00, 0.00) | CanCollide=false
+PRIMARY_PART_PHYSICS | Workspace.RojekRuntime.Vehicles.Motor_8861459559.Chassis | Anchored=true | Mass=inf | AssemblyLinearVelocity=(0.00, 0.00, 0.00) | AssemblyAngularVelocity=(0.00, 0.00, 0.00) | CanCollide=true
 [VEHICLE DESCENDANTS - CLASSES, PHYSICS, VALUES]
-PART_1 | Workspace.RojekRuntime.Vehicles.Motor_8861459559.01a_Stang_Cockpit.Genio_01a_Stang_Trim_HitamGloss | Anchored=false | Mass=inf | AssemblyLinearVelocity=(-0.00, 0.00, 0.00) | AssemblyAngularVelocity=(0.00, 0.00, 0.00) | CanCollide=false
+PART_1 | Workspace.RojekRuntime.Vehicles.Motor_8861459559.01a_Stang_Cockpit.Genio_01a_Stang_Trim_HitamGloss | Anchored=false | Mass=inf | AssemblyLinearVelocity=(0.00, 0.00, 0.00) | AssemblyAngularVelocity=(0.00, 0.00, 0.00) | CanCollide=false
 PART_1 Attribute Group="Stang"
 PART_1 Attribute PaintableBody=false
 COMPONENT | WeldConstraint | Workspace.RojekRuntime.Vehicles.Motor_8861459559.01a_Stang_Cockpit.Genio_01a_Stang_Trim_HitamGloss.WeldConstraint
-PART_2 | Workspace.RojekRuntime.Vehicles.Motor_8861459559.01a_Stang_Cockpit.Rebel_Handgrip | Anchored=false | Mass=inf | AssemblyLinearVelocity=(-0.00, 0.00, 0.00) | AssemblyAngularVelocity=(0.00, 0.00, 0.00) | CanCollide=false
+PART_2 | Workspace.RojekRuntime.Vehicles.Motor_8861459559.01a_Stang_Cockpit.Rebel_Handgrip | Anchored=false | Mass=inf | AssemblyLinearVelocity=(0.00, 0.00, 0.00) | AssemblyAngularVelocity=(0.00, 0.00, 0.00) | CanCollide=false
 PART_2 Attribute GameName="Rebel_Handgrip"
 PART_2 Attribute Group="Stang"
 PART_2 Attribute PaintableBody=false
 COMPONENT | WeldConstraint | Workspace.RojekRuntime.Vehicles.Motor_8861459559.01a_Stang_Cockpit.Rebel_Handgrip.WeldConstraint
-PART_3 | Workspace.RojekRuntime.Vehicles.Motor_8861459559.01a_Stang_Cockpit.Genio_01a_Stang_Dash_Housing_Dark | Anchored=false | Mass=inf | AssemblyLinearVelocity=(-0.00, 0.00, 0.00) | AssemblyAngularVelocity=(0.00, 0.00, 0.00) | CanCollide=false
+PART_3 | Workspace.RojekRuntime.Vehicles.Motor_8861459559.01a_Stang_Cockpit.Genio_01a_Stang_Dash_Housing_Dark | Anchored=false | Mass=inf | AssemblyLinearVelocity=(0.00, 0.00, 0.00) | AssemblyAngularVelocity=(0.00, 0.00, 0.00) | CanCollide=false
 PART_3 Attribute Group="Stang"
 PART_3 Attribute PaintableBody=false
 COMPONENT | WeldConstraint | Workspace.RojekRuntime.Vehicles.Motor_8861459559.01a_Stang_Cockpit.Genio_01a_Stang_Dash_Housing_Dark.WeldConstraint
-PART_4 | Workspace.RojekRuntime.Vehicles.Motor_8861459559.01a_Stang_Cockpit.Genio_01a_Stang_Dash_Bezel_Gloss | Anchored=false | Mass=inf | AssemblyLinearVelocity=(-0.00, 0.00, 0.00) | AssemblyAngularVelocity=(0.00, 0.00, 0.00) | CanCollide=false
+PART_4 | Workspace.RojekRuntime.Vehicles.Motor_8861459559.01a_Stang_Cockpit.Genio_01a_Stang_Dash_Bezel_Gloss | Anchored=false | Mass=inf | AssemblyLinearVelocity=(0.00, 0.00, 0.00) | AssemblyAngularVelocity=(0.00, 0.00, 0.00) | CanCollide=false
 PART_4 Attribute Group="Stang"
 PART_4 Attribute PaintableBody=false
 COMPONENT | WeldConstraint | Workspace.RojekRuntime.Vehicles.Motor_8861459559.01a_Stang_Cockpit.Genio_01a_Stang_Dash_Bezel_Gloss.WeldConstraint
-PART_5 | Workspace.RojekRuntime.Vehicles.Motor_8861459559.01a_Stang_Cockpit.Genio_01a_Stang_Part_AbuTua | Anchored=false | Mass=inf | AssemblyLinearVelocity=(-0.00, 0.00, 0.00) | AssemblyAngularVelocity=(0.00, 0.00, 0.00) | CanCollide=false
+PART_5 | Workspace.RojekRuntime.Vehicles.Motor_8861459559.01a_Stang_Cockpit.Genio_01a_Stang_Part_AbuTua | Anchored=false | Mass=inf | AssemblyLinearVelocity=(0.00, 0.00, 0.00) | AssemblyAngularVelocity=(0.00, 0.00, 0.00) | CanCollide=false
 PART_5 Attribute Group="Stang"
 PART_5 Attribute PaintableBody=false
 COMPONENT | WeldConstraint | Workspace.RojekRuntime.Vehicles.Motor_8861459559.01a_Stang_Cockpit.Genio_01a_Stang_Part_AbuTua.WeldConstraint
-PART_6 | Workspace.RojekRuntime.Vehicles.Motor_8861459559.01a_Stang_Cockpit.Genio_01a_Stang_Dash_Accent_Orange | Anchored=false | Mass=inf | AssemblyLinearVelocity=(-0.00, 0.00, 0.00) | AssemblyAngularVelocity=(0.00, 0.00, 0.00) | CanCollide=false
+PART_6 | Workspace.RojekRuntime.Vehicles.Motor_8861459559.01a_Stang_Cockpit.Genio_01a_Stang_Dash_Accent_Orange | Anchored=false | Mass=inf | AssemblyLinearVelocity=(0.00, 0.00, 0.00) | AssemblyAngularVelocity=(0.00, 0.00, 0.00) | CanCollide=false
 PART_6 Attribute Group="Stang"
 PART_6 Attribute PaintableBody=false
 COMPONENT | WeldConstraint | Workspace.RojekRuntime.Vehicles.Motor_8861459559.01a_Stang_Cockpit.Genio_01a_Stang_Dash_Accent_Orange.WeldConstraint
-PART_7 | Workspace.RojekRuntime.Vehicles.Motor_8861459559.01a_Stang_Cockpit.Rebel_Handgrip | Anchored=false | Mass=inf | AssemblyLinearVelocity=(-0.00, 0.00, 0.00) | AssemblyAngularVelocity=(0.00, 0.00, 0.00) | CanCollide=false
+PART_7 | Workspace.RojekRuntime.Vehicles.Motor_8861459559.01a_Stang_Cockpit.Rebel_Handgrip | Anchored=false | Mass=inf | AssemblyLinearVelocity=(0.00, 0.00, 0.00) | AssemblyAngularVelocity=(0.00, 0.00, 0.00) | CanCollide=false
 PART_7 Attribute GameName="Rebel_Handgrip"
 PART_7 Attribute Group="Stang"
 PART_7 Attribute PaintableBody=false
 COMPONENT | WeldConstraint | Workspace.RojekRuntime.Vehicles.Motor_8861459559.01a_Stang_Cockpit.Rebel_Handgrip.WeldConstraint
-PART_8 | Workspace.RojekRuntime.Vehicles.Motor_8861459559.01a_Stang_Cockpit.Genio_01a_Stang_Dash_Accent_Blue | Anchored=false | Mass=inf | AssemblyLinearVelocity=(-0.00, 0.00, 0.00) | AssemblyAngularVelocity=(0.00, 0.00, 0.00) | CanCollide=false
+PART_8 | Workspace.RojekRuntime.Vehicles.Motor_8861459559.01a_Stang_Cockpit.Genio_01a_Stang_Dash_Accent_Blue | Anchored=false | Mass=inf | AssemblyLinearVelocity=(0.00, 0.00, 0.00) | AssemblyAngularVelocity=(0.00, 0.00, 0.00) | CanCollide=false
 PART_8 Attribute Group="Stang"
 PART_8 Attribute PaintableBody=false
 COMPONENT | WeldConstraint | Workspace.RojekRuntime.Vehicles.Motor_8861459559.01a_Stang_Cockpit.Genio_01a_Stang_Dash_Accent_Blue.WeldConstraint
-PART_9 | Workspace.RojekRuntime.Vehicles.Motor_8861459559.01a_Stang_Cockpit.Genio_01a_Stang_Dashboard_Screen | Anchored=false | Mass=inf | AssemblyLinearVelocity=(-0.00, 0.00, 0.00) | AssemblyAngularVelocity=(0.00, 0.00, 0.00) | CanCollide=false
+PART_9 | Workspace.RojekRuntime.Vehicles.Motor_8861459559.01a_Stang_Cockpit.Genio_01a_Stang_Dashboard_Screen | Anchored=false | Mass=inf | AssemblyLinearVelocity=(0.00, 0.00, 0.00) | AssemblyAngularVelocity=(0.00, 0.00, 0.00) | CanCollide=false
 PART_9 Attribute Group="Stang"
 PART_9 Attribute PaintableBody=false
 COMPONENT | WeldConstraint | Workspace.RojekRuntime.Vehicles.Motor_8861459559.01a_Stang_Cockpit.Genio_01a_Stang_Dashboard_Screen.WeldConstraint
-PART_10 | Workspace.RojekRuntime.Vehicles.Motor_8861459559.01a_Stang_Cockpit.Genio_01a_Stang_Dashboard_Screen.DashScreenSurface | Anchored=false | Mass=inf | AssemblyLinearVelocity=(-0.00, 0.00, 0.00) | AssemblyAngularVelocity=(0.00, 0.00, 0.00) | CanCollide=false
+PART_10 | Workspace.RojekRuntime.Vehicles.Motor_8861459559.01a_Stang_Cockpit.Genio_01a_Stang_Dashboard_Screen.DashScreenSurface | Anchored=false | Mass=inf | AssemblyLinearVelocity=(0.00, 0.00, 0.00) | AssemblyAngularVelocity=(0.00, 0.00, 0.00) | CanCollide=false
 PART_10 Attributes=(none)
 COMPONENT | WeldConstraint | Workspace.RojekRuntime.Vehicles.Motor_8861459559.01a_Stang_Cockpit.Genio_01a_Stang_Dashboard_Screen.DashScreenSurface.DashSurfaceWeld
-PART_11 | Workspace.RojekRuntime.Vehicles.Motor_8861459559.01a_Stang_Cockpit.Genio_01a_Stang_Dek_HitamMatte | Anchored=false | Mass=inf | AssemblyLinearVelocity=(-0.00, 0.00, 0.00) | AssemblyAngularVelocity=(0.00, 0.00, 0.00) | CanCollide=false
+PART_11 | Workspace.RojekRuntime.Vehicles.Motor_8861459559.01a_Stang_Cockpit.Genio_01a_Stang_Dek_HitamMatte | Anchored=false | Mass=inf | AssemblyLinearVelocity=(0.00, 0.00, 0.00) | AssemblyAngularVelocity=(0.00, 0.00, 0.00) | CanCollide=false
 PART_11 Attribute Group="Stang"
 PART_11 Attribute PaintableBody=false
 COMPONENT | WeldConstraint | Workspace.RojekRuntime.Vehicles.Motor_8861459559.01a_Stang_Cockpit.Genio_01a_Stang_Dek_HitamMatte.WeldConstraint
-PART_12 | Workspace.RojekRuntime.Vehicles.Motor_8861459559.01a_Stang_Cockpit.Genio_01a_Stang_Ban_KaretHitam | Anchored=false | Mass=inf | AssemblyLinearVelocity=(-0.00, 0.00, 0.00) | AssemblyAngularVelocity=(0.00, 0.00, 0.00) | CanCollide=false
+PART_12 | Workspace.RojekRuntime.Vehicles.Motor_8861459559.01a_Stang_Cockpit.Genio_01a_Stang_Ban_KaretHitam | Anchored=false | Mass=inf | AssemblyLinearVelocity=(0.00, 0.00, 0.00) | AssemblyAngularVelocity=(0.00, 0.00, 0.00) | CanCollide=false
 PART_12 Attribute Group="Stang"
 PART_12 Attribute PaintableBody=false
 COMPONENT | WeldConstraint | Workspace.RojekRuntime.Vehicles.Motor_8861459559.01a_Stang_Cockpit.Genio_01a_Stang_Ban_KaretHitam.WeldConstraint
-PART_13 | Workspace.RojekRuntime.Vehicles.Motor_8861459559.01a_Stang_Cockpit.Genio_01a_Stang_Body_BiruCobalt | Anchored=false | Mass=inf | AssemblyLinearVelocity=(-0.00, 0.00, 0.00) | AssemblyAngularVelocity=(0.00, 0.00, 0.00) | CanCollide=false
+PART_13 | Workspace.RojekRuntime.Vehicles.Motor_8861459559.01a_Stang_Cockpit.Genio_01a_Stang_Body_BiruCobalt | Anchored=false | Mass=inf | AssemblyLinearVelocity=(0.00, 0.00, 0.00) | AssemblyAngularVelocity=(0.00, 0.00, 0.00) | CanCollide=false
 PART_13 Attribute Group="Stang"
 PART_13 Attribute PaintableBody=true
 COMPONENT | WeldConstraint | Workspace.RojekRuntime.Vehicles.Motor_8861459559.01a_Stang_Cockpit.Genio_01a_Stang_Body_BiruCobalt.WeldConstraint
-PART_14 | Workspace.RojekRuntime.Vehicles.Motor_8861459559.01a_Stang_Cockpit.Genio_01a_Stang_Dash_Trim_Chrome | Anchored=false | Mass=inf | AssemblyLinearVelocity=(-0.00, 0.00, 0.00) | AssemblyAngularVelocity=(0.00, 0.00, 0.00) | CanCollide=false
+PART_14 | Workspace.RojekRuntime.Vehicles.Motor_8861459559.01a_Stang_Cockpit.Genio_01a_Stang_Dash_Trim_Chrome | Anchored=false | Mass=inf | AssemblyLinearVelocity=(0.00, 0.00, 0.00) | AssemblyAngularVelocity=(0.00, 0.00, 0.00) | CanCollide=false
 PART_14 Attribute Group="Stang"
 PART_14 Attribute PaintableBody=false
 COMPONENT | WeldConstraint | Workspace.RojekRuntime.Vehicles.Motor_8861459559.01a_Stang_Cockpit.Genio_01a_Stang_Dash_Trim_Chrome.WeldConstraint
-PART_15 | Workspace.RojekRuntime.Vehicles.Motor_8861459559.01a_Stang_Cockpit.Genio_01a_Stang_Dash_Accent_Green | Anchored=false | Mass=inf | AssemblyLinearVelocity=(-0.00, 0.00, 0.00) | AssemblyAngularVelocity=(0.00, 0.00, 0.00) | CanCollide=false
+PART_15 | Workspace.RojekRuntime.Vehicles.Motor_8861459559.01a_Stang_Cockpit.Genio_01a_Stang_Dash_Accent_Green | Anchored=false | Mass=inf | AssemblyLinearVelocity=(0.00, 0.00, 0.00) | AssemblyAngularVelocity=(0.00, 0.00, 0.00) | CanCollide=false
 PART_15 Attribute Group="Stang"
 PART_15 Attribute PaintableBody=false
 COMPONENT | WeldConstraint | Workspace.RojekRuntime.Vehicles.Motor_8861459559.01a_Stang_Cockpit.Genio_01a_Stang_Dash_Accent_Green.WeldConstraint
-PART_16 | Workspace.RojekRuntime.Vehicles.Motor_8861459559.01a_Stang_Cockpit.Genio_01a_Stang_Dash_Button_Rubber | Anchored=false | Mass=inf | AssemblyLinearVelocity=(-0.00, 0.00, 0.00) | AssemblyAngularVelocity=(0.00, 0.00, 0.00) | CanCollide=false
+PART_16 | Workspace.RojekRuntime.Vehicles.Motor_8861459559.01a_Stang_Cockpit.Genio_01a_Stang_Dash_Button_Rubber | Anchored=false | Mass=inf | AssemblyLinearVelocity=(0.00, 0.00, 0.00) | AssemblyAngularVelocity=(0.00, 0.00, 0.00) | CanCollide=false
 PART_16 Attribute Group="Stang"
 PART_16 Attribute PaintableBody=false
 COMPONENT | WeldConstraint | Workspace.RojekRuntime.Vehicles.Motor_8861459559.01a_Stang_Cockpit.Genio_01a_Stang_Dash_Button_Rubber.WeldConstraint
-PART_17 | Workspace.RojekRuntime.Vehicles.Motor_8861459559.01a_Stang_Cockpit.Genio_01a_Stang_Logam_SilverChrome | Anchored=false | Mass=inf | AssemblyLinearVelocity=(-0.00, 0.00, 0.00) | AssemblyAngularVelocity=(0.00, 0.00, 0.00) | CanCollide=false
+PART_17 | Workspace.RojekRuntime.Vehicles.Motor_8861459559.01a_Stang_Cockpit.Genio_01a_Stang_Logam_SilverChrome | Anchored=false | Mass=inf | AssemblyLinearVelocity=(0.00, 0.00, 0.00) | AssemblyAngularVelocity=(0.00, 0.00, 0.00) | CanCollide=false
 PART_17 Attribute Group="Stang"
 PART_17 Attribute PaintableBody=false
 COMPONENT | WeldConstraint | Workspace.RojekRuntime.Vehicles.Motor_8861459559.01a_Stang_Cockpit.Genio_01a_Stang_Logam_SilverChrome.WeldConstraint
-PART_18 | Workspace.RojekRuntime.Vehicles.Motor_8861459559.01b_Spatbor_Fork_Depan.Genio_01b_Fork_Mesin_CVT_HitamAbu | Anchored=false | Mass=inf | AssemblyLinearVelocity=(-0.00, 0.00, 0.00) | AssemblyAngularVelocity=(0.00, 0.00, 0.00) | CanCollide=false
+PART_18 | Workspace.RojekRuntime.Vehicles.Motor_8861459559.01b_Spatbor_Fork_Depan.Genio_01b_Fork_Mesin_CVT_HitamAbu | Anchored=false | Mass=inf | AssemblyLinearVelocity=(0.00, 0.00, 0.00) | AssemblyAngularVelocity=(0.00, 0.00, 0.00) | CanCollide=false
 PART_18 Attribute Group="ForkLow"
 PART_18 Attribute PaintableBody=false
 COMPONENT | WeldConstraint | Workspace.RojekRuntime.Vehicles.Motor_8861459559.01b_Spatbor_Fork_Depan.Genio_01b_Fork_Mesin_CVT_HitamAbu.WeldConstraint
-PART_19 | Workspace.RojekRuntime.Vehicles.Motor_8861459559.01b_Spatbor_Fork_Depan.Genio_01b_Fork_Ban_KaretHitam | Anchored=false | Mass=inf | AssemblyLinearVelocity=(-0.00, 0.00, 0.00) | AssemblyAngularVelocity=(0.00, 0.00, 0.00) | CanCollide=false
+PART_19 | Workspace.RojekRuntime.Vehicles.Motor_8861459559.01b_Spatbor_Fork_Depan.Genio_01b_Fork_Ban_KaretHitam | Anchored=false | Mass=inf | AssemblyLinearVelocity=(0.00, 0.00, 0.00) | AssemblyAngularVelocity=(0.00, 0.00, 0.00) | CanCollide=false
 PART_19 Attribute Group="ForkLow"
 PART_19 Attribute PaintableBody=false
 COMPONENT | WeldConstraint | Workspace.RojekRuntime.Vehicles.Motor_8861459559.01b_Spatbor_Fork_Depan.Genio_01b_Fork_Ban_KaretHitam.WeldConstraint
-PART_20 | Workspace.RojekRuntime.Vehicles.Motor_8861459559.01b_Spatbor_Fork_Depan.Genio_01b_Fork_Logam_SilverChrome | Anchored=false | Mass=inf | AssemblyLinearVelocity=(-0.00, 0.00, 0.00) | AssemblyAngularVelocity=(0.00, 0.00, 0.00) | CanCollide=false
+PART_20 | Workspace.RojekRuntime.Vehicles.Motor_8861459559.01b_Spatbor_Fork_Depan.Genio_01b_Fork_Logam_SilverChrome | Anchored=false | Mass=inf | AssemblyLinearVelocity=(0.00, 0.00, 0.00) | AssemblyAngularVelocity=(0.00, 0.00, 0.00) | CanCollide=false
 PART_20 Attribute Group="ForkLow"
 PART_20 Attribute PaintableBody=false
 COMPONENT | WeldConstraint | Workspace.RojekRuntime.Vehicles.Motor_8861459559.01b_Spatbor_Fork_Depan.Genio_01b_Fork_Logam_SilverChrome.WeldConstraint
-PART_21 | Workspace.RojekRuntime.Vehicles.Motor_8861459559.01b_Spatbor_Fork_Depan.Genio_01b_Fork_Dek_HitamMatte | Anchored=false | Mass=inf | AssemblyLinearVelocity=(-0.00, 0.00, 0.00) | AssemblyAngularVelocity=(0.00, 0.00, 0.00) | CanCollide=false
+PART_21 | Workspace.RojekRuntime.Vehicles.Motor_8861459559.01b_Spatbor_Fork_Depan.Genio_01b_Fork_Dek_HitamMatte | Anchored=false | Mass=inf | AssemblyLinearVelocity=(0.00, 0.00, 0.00) | AssemblyAngularVelocity=(0.00, 0.00, 0.00) | CanCollide=false
 PART_21 Attribute Group="ForkLow"
 PART_21 Attribute PaintableBody=false
 COMPONENT | WeldConstraint | Workspace.RojekRuntime.Vehicles.Motor_8861459559.01b_Spatbor_Fork_Depan.Genio_01b_Fork_Dek_HitamMatte.WeldConstraint
-PART_22 | Workspace.RojekRuntime.Vehicles.Motor_8861459559.01b_Spatbor_Fork_Depan.Genio_01b_Fork_Body_PutihPearl | Anchored=false | Mass=inf | AssemblyLinearVelocity=(-0.00, 0.00, 0.00) | AssemblyAngularVelocity=(0.00, 0.00, 0.00) | CanCollide=false
+PART_22 | Workspace.RojekRuntime.Vehicles.Motor_8861459559.01b_Spatbor_Fork_Depan.Genio_01b_Fork_Body_PutihPearl | Anchored=false | Mass=inf | AssemblyLinearVelocity=(0.00, 0.00, 0.00) | AssemblyAngularVelocity=(0.00, 0.00, 0.00) | CanCollide=false
 PART_22 Attribute Group="ForkLow"
 PART_22 Attribute PaintableBody=false
 COMPONENT | WeldConstraint | Workspace.RojekRuntime.Vehicles.Motor_8861459559.01b_Spatbor_Fork_Depan.Genio_01b_Fork_Body_PutihPearl.WeldConstraint
-PART_23 | Workspace.RojekRuntime.Vehicles.Motor_8861459559.01b_Spatbor_Fork_Depan.Genio_01b_Fork_Trim_HitamGloss | Anchored=false | Mass=inf | AssemblyLinearVelocity=(-0.00, 0.00, 0.00) | AssemblyAngularVelocity=(0.00, 0.00, 0.00) | CanCollide=false
+PART_23 | Workspace.RojekRuntime.Vehicles.Motor_8861459559.01b_Spatbor_Fork_Depan.Genio_01b_Fork_Trim_HitamGloss | Anchored=false | Mass=inf | AssemblyLinearVelocity=(0.00, 0.00, 0.00) | AssemblyAngularVelocity=(0.00, 0.00, 0.00) | CanCollide=false
 PART_23 Attribute Group="ForkLow"
 PART_23 Attribute PaintableBody=false
 COMPONENT | WeldConstraint | Workspace.RojekRuntime.Vehicles.Motor_8861459559.01b_Spatbor_Fork_Depan.Genio_01b_Fork_Trim_HitamGloss.WeldConstraint
-PART_24 | Workspace.RojekRuntime.Vehicles.Motor_8861459559.01c_Wheel_Depan.Genio_01c_WheelF_Logam_SilverChrome | Anchored=false | Mass=inf | AssemblyLinearVelocity=(-0.00, 0.00, 0.00) | AssemblyAngularVelocity=(0.00, 0.00, 0.00) | CanCollide=false
+PART_24 | Workspace.RojekRuntime.Vehicles.Motor_8861459559.01c_Wheel_Depan.Genio_01c_WheelF_Logam_SilverChrome | Anchored=false | Mass=inf | AssemblyLinearVelocity=(0.00, 0.00, 0.00) | AssemblyAngularVelocity=(0.00, 0.00, 0.00) | CanCollide=false
 PART_24 Attribute Group="WheelF"
 PART_24 Attribute PaintableBody=false
 COMPONENT | WeldConstraint | Workspace.RojekRuntime.Vehicles.Motor_8861459559.01c_Wheel_Depan.Genio_01c_WheelF_Logam_SilverChrome.WeldConstraint
-PART_25 | Workspace.RojekRuntime.Vehicles.Motor_8861459559.01c_Wheel_Depan.Genio_01c_WheelF_Ban_KaretHitam | Anchored=false | Mass=inf | AssemblyLinearVelocity=(-0.00, 0.00, 0.00) | AssemblyAngularVelocity=(0.00, 0.00, 0.00) | CanCollide=false
+PART_25 | Workspace.RojekRuntime.Vehicles.Motor_8861459559.01c_Wheel_Depan.Genio_01c_WheelF_Ban_KaretHitam | Anchored=false | Mass=inf | AssemblyLinearVelocity=(0.00, 0.00, 0.00) | AssemblyAngularVelocity=(0.00, 0.00, 0.00) | CanCollide=false
 PART_25 Attribute Group="WheelF"
 PART_25 Attribute PaintableBody=false
 COMPONENT | WeldConstraint | Workspace.RojekRuntime.Vehicles.Motor_8861459559.01c_Wheel_Depan.Genio_01c_WheelF_Ban_KaretHitam.WeldConstraint
-PART_26 | Workspace.RojekRuntime.Vehicles.Motor_8861459559.01c_Wheel_Depan.Genio_01c_WheelF_Velg_HitamGloss | Anchored=false | Mass=inf | AssemblyLinearVelocity=(-0.00, 0.00, 0.00) | AssemblyAngularVelocity=(0.00, 0.00, 0.00) | CanCollide=false
+PART_26 | Workspace.RojekRuntime.Vehicles.Motor_8861459559.01c_Wheel_Depan.Genio_01c_WheelF_Velg_HitamGloss | Anchored=false | Mass=inf | AssemblyLinearVelocity=(0.00, 0.00, 0.00) | AssemblyAngularVelocity=(0.00, 0.00, 0.00) | CanCollide=false
 PART_26 Attribute Group="WheelF"
 PART_26 Attribute PaintableBody=false
 COMPONENT | WeldConstraint | Workspace.RojekRuntime.Vehicles.Motor_8861459559.01c_Wheel_Depan.Genio_01c_WheelF_Velg_HitamGloss.WeldConstraint
-PART_27 | Workspace.RojekRuntime.Vehicles.Motor_8861459559.02_Body_Rangka_Mesin.Genio_02_Body_Mesin_CVT_HitamAbu | Anchored=false | Mass=inf | AssemblyLinearVelocity=(-0.00, 0.00, 0.00) | AssemblyAngularVelocity=(0.00, 0.00, 0.00) | CanCollide=false
+PART_27 | Workspace.RojekRuntime.Vehicles.Motor_8861459559.02_Body_Rangka_Mesin.Genio_02_Body_Mesin_CVT_HitamAbu | Anchored=false | Mass=inf | AssemblyLinearVelocity=(0.00, 0.00, 0.00) | AssemblyAngularVelocity=(0.00, 0.00, 0.00) | CanCollide=false
 PART_27 Attribute Group="Body"
 PART_27 Attribute PaintableBody=false
 COMPONENT | WeldConstraint | Workspace.RojekRuntime.Vehicles.Motor_8861459559.02_Body_Rangka_Mesin.Genio_02_Body_Mesin_CVT_HitamAbu.WeldConstraint
-PART_28 | Workspace.RojekRuntime.Vehicles.Motor_8861459559.02_Body_Rangka_Mesin.Genio_02_Body_LampuRem_Merah | Anchored=false | Mass=inf | AssemblyLinearVelocity=(-0.00, 0.00, 0.00) | AssemblyAngularVelocity=(0.00, 0.00, 0.00) | CanCollide=false
+PART_28 | Workspace.RojekRuntime.Vehicles.Motor_8861459559.02_Body_Rangka_Mesin.Genio_02_Body_LampuRem_Merah | Anchored=false | Mass=inf | AssemblyLinearVelocity=(0.00, 0.00, 0.00) | AssemblyAngularVelocity=(0.00, 0.00, 0.00) | CanCollide=false
 PART_28 Attribute Group="Body"
 PART_28 Attribute IsBrakeLight=true
 PART_28 Attribute PaintableBody=false
 COMPONENT | WeldConstraint | Workspace.RojekRuntime.Vehicles.Motor_8861459559.02_Body_Rangka_Mesin.Genio_02_Body_LampuRem_Merah.WeldConstraint
-PART_29 | Workspace.RojekRuntime.Vehicles.Motor_8861459559.02_Body_Rangka_Mesin.Genio_02_Body_Sein_KuningAmber | Anchored=false | Mass=inf | AssemblyLinearVelocity=(-0.00, 0.00, 0.00) | AssemblyAngularVelocity=(0.00, 0.00, 0.00) | CanCollide=false
+PART_29 | Workspace.RojekRuntime.Vehicles.Motor_8861459559.02_Body_Rangka_Mesin.Genio_02_Body_Sein_KuningAmber | Anchored=false | Mass=inf | AssemblyLinearVelocity=(0.00, 0.00, 0.00) | AssemblyAngularVelocity=(0.00, 0.00, 0.00) | CanCollide=false
 PART_29 Attribute Group="Body"
 PART_29 Attribute PaintableBody=false
 COMPONENT | WeldConstraint | Workspace.RojekRuntime.Vehicles.Motor_8861459559.02_Body_Rangka_Mesin.Genio_02_Body_Sein_KuningAmber.WeldConstraint
-PART_30 | Workspace.RojekRuntime.Vehicles.Motor_8861459559.02_Body_Rangka_Mesin.Genio_02_Body_Body_BiruCobalt | Anchored=false | Mass=inf | AssemblyLinearVelocity=(-0.00, 0.00, 0.00) | AssemblyAngularVelocity=(0.00, 0.00, 0.00) | CanCollide=false
+PART_30 | Workspace.RojekRuntime.Vehicles.Motor_8861459559.02_Body_Rangka_Mesin.Genio_02_Body_Body_BiruCobalt | Anchored=false | Mass=inf | AssemblyLinearVelocity=(0.00, 0.00, 0.00) | AssemblyAngularVelocity=(0.00, 0.00, 0.00) | CanCollide=false
 PART_30 Attribute Group="Body"
 PART_30 Attribute PaintableBody=true
 COMPONENT | WeldConstraint | Workspace.RojekRuntime.Vehicles.Motor_8861459559.02_Body_Rangka_Mesin.Genio_02_Body_Body_BiruCobalt.WeldConstraint
-PART_31 | Workspace.RojekRuntime.Vehicles.Motor_8861459559.02_Body_Rangka_Mesin.Genio_02_Body_Lampu_LED_Putih | Anchored=false | Mass=inf | AssemblyLinearVelocity=(-0.00, 0.00, 0.00) | AssemblyAngularVelocity=(0.00, 0.00, 0.00) | CanCollide=false
+PART_31 | Workspace.RojekRuntime.Vehicles.Motor_8861459559.02_Body_Rangka_Mesin.Genio_02_Body_Lampu_LED_Putih | Anchored=false | Mass=inf | AssemblyLinearVelocity=(0.00, 0.00, 0.00) | AssemblyAngularVelocity=(0.00, 0.00, 0.00) | CanCollide=false
 PART_31 Attribute Group="Body"
 PART_31 Attribute PaintableBody=false
 COMPONENT | WeldConstraint | Workspace.RojekRuntime.Vehicles.Motor_8861459559.02_Body_Rangka_Mesin.Genio_02_Body_Lampu_LED_Putih.WeldConstraint
-PART_32 | Workspace.RojekRuntime.Vehicles.Motor_8861459559.02_Body_Rangka_Mesin.Genio_02_Body_Knalpot_HeaderPipe | Anchored=false | Mass=inf | AssemblyLinearVelocity=(-0.00, 0.00, 0.00) | AssemblyAngularVelocity=(0.00, 0.00, 0.00) | CanCollide=false
+PART_32 | Workspace.RojekRuntime.Vehicles.Motor_8861459559.02_Body_Rangka_Mesin.Genio_02_Body_Knalpot_HeaderPipe | Anchored=false | Mass=inf | AssemblyLinearVelocity=(0.00, 0.00, 0.00) | AssemblyAngularVelocity=(0.00, 0.00, 0.00) | CanCollide=false
 PART_32 Attribute Group="Body"
 PART_32 Attribute PaintableBody=false
 COMPONENT | WeldConstraint | Workspace.RojekRuntime.Vehicles.Motor_8861459559.02_Body_Rangka_Mesin.Genio_02_Body_Knalpot_HeaderPipe.WeldConstraint
-PART_33 | Workspace.RojekRuntime.Vehicles.Motor_8861459559.02_Body_Rangka_Mesin.Genio_02_Body_Dek_HitamMatte | Anchored=false | Mass=inf | AssemblyLinearVelocity=(-0.00, 0.00, 0.00) | AssemblyAngularVelocity=(0.00, 0.00, 0.00) | CanCollide=false
+PART_33 | Workspace.RojekRuntime.Vehicles.Motor_8861459559.02_Body_Rangka_Mesin.Genio_02_Body_Dek_HitamMatte | Anchored=false | Mass=inf | AssemblyLinearVelocity=(0.00, 0.00, 0.00) | AssemblyAngularVelocity=(0.00, 0.00, 0.00) | CanCollide=false
 PART_33 Attribute Group="Body"
 PART_33 Attribute PaintableBody=false
 COMPONENT | WeldConstraint | Workspace.RojekRuntime.Vehicles.Motor_8861459559.02_Body_Rangka_Mesin.Genio_02_Body_Dek_HitamMatte.WeldConstraint
-PART_34 | Workspace.RojekRuntime.Vehicles.Motor_8861459559.02_Body_Rangka_Mesin.Genio_02_Body_Trim_HitamGloss | Anchored=false | Mass=inf | AssemblyLinearVelocity=(-0.00, 0.00, 0.00) | AssemblyAngularVelocity=(0.00, 0.00, 0.00) | CanCollide=false
+PART_34 | Workspace.RojekRuntime.Vehicles.Motor_8861459559.02_Body_Rangka_Mesin.Genio_02_Body_Trim_HitamGloss | Anchored=false | Mass=inf | AssemblyLinearVelocity=(0.00, 0.00, 0.00) | AssemblyAngularVelocity=(0.00, 0.00, 0.00) | CanCollide=false
 PART_34 Attribute Group="Body"
 PART_34 Attribute PaintableBody=false
 COMPONENT | WeldConstraint | Workspace.RojekRuntime.Vehicles.Motor_8861459559.02_Body_Rangka_Mesin.Genio_02_Body_Trim_HitamGloss.WeldConstraint
-PART_35 | Workspace.RojekRuntime.Vehicles.Motor_8861459559.02_Body_Rangka_Mesin.Rebel_Jok_Bobber | Anchored=false | Mass=inf | AssemblyLinearVelocity=(-0.00, 0.00, 0.00) | AssemblyAngularVelocity=(0.00, 0.00, 0.00) | CanCollide=false
+PART_35 | Workspace.RojekRuntime.Vehicles.Motor_8861459559.02_Body_Rangka_Mesin.Rebel_Jok_Bobber | Anchored=false | Mass=inf | AssemblyLinearVelocity=(0.00, 0.00, 0.00) | AssemblyAngularVelocity=(0.00, 0.00, 0.00) | CanCollide=false
 PART_35 Attribute BaseColor=0.258824, 0.266667, 0.282353
 PART_35 Attribute GameName="Rebel_Jok_Bobber"
 PART_35 Attribute Group="Body"
 PART_35 Attribute PaintableBody=false
 COMPONENT | WeldConstraint | Workspace.RojekRuntime.Vehicles.Motor_8861459559.02_Body_Rangka_Mesin.Rebel_Jok_Bobber.WeldConstraint
-PART_36 | Workspace.RojekRuntime.Vehicles.Motor_8861459559.02_Body_Rangka_Mesin.Genio_02_Body_Body_PutihPearl | Anchored=false | Mass=inf | AssemblyLinearVelocity=(-0.00, 0.00, 0.00) | AssemblyAngularVelocity=(0.00, 0.00, 0.00) | CanCollide=false
+PART_36 | Workspace.RojekRuntime.Vehicles.Motor_8861459559.02_Body_Rangka_Mesin.Genio_02_Body_Body_PutihPearl | Anchored=false | Mass=inf | AssemblyLinearVelocity=(0.00, 0.00, 0.00) | AssemblyAngularVelocity=(0.00, 0.00, 0.00) | CanCollide=false
 PART_36 Attribute Group="Body"
 PART_36 Attribute PaintableBody=false
 COMPONENT | WeldConstraint | Workspace.RojekRuntime.Vehicles.Motor_8861459559.02_Body_Rangka_Mesin.Genio_02_Body_Body_PutihPearl.WeldConstraint
-PART_37 | Workspace.RojekRuntime.Vehicles.Motor_8861459559.02_Body_Rangka_Mesin.Genio_02_Body_Logam_SilverChrome | Anchored=false | Mass=inf | AssemblyLinearVelocity=(-0.00, 0.00, 0.00) | AssemblyAngularVelocity=(0.00, 0.00, 0.00) | CanCollide=false
+PART_37 | Workspace.RojekRuntime.Vehicles.Motor_8861459559.02_Body_Rangka_Mesin.Genio_02_Body_Logam_SilverChrome | Anchored=false | Mass=inf | AssemblyLinearVelocity=(0.00, 0.00, 0.00) | AssemblyAngularVelocity=(0.00, 0.00, 0.00) | CanCollide=false
 PART_37 Attribute Group="Body"
 PART_37 Attribute PaintableBody=false
 COMPONENT | WeldConstraint | Workspace.RojekRuntime.Vehicles.Motor_8861459559.02_Body_Rangka_Mesin.Genio_02_Body_Logam_SilverChrome.WeldConstraint
-PART_38 | Workspace.RojekRuntime.Vehicles.Motor_8861459559.02_Body_Rangka_Mesin.Genio_02_Body_Part_AbuTua | Anchored=false | Mass=inf | AssemblyLinearVelocity=(-0.00, 0.00, 0.00) | AssemblyAngularVelocity=(0.00, 0.00, 0.00) | CanCollide=false
+PART_38 | Workspace.RojekRuntime.Vehicles.Motor_8861459559.02_Body_Rangka_Mesin.Genio_02_Body_Part_AbuTua | Anchored=false | Mass=inf | AssemblyLinearVelocity=(0.00, 0.00, 0.00) | AssemblyAngularVelocity=(0.00, 0.00, 0.00) | CanCollide=false
 PART_38 Attribute Group="Body"
 PART_38 Attribute PaintableBody=false
 COMPONENT | WeldConstraint | Workspace.RojekRuntime.Vehicles.Motor_8861459559.02_Body_Rangka_Mesin.Genio_02_Body_Part_AbuTua.WeldConstraint
-PART_39 | Workspace.RojekRuntime.Vehicles.Motor_8861459559.03_Wheel_Belakang.Genio_03_WheelR_Logam_SilverChrome | Anchored=false | Mass=inf | AssemblyLinearVelocity=(-0.00, 0.00, 0.00) | AssemblyAngularVelocity=(0.00, 0.00, 0.00) | CanCollide=false
+PART_39 | Workspace.RojekRuntime.Vehicles.Motor_8861459559.03_Wheel_Belakang.Genio_03_WheelR_Logam_SilverChrome | Anchored=false | Mass=inf | AssemblyLinearVelocity=(0.00, 0.00, 0.00) | AssemblyAngularVelocity=(0.00, 0.00, 0.00) | CanCollide=false
 PART_39 Attribute Group="WheelR"
 PART_39 Attribute PaintableBody=false
 COMPONENT | WeldConstraint | Workspace.RojekRuntime.Vehicles.Motor_8861459559.03_Wheel_Belakang.Genio_03_WheelR_Logam_SilverChrome.WeldConstraint
-PART_40 | Workspace.RojekRuntime.Vehicles.Motor_8861459559.03_Wheel_Belakang.Genio_03_WheelR_Ban_KaretHitam | Anchored=false | Mass=inf | AssemblyLinearVelocity=(-0.00, 0.00, 0.00) | AssemblyAngularVelocity=(0.00, 0.00, 0.00) | CanCollide=false
+PART_40 | Workspace.RojekRuntime.Vehicles.Motor_8861459559.03_Wheel_Belakang.Genio_03_WheelR_Ban_KaretHitam | Anchored=false | Mass=inf | AssemblyLinearVelocity=(0.00, 0.00, 0.00) | AssemblyAngularVelocity=(0.00, 0.00, 0.00) | CanCollide=false
 PART_40 Attribute Group="WheelR"
 PART_40 Attribute PaintableBody=false
 COMPONENT | WeldConstraint | Workspace.RojekRuntime.Vehicles.Motor_8861459559.03_Wheel_Belakang.Genio_03_WheelR_Ban_KaretHitam.WeldConstraint
-PART_41 | Workspace.RojekRuntime.Vehicles.Motor_8861459559.03_Wheel_Belakang.Genio_03_WheelR_Velg_HitamGloss | Anchored=false | Mass=inf | AssemblyLinearVelocity=(-0.00, 0.00, 0.00) | AssemblyAngularVelocity=(0.00, 0.00, 0.00) | CanCollide=false
+PART_41 | Workspace.RojekRuntime.Vehicles.Motor_8861459559.03_Wheel_Belakang.Genio_03_WheelR_Velg_HitamGloss | Anchored=false | Mass=inf | AssemblyLinearVelocity=(0.00, 0.00, 0.00) | AssemblyAngularVelocity=(0.00, 0.00, 0.00) | CanCollide=false
 PART_41 Attribute Group="WheelR"
 PART_41 Attribute PaintableBody=false
 COMPONENT | WeldConstraint | Workspace.RojekRuntime.Vehicles.Motor_8861459559.03_Wheel_Belakang.Genio_03_WheelR_Velg_HitamGloss.WeldConstraint
-PART_42 | Workspace.RojekRuntime.Vehicles.Motor_8861459559.Aksesoris.HolderHP.Mount | Anchored=false | Mass=inf | AssemblyLinearVelocity=(-0.00, 0.00, 0.00) | AssemblyAngularVelocity=(0.00, 0.00, 0.00) | CanCollide=false
+PART_42 | Workspace.RojekRuntime.Vehicles.Motor_8861459559.Aksesoris.HolderHP.Mount | Anchored=false | Mass=inf | AssemblyLinearVelocity=(0.00, 0.00, 0.00) | AssemblyAngularVelocity=(0.00, 0.00, 0.00) | CanCollide=false
 PART_42 Attribute PaintableBody=false
 COMPONENT | WeldConstraint | Workspace.RojekRuntime.Vehicles.Motor_8861459559.Aksesoris.HolderHP.Mount.WeldConstraint
-PART_43 | Workspace.RojekRuntime.Vehicles.Motor_8861459559.Aksesoris.HolderHP.HP_Layar | Anchored=false | Mass=inf | AssemblyLinearVelocity=(-0.00, 0.00, 0.00) | AssemblyAngularVelocity=(0.00, 0.00, 0.00) | CanCollide=false
+PART_43 | Workspace.RojekRuntime.Vehicles.Motor_8861459559.Aksesoris.HolderHP.HP_Layar | Anchored=false | Mass=inf | AssemblyLinearVelocity=(0.00, 0.00, 0.00) | AssemblyAngularVelocity=(0.00, 0.00, 0.00) | CanCollide=false
 PART_43 Attribute PaintableBody=false
 COMPONENT | WeldConstraint | Workspace.RojekRuntime.Vehicles.Motor_8861459559.Aksesoris.HolderHP.HP_Layar.WeldConstraint
-PART_44 | Workspace.RojekRuntime.Vehicles.Motor_8861459559.Aksesoris.HolderHP.HP_Layar.HP_LayarSurface | Anchored=false | Mass=inf | AssemblyLinearVelocity=(-0.00, 0.00, 0.00) | AssemblyAngularVelocity=(0.00, 0.00, 0.00) | CanCollide=false
+PART_44 | Workspace.RojekRuntime.Vehicles.Motor_8861459559.Aksesoris.HolderHP.HP_Layar.HP_LayarSurface | Anchored=false | Mass=inf | AssemblyLinearVelocity=(0.00, 0.00, 0.00) | AssemblyAngularVelocity=(0.00, 0.00, 0.00) | CanCollide=false
 PART_44 Attributes=(none)
 COMPONENT | WeldConstraint | Workspace.RojekRuntime.Vehicles.Motor_8861459559.Aksesoris.HolderHP.HP_Layar.HP_LayarSurface.SurfaceWeld
-PART_45 | Workspace.RojekRuntime.Vehicles.Motor_8861459559.Aksesoris.HolderHP.Logam_Silver | Anchored=false | Mass=inf | AssemblyLinearVelocity=(-0.00, 0.00, 0.00) | AssemblyAngularVelocity=(0.00, 0.00, 0.00) | CanCollide=false
+PART_45 | Workspace.RojekRuntime.Vehicles.Motor_8861459559.Aksesoris.HolderHP.Logam_Silver | Anchored=false | Mass=inf | AssemblyLinearVelocity=(0.00, 0.00, 0.00) | AssemblyAngularVelocity=(0.00, 0.00, 0.00) | CanCollide=false
 PART_45 Attribute PaintableBody=false
 COMPONENT | WeldConstraint | Workspace.RojekRuntime.Vehicles.Motor_8861459559.Aksesoris.HolderHP.Logam_Silver.WeldConstraint
 COMPONENT | Motor6D | Workspace.RojekRuntime.Vehicles.Motor_8861459559.Aksesoris.HolderHP.HP_Bodi.PhoneBuzzMotor
@@ -332,7 +910,7 @@ RUNTIME_MODEL Attribute EffectiveBraking=115
 RUNTIME_MODEL Attribute EffectiveHandling=2.69
 RUNTIME_MODEL Attribute EffectiveSpeed=48.4
 RUNTIME_MODEL Attribute EngineLevel=3
-RUNTIME_MODEL Attribute ForkCompression=7.843213611224693e-180
+RUNTIME_MODEL Attribute ForkCompression=-2.8591934640014135e-308
 RUNTIME_MODEL Attribute ForkRakeDeg=16
 RUNTIME_MODEL Attribute Fuel=99.7
 RUNTIME_MODEL Attribute HandlingLevel=3
@@ -343,17 +921,17 @@ RUNTIME_MODEL Attribute LastBrakeLightState=false
 RUNTIME_MODEL Attribute LeanAngle=-6.610812594591918e-308
 RUNTIME_MODEL Attribute MotorId="city_125"
 RUNTIME_MODEL Attribute MotorName="Hondo Jenio"
-RUNTIME_MODEL Attribute MotorSampleAck=1796849403.874282
+RUNTIME_MODEL Attribute MotorSampleAck=1796849556.706593
 RUNTIME_MODEL Attribute MountedServerAt=1796849246.008138
 RUNTIME_MODEL Attribute OwnerName="Kertia911"
 RUNTIME_MODEL Attribute OwnerUserId=8861459559
 RUNTIME_MODEL Attribute PegX=0.55
 RUNTIME_MODEL Attribute PegY=-0.96
 RUNTIME_MODEL Attribute PegZ=-0.45
-RUNTIME_MODEL Attribute PitchAngle=-7.912901224558382e-159
+RUNTIME_MODEL Attribute PitchAngle=3.7654266302794323e-308
 RUNTIME_MODEL Attribute ResetGeneration=1
 RUNTIME_MODEL Attribute ServerPos=(-486.47, 2.57, 75.18)
-RUNTIME_MODEL Attribute SlopePitch=-0.000980475618902106
+RUNTIME_MODEL Attribute SlopePitch=-0.0009804757933546233
 RUNTIME_MODEL Attribute SteerAngle=-0
 RUNTIME_MODEL Attribute StockEffectiveSpeed=48.4
 RUNTIME_MODEL Attribute WheelRadius=0.905
@@ -3634,577 +4212,5 @@ SOURCE_MODE=FOCUSED_EXCERPTS | DecompiledLength=44853
 1420 | 				v_u_13.ActionBusy = false
 1421 | 				if v346 and type(v347) == "table" then
 1422 | 					if v347.State and v_u_13.OnStateReceived then
-1423 | 						v_u_13.OnStateReceived(v347.State)
-1424 | 					end
------ END RELEVANT SOURCE EXCERPTS -----
-
-[OTHER MODULES WITH ORDER/DRIVE CALL SITES]
-
-### MODULE | Players.Kertia911.PlayerScripts.RojekClient.AdminPanel
-SOURCE_MODE=FOCUSED_EXCERPTS | DecompiledLength=172088
------ BEGIN RELEVANT SOURCE EXCERPTS -----
-...
-0008 | local v_u_8 = v_u_6.Font
-0009 | local v_u_9 = v_u_5.Text
-0010 | local v_u_10 = v4.FormatRp
-0011 | local v_u_11 = v_u_1.LocalPlayer
-0012 | local v_u_12 = Color3.fromRGB(239, 68, 68)
-0013 | local v_u_13 = Color3.fromRGB(250, 204, 21)
-0014 | local v_u_14 = {}
-0015 | local v_u_15 = v2.Rojek:WaitForChild("Remotes"):WaitForChild("PlayerAction")
-0016 | local function v_u_22(p16, p17) -- name: call
-0017 | 	-- upvalues: (copy) v_u_15
-0018 | 	local v_u_18 = p17 or {}
-0019 | 	v_u_18.Op = p16
-0020 | 	local function v19()
-0021 | 		-- upvalues: (ref) v_u_15, (ref) v_u_18
-0022 | 		return v_u_15:InvokeServer("Admin", v_u_18)
-0023 | 	end
-0024 | 	local v20, v21 = pcall(v19)
-0025 | 	return (not v20 or type(v21) ~= "table") and {
-0026 | 		["Success"] = false,
-0027 | 		["Message"] = "Tidak ada jawaban dari server."
-0028 | 	} or v21
-0029 | end
-...
-0275 | 			local v87
-0276 | 			if v_u_85.UserId == v_u_54 then
-0277 | 				v87 = v_u_7.Accent
-0278 | 			else
-0279 | 				v87 = v_u_7.InkRaised
-0280 | 			end
-0281 | 			v86.BackgroundColor3 = v87
-0282 | 			v86.LayoutOrder = (v_u_66:GetAttribute("Rows") or 0) + 1
-0283 | 			v_u_66:SetAttribute("Rows", v86.LayoutOrder)
-0284 | 			v86.ZIndex = 84
-0285 | 			v86.Parent = v_u_66
-0286 | 			v_u_6.Corner(v86, 14)
-0287 | 			v_u_6.Interact(v86, 1.02, 0.97)
-0288 | 			local v88 = v_u_85.UserId == v_u_54
-0289 | 			local v89 = Instance.new("ImageLabel")
-0290 | 			v89.Size = UDim2.fromOffset(40, 40)
-...
-0545 | 				["TextColor3"] = v_u_7.TextMuted
-0546 | 			}
-0547 | 			local v143 = string.format
-0548 | 			local v144 = v97.Motors or 1
-0549 | 			local v145 = v97.ActiveMotor
-0550 | 			local v146 = tostring(v145)
-0551 | 			local v147 = v97.Damage or 0
-0552 | 			local v148 = v97.Availability
-0553 | 			local v149 = tostring(v148)
-0554 | 			local v150 = v97.JobState
-0555 | 			v142.Text = v143("%d motor (aktif %s, rusak %d/10)  \226\128\162  %s  \226\128\162  %s%s", v144, v146, v147, v149, tostring(v150), v97.Temporary and "  \226\128\162  sesi sementara (tidak disimpan)" or "")
-0556 | 			v141(v136, v142)
-0557 | 			local v151 = v_u_5.Block(v_u_68, "Money", 140)
-0558 | 			v_u_44(v151, "Uang", 10)
-0559 | 			local v_u_152 = v_u_32(v151, "Jumlah, mis. 100000", UDim2.new(0.4, -14, 0, 38), UDim2.fromOffset(14, 40), true)
-0560 | 			local v161 = {
-0561 | 				["Text"] = "+ Beri",
-...
-3446 | 	local function v_u_1078() -- name: renderCodes
-3447 | 		-- upvalues: (ref) v_u_5, (copy) v_u_70, (ref) v_u_44, (ref) v_u_32, (ref) v_u_980, (ref) v_u_9, (ref) v_u_8, (ref) v_u_7, (ref) v_u_10, (copy) v_u_57, (ref) v_u_22, (ref) v_u_12, (ref) v_u_979, (ref) v_u_52, (ref) v_u_55, (copy) v_u_981, (ref) v_u_46, (ref) v_u_40
-3448 | 		v_u_5.Clear(v_u_70)
-3449 | 		local v986 = v_u_5.Block(v_u_70, "CreateCode", 146)
-3450 | 		v_u_44(v986, "Buat kode baru (berlaku di semua server, tiap pemain 1x pakai)", 10)
-3451 | 		local v_u_987 = v_u_32(v986, "Kode, mis. ROJEK2026", UDim2.new(0.3, -18, 0, 38), UDim2.fromOffset(14, 42))
-3452 | 		v_u_987.Name = "CodeInput"
-3453 | 		v_u_987:SetAttribute("NoLang", true)
-3454 | 		local v_u_988 = v_u_32(v986, "Hadiah (Rp)", UDim2.new(0.25, -8, 0, 38), UDim2.new(0.3, 2, 0, 42), true)
-3455 | 		v_u_988.Name = "RewardInput"
-3456 | 		local v_u_989 = v_u_32(v986, "Hari (kosong = selamanya)", UDim2.new(0.25, -8, 0, 38), UDim2.new(0.55, 2, 0, 42), true)
-3457 | 		v_u_989.Name = "DaysInput"
-3458 | 		local v_u_990 = v_u_32(v986, "Kuota (kosong = \226\136\158)", UDim2.new(0.2, -16, 0, 38), UDim2.new(0.8, 2, 0, 42), true)
-3459 | 		v_u_990.Name = "MaxUsesInput"
-3460 | 		local v991 = v_u_980.Code
-...
-3475 | 			["Text"] = "",
-3476 | 			["Size"] = UDim2.new(0.65, -14, 0, 38),
-3477 | 			["Position"] = UDim2.fromOffset(14, 94),
-3478 | 			["Font"] = v_u_8.Medium,
-3479 | 			["TextColor3"] = v_u_7.TextMuted
-3480 | 		})
-3481 | 		v_u_995.TextWrapped = true
-3482 | 		v_u_995:SetAttribute("NoLang", true)
-3483 | 		local function v_u_1002() -- name: updatePreview
-3484 | 			-- upvalues: (copy) v_u_988, (copy) v_u_989, (copy) v_u_990, (copy) v_u_987, (copy) v_u_995, (ref) v_u_10
-3485 | 			local v996 = v_u_988.Text
-3486 | 			local v997 = tonumber(v996)
-3487 | 			local v998 = v_u_989.Text
-3488 | 			local v999 = tonumber(v998)
-3489 | 			local v1000 = v_u_990.Text
-...
-3609 | 						["TextSize"] = 18,
-3610 | 						["Text"] = nil,
-3611 | 						["Size"] = UDim2.new(0.6, -14, 0, 24),
-3612 | 						["Position"] = UDim2.fromOffset(14, 8),
-3613 | 						["Font"] = v_u_8.Bold,
-3614 | 						["Text"] = v_u_1030.Code
-3615 | 					})
-3616 | 					v1032:SetAttribute("NoLang", true)
-3617 | 					v1032.Text = v_u_1030.Code
-3618 | 					local v1033 = v_u_981[v_u_1030.Status] or v_u_981.inactive
-3619 | 					local v1034 = v_u_9(v1031, {
-3620 | 						["Name"] = "Status",
-3621 | 						["Size"] = nil,
-3622 | 						["Position"] = nil,
-3623 | 						["Font"] = nil,
-...
-3627 | 						["Size"] = UDim2.new(0.4, -14, 0, 24),
-3628 | 						["Position"] = UDim2.new(0.6, 0, 0, 8),
-3629 | 						["Font"] = v_u_8.Bold,
-3630 | 						["TextColor3"] = v1033[2],
-3631 | 						["Text"] = (v_u_1030.Status == "active" and "\226\156\147 VALID  \226\128\162  " or "\195\151 TIDAK VALID  \226\128\162  ") .. v1033[1]
-3632 | 					})
-3633 | 					v1034.TextXAlignment = Enum.TextXAlignment.Right
-3634 | 					v1034:SetAttribute("NoLang", true)
-3635 | 					v1034.Text = (v_u_1030.Status == "active" and "\226\156\147 VALID  \226\128\162  " or "\195\151 TIDAK VALID  \226\128\162  ") .. v1033[1]
-3636 | 					local v1035
-3637 | 					if v_u_1030.ExpiresAt then
-3638 | 						if v1028 < v_u_1030.ExpiresAt then
-3639 | 							local v1036 = "s/d "
-3640 | 							local v1037 = v_u_1030.ExpiresAt
-3641 | 							local v1038 = not v1037 and "" or os.date("%d/%m %H:%M", v1037)
-...
-3677 | 					local v1050 = string.format
-3678 | 					local v1051 = v_u_10(v_u_1030.Reward)
-3679 | 					local v1052 = v_u_1030.Uses
-3680 | 					local v1053 = not v_u_1030.MaxUses and "" or " / " .. v_u_1030.MaxUses
-3681 | 					local v1054 = v_u_1030.CreatedBy
-3682 | 					v1049.Text = v1050("Hadiah %s  \226\128\162  dipakai %d%s pemain  \226\128\162  %s  \226\128\162  dibuat %s, %s", v1051, v1052, v1053, v1035, tostring(v1054), v_u_46(v_u_1030.CreatedAt))
-3683 | 					local v1055 = v1048(v1031, v1049)
-3684 | 					v1055:SetAttribute("NoLang", true)
-3685 | 					v1055.Text = v1055.Text .. ""
-3686 | 					v_u_40(v1031, v_u_1030.Active and "Nonaktifkan" or "Aktifkan", UDim2.fromOffset(130, 32), UDim2.fromOffset(14, 60), function()
-3687 | 						-- upvalues: (copy) v_u_1030, (ref) v_u_57, (ref) v_u_7, (ref) v_u_22, (ref) v_u_12, (ref) v_u_979, (ref) v_u_980, (ref) v_u_52, (ref) v_u_55, (ref) v_u_70
-3688 | 						local v_u_1056 = {
-3689 | 							["Code"] = v_u_1030.Code,
-3690 | 							["Active"] = not v_u_1030.Active
-3691 | 						}
-...
-3846 | 		-- upvalues: (copy) v_u_49, (copy) v_u_61
-3847 | 		if v_u_49.Visible then
-3848 | 			task.spawn(v_u_61)
-3849 | 		end
-3850 | 	end)
-3851 | 	local function v1085() -- name: open
-3852 | 		-- upvalues: (ref) v_u_11, (copy) p_u_47
-3853 | 		if v_u_11:GetAttribute("RojekAdmin") then
-3854 | 			p_u_47.OpenPanel("Admin")
-3855 | 		end
-3856 | 	end
-3857 | 	v_u_14.Open = v1085
-3858 | 	local v_u_1086 = Instance.new("ScreenGui")
-3859 | 	v_u_1086.Name = "AdminCheatGui"
-3860 | 	v_u_1086.ResetOnSpawn = false
-...
-3883 | 	v_u_1089.Parent = v_u_1088
-3884 | 	local v_u_1090 = false
-3885 | 	local v_u_1091 = nil
-3886 | 	local v_u_1092 = nil
-3887 | 	local v_u_1093 = nil
-3888 | 	local function v_u_1098() -- name: fitWindow
-3889 | 		-- upvalues: (copy) v_u_1086, (ref) v_u_6, (copy) v_u_1089, (copy) v_u_1088, (ref) v_u_1090, (ref) v_u_1092, (ref) v_u_1093
-3890 | 		local v1094 = v_u_1086:GetAttribute("TestSize") or v_u_1086.AbsoluteSize
-3891 | 		if v1094.X > 0 then
-3892 | 			local v1095 = v_u_6.ScreenScale(v1094)
-3893 | 			local v1096 = math.max(v1095, 0.75)
-3894 | 			v_u_1089.Scale = v1096
-3895 | 			v_u_1088.Size = UDim2.fromScale(0.96 / v1096, 0.92 / v1096)
-3896 | 			local v1097 = v_u_1090
-3897 | 			v_u_1090 = v1094.X * 0.96 / v1096 < 1250
-...
-3900 | 			end
-3901 | 			if v1097 ~= v_u_1090 and (v_u_1093 and v_u_1086.Enabled) then
-3902 | 				v_u_1093()
-3903 | 			end
-3904 | 		end
-3905 | 	end
-3906 | 	v_u_1086:GetPropertyChangedSignal("AbsoluteSize"):Connect(v_u_1098)
-3907 | 	v_u_1086:GetAttributeChangedSignal("TestSize"):Connect(v_u_1098)
-3908 | 	v_u_9(v_u_1088, {
-3909 | 		["Name"] = "Title",
-3910 | 		["Size"] = nil,
-3911 | 		["Position"] = nil,
-3912 | 		["Font"] = nil,
-3913 | 		["TextSize"] = 20,
-3914 | 		["Text"] = "PEMAIN MENCURIGAKAN (CHEAT)",
-...
-3935 | 		["Text"] = "",
-3936 | 		["Size"] = UDim2.new(1, -200, 0, 26),
-3937 | 		["Position"] = UDim2.new(0, 14, 1, -6),
-3938 | 		["AnchorPoint"] = Vector2.new(0, 1),
-3939 | 		["Font"] = v_u_8.Medium,
-3940 | 		["TextColor3"] = v_u_7.TextMuted
-3941 | 	})
-3942 | 	v_u_1101:SetAttribute("NoLang", true)
-3943 | 	local v_u_1102 = v_u_9(v_u_1088, {
-3944 | 		["Name"] = "Summary",
-3945 | 		["Size"] = nil,
-3946 | 		["Position"] = nil,
-3947 | 		["Font"] = nil,
-3948 | 		["TextSize"] = 14,
-3949 | 		["TextColor3"] = nil,
-3950 | 		["Text"] = "",
-3951 | 		["Size"] = UDim2.new(0.45, -14, 0, 36),
-3952 | 		["Position"] = UDim2.fromOffset(20, 56),
-3953 | 		["Font"] = v_u_8.Medium,
-3954 | 		["TextColor3"] = v_u_7.TextMuted
-3955 | 	})
-3956 | 	v_u_1102:SetAttribute("NoLang", true)
-3957 | 	v_u_1102.TextWrapped = true
-3958 | 	local v_u_1103 = nil
-3959 | 	local function v_u_1110() -- name: loadCheats
-3960 | 		-- upvalues: (copy) v_u_1101, (ref) v_u_7, (ref) v_u_22, (ref) v_u_1103, (copy) v_u_1100, (ref) v_u_1093
-3961 | 		v_u_1101.Text = "Memuat..."
-3962 | 		v_u_1101.TextColor3 = v_u_7.TextMuted
-3963 | 		local v1104 = v_u_22("CheatList")
-...
-4238 | 		["Quiet"] = true,
-4239 | 		["OnClick"] = nil,
-4240 | 		["Size"] = UDim2.fromOffset(110, 34),
-4241 | 		["Position"] = UDim2.new(1, -60, 0, 9),
-4242 | 		["OnClick"] = function()
-4243 | 			-- upvalues: (copy) v_u_1086, (ref) v_u_11, (copy) p_u_47
-4244 | 			v_u_1086.Enabled = false
-4245 | 			if v_u_11:GetAttribute("RojekAdmin") then
-4246 | 				p_u_47.OpenPanel("Admin")
-4247 | 			end
-4248 | 		end
-4249 | 	}
-4250 | 	local v1169 = v_u_5.Button(v_u_1088, v1168)
-4251 | 	v1169.TextSize = 14
-4252 | 	v1169.AnchorPoint = Vector2.new(1, 0)
-...
-4261 | 		["Position"] = UDim2.new(1, -14, 0, 9),
-4262 | 		["OnClick"] = v1167
-4263 | 	}
-4264 | 	local v1171 = v_u_5.Button(v_u_1088, v1170)
-4265 | 	v1171.TextSize = 14
-4266 | 	v1171.AnchorPoint = Vector2.new(1, 0)
-4267 | 	v1171.Name = "CloseCheats"
-4268 | 	v1171:SetAttribute("NoLang", true)
-4269 | 	v1087.Activated:Connect(v1167)
-4270 | 	local function v_u_1180(p1172) -- name: kindsText
-4271 | 		-- upvalues: (ref) v_u_1111
-4272 | 		local v1173 = v_u_1111 and v_u_1111.KindNames or {}
-4273 | 		local v1174 = {}
-4274 | 		for v1175, v1176 in pairs(p1172 or {}) do
-4275 | 			local v1177 = string.format
-...
-4417 | 						v1220 = v_u_13
-4418 | 					end
-4419 | 					v1219.TextColor3 = v1220
-4420 | 					local v1221 = v_u_1207.Count
-4421 | 					v1219.Text = tostring(v1221) .. "\195\151"
-4422 | 					local v1222 = v1217(v1218, v1219)
-4423 | 					v1222.TextXAlignment = Enum.TextXAlignment.Center
-4424 | 					v1222:SetAttribute("NoLang", true)
-4425 | 					local v1223 = v_u_9
-4426 | 					local v1224 = {
-4427 | 						["Name"] = "PlayerName",
-4428 | 						["Size"] = nil,
-4429 | 						["Position"] = nil,
-4430 | 						["Font"] = nil,
-4431 | 						["TextSize"] = 17,
-...
-4443 | 					local v1230
-4444 | 					if v_u_1207.Disabled then
-4445 | 						v1230 = v_u_12
-4446 | 					else
-4447 | 						v1230 = v_u_7.Text
-4448 | 					end
-4449 | 					v1229.TextColor3 = v1230
-4450 | 					v1229:SetAttribute("NoLang", true)
-4451 | 					v1229.TextTruncate = Enum.TextTruncate.AtEnd
-4452 | 					local v1231 = v_u_9
-4453 | 					local v1232 = {
-4454 | 						["Name"] = "Info",
-4455 | 						["Size"] = nil,
-4456 | 						["Position"] = nil,
-4457 | 						["Font"] = nil,
-...
-4464 | 						["TextColor3"] = v_u_7.TextMuted
-4465 | 					}
-4466 | 					local v1233 = string.format
-4467 | 					local v1234 = v_u_1207.UserId
-4468 | 					local v1235 = v_u_1207.Last
-4469 | 					v1232.Text = v1233("UserId %d  \226\128\162  terakhir %s  \226\128\162  %s", v1234, not v1235 and "" or os.date("%d/%m %H:%M", v1235), v_u_1180(v_u_1207.Kinds))
-4470 | 					local v1236 = v1231(v1216, v1232)
-4471 | 					v1236:SetAttribute("NoLang", true)
-4472 | 					v1236.TextTruncate = Enum.TextTruncate.AtEnd
-4473 | 					local v1237 = v_u_9
-4474 | 					local v1238 = v1216
-4475 | 					local v1239 = {
-4476 | 						["Name"] = "Last",
-4477 | 						["Size"] = nil,
-4478 | 						["Position"] = nil,
-...
-4495 | 						local v1244 = v1205[v_u_1207.LastKind] or (v_u_1207.LastKind or "?")
-4496 | 						local v1245 = tostring(v1244)
-4497 | 						local v1246 = v_u_1207.LastDetail or ""
-4498 | 						v1240 = v1243("Terakhir: %s  \226\128\148  %s", v1245, (tostring(v1246)))
-4499 | 					end
-4500 | 					v1239.Text = v1240
-4501 | 					local v1247 = v1237(v1238, v1239)
-4502 | 					v1247:SetAttribute("NoLang", true)
-4503 | 					v1247.TextTruncate = Enum.TextTruncate.AtEnd
-4504 | 					if type(v1208) == "table" then
-4505 | 						local v1248 = v1208.Recent
-4506 | 						if type(v1248) == "table" then
-4507 | 							for v1249, v1250 in ipairs(v1208.Recent) do
-4508 | 								local v1251 = v_u_9
-4509 | 								local v1252 = {
-...
-4524 | 								local v1254 = v1250.At
-4525 | 								local v1255 = not v1254 and "" or os.date("%d/%m %H:%M", v1254)
-4526 | 								local v1256 = v1205[v1250.Kind] or v1250.Kind
-4527 | 								local v1257 = tostring(v1256)
-4528 | 								local v1258 = v1250.Detail or ""
-4529 | 								v1252.Text = v1253("%s  \226\128\162  %s  \226\128\162  %s", v1255, v1257, (tostring(v1258)))
-4530 | 								local v1259 = v1251(v1216, v1252)
-4531 | 								v1259:SetAttribute("NoLang", true)
-4532 | 								v1259.TextTruncate = Enum.TextTruncate.AtEnd
-4533 | 							end
-4534 | 							local v1260 = #v1208.Recent * 20 + 82 + 4
-4535 | 							for v1261, v_u_1262 in ipairs(v1209) do
-4536 | 								local v1263 = v1260 + (v1261 - 1) * 34
-4537 | 								local v1264 = {
-4538 | 									["Text"] = "Putar",
-...
-4570 | 								local v1270 = not v1269 and "" or os.date("%d/%m %H:%M", v1269)
-4571 | 								local v1271 = v_u_1262.Seconds or 0
-4572 | 								local v1272 = v_u_1262.Number or "?"
-4573 | 								local v1273 = tostring(v1272)
-4574 | 								local v1274 = v1205[v_u_1262.Kind] or v_u_1262.Kind
-4575 | 								v1267.Text = v1268("Rekaman %s  \226\128\162  %d dtk  \226\128\162  deteksi ke-%s: %s", v1270, v1271, v1273, (tostring(v1274)))
-4576 | 								local v1275 = v1266(v1216, v1267)
-4577 | 								v1275:SetAttribute("NoLang", true)
-4578 | 								v1275.TextTruncate = Enum.TextTruncate.AtEnd
-4579 | 							end
-4580 | 						end
-4581 | 					end
-4582 | 					local v_u_1276 = v_u_1207.UserId
-4583 | 					local v1277 = v1208 and "Tutup" or "Riwayat"
-4584 | 					local v1278 = UDim2.fromOffset(100, 36)
-...
-4678 | 							end
-4679 | 						}
-4680 | 						local v1293 = v_u_5.Button(v1216, v1292)
-4681 | 						v1293.TextSize = 14
-4682 | 						v1293.Name = "PlayRecording"
-4683 | 						v1293.BackgroundColor3 = v_u_13
-4684 | 						v1293.TextColor3 = Color3.new(0, 0, 0)
-4685 | 						v1293:SetAttribute("NoLang", true)
-4686 | 					end
-4687 | 					local v_u_1294 = 0
-4688 | 					local v_u_1295 = nil
-4689 | 					local v1296 = v_u_40
-4690 | 					local v1297 = "Wipe data"
-4691 | 					local v1298 = UDim2.fromOffset(110, 36)
-4692 | 					local v1299
-...
-5090 | 				v1389 = v_u_12
-5091 | 			end
-5092 | 			v1388.TextColor3 = v1389
-5093 | 		end)
-5094 | 	end
-5095 | 	local function v1390() -- name: openCheats
-5096 | 		-- upvalues: (ref) v_u_11, (copy) p_u_47, (copy) v_u_1086, (copy) v_u_1098, (ref) v_u_1093, (copy) v_u_1110
-5097 | 		if v_u_11:GetAttribute("RojekAdmin") then
-5098 | 			p_u_47.CloseAllPanels()
-5099 | 			v_u_1086.Enabled = true
-5100 | 			v_u_1098()
-5101 | 			v_u_1093()
-5102 | 			task.spawn(v_u_1110)
-5103 | 		end
-5104 | 	end
-...
-5125 | 		["ZIndex"] = 41,
-5126 | 		["Position"] = UDim2.fromScale(0.5, 0.5),
-5127 | 		["AnchorPoint"] = Vector2.new(0.5, 0.5)
-5128 | 	})
-5129 | 	v_u_1392.Activated:Connect(v1085)
-5130 | 	local function v1393() -- name: showButton
-5131 | 		-- upvalues: (copy) v_u_1392, (ref) v_u_11
-5132 | 		v_u_1392.Visible = v_u_11:GetAttribute("RojekAdmin") == true
-5133 | 	end
-5134 | 	v_u_11:GetAttributeChangedSignal("RojekAdmin"):Connect(v1393)
-5135 | 	v_u_1392.Visible = v_u_11:GetAttribute("RojekAdmin") == true
-5136 | 	v_u_3.InputBegan:Connect(function(p1394, p1395)
-5137 | 		-- upvalues: (copy) p_u_47, (ref) v_u_11
-5138 | 		if not p1395 and p1394.KeyCode == Enum.KeyCode.F4 then
-5139 | 			if p_u_47.ActivePanelId == "Admin" then
-5140 | 				p_u_47.CloseAllPanels()
-5141 | 				return
-5142 | 			end
-5143 | 			if v_u_11:GetAttribute("RojekAdmin") then
-5144 | 				p_u_47.OpenPanel("Admin")
-5145 | 			end
-5146 | 		end
-5147 | 	end)
-5148 | end
-5149 | return v_u_14
------ END RELEVANT SOURCE EXCERPTS -----
-
-### MODULE | Players.Kertia911.PlayerScripts.RojekClient.AppController
-SOURCE_MODE=FOCUSED_EXCERPTS | DecompiledLength=85967
------ BEGIN RELEVANT SOURCE EXCERPTS -----
-...
-0007 | local v_u_7 = require(v3.Rojek.Shared.ServiceDefinitions)
-0008 | local v_u_8 = require(v3.Rojek.Shared.CurrencyFormatter)
-0009 | local v_u_9 = require(v3.Rojek.Shared.CustomerDialogueData)
-0010 | local v_u_10 = require(script.Parent:WaitForChild("PhoneKit"))
-0011 | local v_u_11 = require(script.Parent:WaitForChild("PhoneIcons"))
-0012 | local v_u_12 = require(script.Parent:WaitForChild("UITheme"))
-0013 | local v_u_13 = game:GetService("TextService")
-0014 | local v_u_14 = v3.Rojek.Remotes:WaitForChild("PlayerAction")
-0015 | local v_u_15 = v_u_1.LocalPlayer
-0016 | local v_u_377 = {
-0017 | 	["Container"] = nil,
-0018 | 	["PhoneController"] = nil,
-0019 | 	["MapController"] = nil,
-0020 | 	["NavigationController"] = nil,
-0021 | 	["NotificationController"] = nil,
-0022 | 	["HudController"] = nil,
-0023 | 	["PanelsController"] = nil,
-0024 | 	["CurrentStateVersion"] = 0,
-0025 | 	["ServerTimeOffset"] = 0,
-0026 | 	["Availability"] = v_u_5.Availability.Offline,
-0027 | 	["JobState"] = v_u_5.JobState.None,
-0028 | 	["Profile"] = nil,
-0029 | 	["CurrentOrder"] = nil,
-0030 | 	["ChatMessages"] = {},
-0031 | 	["CancelPenaltyPreview"] = 0,
-0032 | 	["ShownCompletionOrderId"] = nil,
-0033 | 	["SelectedCancelReason"] = v_u_5.CancelReasons[1],
-0034 | 	["UI"] = {},
-0035 | 	["HEADER_H"] = 92,
-0036 | 	["PAGE_TOP"] = 84,
-...
-0077 | 			local v24 = v_u_377.UI.QuickChatButtons
-0078 | 			if v24 then
-0079 | 				v24 = v_u_377.UI.QuickChatButtons[v23.Id]
-0080 | 			end
-0081 | 			if not v24 then
-0082 | 				continue
-0083 | 			end
-0084 | 			local v25 = table.find(v23.States, v_u_377.JobState) ~= nil
-0085 | 			v24.LayoutOrder = (v25 and 0 or 100) + table.find(v_u_9.QuickChats, v23)
-0086 | 			v24.Visible = v25
-0087 | 			v24.Interactable = v25
-0088 | 			v24.Active = v25
-0089 | 			v24.AutoButtonColor = v25
-0090 | 			local v26
-0091 | 			if v25 then
-...
-0140 | 		if v_u_377.OnPageChanged then
-0141 | 			v_u_377.OnPageChanged(p30)
-0142 | 		end
-0143 | 	end,
-0144 | 	["SelectWorkTab"] = function(p37) -- name: SelectWorkTab
-0145 | 		-- upvalues: (copy) v_u_377, (copy) v_u_5
-0146 | 		v_u_377.WorkTab = p37
-0147 | 		if not v_u_5.IsActiveOrder(v_u_377.JobState) then
-0148 | 			v_u_377.ShowPage("Dashboard")
-0149 | 		end
-0150 | 	end,
-0151 | 	["InvokeAction"] = function(p_u_38, p_u_39) -- name: InvokeAction
-0152 | 		-- upvalues: (copy) v_u_14, (copy) v_u_377
-0153 | 		task.spawn(function()
-0154 | 			-- upvalues: (ref) v_u_14, (copy) p_u_38, (copy) p_u_39, (ref) v_u_377
-0155 | 			local function v40()
-0156 | 				-- upvalues: (ref) v_u_14, (ref) p_u_38, (ref) p_u_39
-0157 | 				return v_u_14:InvokeServer(p_u_38, p_u_39)
-0158 | 			end
-0159 | 			local v41, v42 = pcall(v40)
-0160 | 			if v41 and type(v42) == "table" then
-0161 | 				if v42.State then
-0162 | 					v_u_377.ApplyServerState(v42.State)
-0163 | 				end
-0164 | 				if v42.Message and (not v42.Success and v_u_377.NotificationController) then
-...
-0547 | 			["ZIndex"] = 73,
-0548 | 			["Position"] = UDim2.fromScale(0.5, 0.5),
-0549 | 			["AnchorPoint"] = Vector2.new(0.5, 0.5)
-0550 | 		})
-0551 | 		v44.RadarCoreBtn = v109
-0552 | 		v109.Activated:Connect(function()
-0553 | 			-- upvalues: (ref) v_u_5, (ref) v_u_377, (ref) v_u_1
-0554 | 			if v_u_5.IsActiveOrder(v_u_377.JobState) then
-0555 | 				return
-0556 | 			elseif v_u_1.LocalPlayer:GetAttribute("RoBoxBusy") == true and v_u_377.Availability ~= v_u_5.Availability.Online then
-0557 | 				return
-0558 | 			elseif v_u_1.LocalPlayer:GetAttribute("ConvoyPartnerId") == nil or v_u_377.Availability == v_u_5.Availability.Online then
-0559 | 				local v112 = v_u_377.Availability ~= v_u_5.Availability.Online
-0560 | 				v_u_377.InvokeAction("SetOnline", {
-0561 | 					["Online"] = v112
-0562 | 				})
-0563 | 			else
-0564 | 				v_u_377.InvokeAction("SetOnline", {
-0565 | 					["Online"] = true
-0566 | 				})
-0567 | 			end
-0568 | 		end)
-0569 | 		v44.RadarTitleLabel = v_u_72(v93, {
-0570 | 			["Name"] = "RadarTitle",
-0571 | 			["Size"] = nil,
-...
-0691 | 			v_u_113.BackgroundColor3 = v_u_114
-0692 | 		end)
-0693 | 		local v_u_121 = false
-0694 | 		v_u_113.Activated:Connect(function()
-0695 | 			-- upvalues: (ref) v_u_121, (ref) v_u_377
-0696 | 			if not v_u_121 then
-0697 | 				v_u_121 = true
-0698 | 				v_u_377.InvokeAction("SpawnMotor", {})
-0699 | 				v_u_121 = false
-0700 | 			end
-0701 | 		end)
-0702 | 		v44.SpawnMotorCard = v_u_113
-0703 | 		local v122 = Instance.new("Frame")
-0704 | 		v122.Name = "ServicesHeader"
-0705 | 		v122.Size = UDim2.new(1, 0, 0, 24)
-...
-0734 | 				local v125 = v_u_377.Profile and v_u_377.Profile.ActiveServices
-0735 | 				if v125 then
-0736 | 					v125 = v_u_377.Profile.ActiveServices[v124]
-0737 | 				end
-0738 | 				if v125 then
-0739 | 					continue
-0740 | 				end
-0741 | 				v_u_377.InvokeAction("ToggleService", {
-0742 | 					["ServiceType"] = nil,
-0743 | 					["Enabled"] = true,
-0744 | 					["ServiceType"] = v124
-0745 | 				})
-0746 | 			end
-0747 | 		end)
-0748 | 		local v126 = Instance.new("Frame")
-...
-0877 | 			}
-0878 | 			v132.Activated:Connect(function()
-0879 | 				-- upvalues: (ref) v_u_377, (copy) v_u_130
-0880 | 				local v146 = {
-0881 | 					["ServiceType"] = v_u_130,
-0882 | 					["Enabled"] = not (not (v_u_377.Profile and v_u_377.Profile.ActiveServices) and true or v_u_377.Profile.ActiveServices[v_u_130] == true)
-0883 | 				}
-0884 | 				v_u_377.InvokeAction("ToggleService", v146)
-0885 | 			end)
-0886 | 		end
-0887 | 		local v147 = Instance.new("Frame")
-0888 | 		v147.Name = "OrderAktifPage"
-0889 | 		v147.Size = UDim2.new(1, 0, 1, -v_u_377.PAGE_TOP)
-0890 | 		v147.Position = UDim2.new(0, 0, 0, v_u_377.PAGE_TOP)
-0891 | 		v147.BackgroundColor3 = v_u_4.COLORS.Background
-...
-1001 | 		v162.Name = "ActiveServiceLabel"
-1002 | 		v162.Size = UDim2.new(0.62, 0, 1, 0)
-1003 | 		v162.BackgroundTransparency = 1
-1004 | 		v162.Font = Enum.Font.GothamBlack
-1005 | 		v162.TextColor3 = v_u_4.COLORS.TextDark
-1006 | 		v162.TextSize = 14
-1007 | 		v162.TextXAlignment = Enum.TextXAlignment.Left
------ END RELEVANT SOURCE EXCERPTS -----
 
 

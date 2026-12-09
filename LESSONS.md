@@ -14,3 +14,5 @@
 - Rojek map/facility navigation state belongs to HudController.GetMapNavigation/GetServiceNavigation, not NavigationController.ActiveWaypoints; use the returned target plus waypoints so stale compact-order routes cannot trigger driving.
 
 - Rojek map Auto Nav terlalu lambat karena throttle dibatasi 0.35 saat menghindari hambatan dan 0.45 saat belokan tajam; tingkatkan respons gas dan lookahead tanpa menonaktifkan deteksi tabrakan.
+
+- Rojek custom map navigator reacted to every forward Spherecast hit across 18 studs, making distant NPC traffic trigger premature avoidance/braking; restrict avoidance to a near-field hit and reserve reverse for immediate blockage.

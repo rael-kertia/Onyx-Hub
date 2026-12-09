@@ -1,5 +1,5 @@
 ROJEK SIMULATOR DEEP TARGETED DIAGNOSTIC | v5.0.0
-UTC=2026-12-09 20:47:32
+UTC=2026-12-09 20:50:03
 PlaceId=132183479688792 | GameId=10773797495 | JobId=1dfd6b30-4a60-4ffa-975a-b8e091c26ff3
 Player=Kertia911 | UserId=8861459559
 READ ONLY: no remotes invoked, no input simulation, no value edits, no movement.
@@ -7,7 +7,7 @@ READ ONLY: no remotes invoked, no input simulation, no value edits, no movement.
 [LIVE SEATED VEHICLE STATE - READ ONLY]
 Player AutoDrive attribute=nil
 Humanoid Sit=true | SeatPart=Workspace.RojekRuntime.Vehicles.Motor_8861459559.DriverSeat | WalkSpeed=16 | Health=100
-CharacterRoot Position=(-485.89, 4.25, 75.16) | AssemblyLinearVelocity=(-0.00, 0.00, 0.00)
+CharacterRoot Position=(-485.84, 4.25, 75.16) | AssemblyLinearVelocity=(-0.00, 0.00, 0.00)
 SEAT_PART=Workspace.RojekRuntime.Vehicles.Motor_8861459559.DriverSeat | Class=VehicleSeat
 VEHICLE_MODEL=Workspace.RojekRuntime.Vehicles.Motor_8861459559 | PrimaryPart=Workspace.RojekRuntime.Vehicles.Motor_8861459559.Chassis
 PLAYER Attribute FishCount=0
@@ -32,7 +32,7 @@ VEHICLE Attribute EffectiveBraking=115
 VEHICLE Attribute EffectiveHandling=2.69
 VEHICLE Attribute EffectiveSpeed=48.4
 VEHICLE Attribute EngineLevel=3
-VEHICLE Attribute ForkCompression=-2.286921106142956e-308
+VEHICLE Attribute ForkCompression=7.843213611224693e-180
 VEHICLE Attribute ForkRakeDeg=16
 VEHICLE Attribute Fuel=99.7
 VEHICLE Attribute HandlingLevel=3
@@ -40,20 +40,20 @@ VEHICLE Attribute HasStrobe=true
 VEHICLE Attribute IsBraking=false
 VEHICLE Attribute IsRebel3D=true
 VEHICLE Attribute LastBrakeLightState=false
-VEHICLE Attribute LeanAngle=-4.1280545789929956e-203
+VEHICLE Attribute LeanAngle=-6.610812594591918e-308
 VEHICLE Attribute MotorId="city_125"
 VEHICLE Attribute MotorName="Hondo Jenio"
-VEHICLE Attribute MotorSampleAck=1796849251.751694
+VEHICLE Attribute MotorSampleAck=1796849403.874282
 VEHICLE Attribute MountedServerAt=1796849246.008138
 VEHICLE Attribute OwnerName="Kertia911"
 VEHICLE Attribute OwnerUserId=8861459559
 VEHICLE Attribute PegX=0.55
 VEHICLE Attribute PegY=-0.96
 VEHICLE Attribute PegZ=-0.45
-VEHICLE Attribute PitchAngle=3.3662108763297786e-308
+VEHICLE Attribute PitchAngle=-7.912901224558382e-159
 VEHICLE Attribute ResetGeneration=1
-VEHICLE Attribute ServerPos=(-486.52, 2.57, 75.18)
-VEHICLE Attribute SlopePitch=-0.0009804756768954628
+VEHICLE Attribute ServerPos=(-486.47, 2.57, 75.18)
+VEHICLE Attribute SlopePitch=-0.000980475618902106
 VEHICLE Attribute SteerAngle=-0
 VEHICLE Attribute StockEffectiveSpeed=48.4
 VEHICLE Attribute WheelRadius=0.905
@@ -332,7 +332,7 @@ RUNTIME_MODEL Attribute EffectiveBraking=115
 RUNTIME_MODEL Attribute EffectiveHandling=2.69
 RUNTIME_MODEL Attribute EffectiveSpeed=48.4
 RUNTIME_MODEL Attribute EngineLevel=3
-RUNTIME_MODEL Attribute ForkCompression=-2.286921106142956e-308
+RUNTIME_MODEL Attribute ForkCompression=7.843213611224693e-180
 RUNTIME_MODEL Attribute ForkRakeDeg=16
 RUNTIME_MODEL Attribute Fuel=99.7
 RUNTIME_MODEL Attribute HandlingLevel=3
@@ -340,20 +340,20 @@ RUNTIME_MODEL Attribute HasStrobe=true
 RUNTIME_MODEL Attribute IsBraking=false
 RUNTIME_MODEL Attribute IsRebel3D=true
 RUNTIME_MODEL Attribute LastBrakeLightState=false
-RUNTIME_MODEL Attribute LeanAngle=-4.1280545789929956e-203
+RUNTIME_MODEL Attribute LeanAngle=-6.610812594591918e-308
 RUNTIME_MODEL Attribute MotorId="city_125"
 RUNTIME_MODEL Attribute MotorName="Hondo Jenio"
-RUNTIME_MODEL Attribute MotorSampleAck=1796849251.751694
+RUNTIME_MODEL Attribute MotorSampleAck=1796849403.874282
 RUNTIME_MODEL Attribute MountedServerAt=1796849246.008138
 RUNTIME_MODEL Attribute OwnerName="Kertia911"
 RUNTIME_MODEL Attribute OwnerUserId=8861459559
 RUNTIME_MODEL Attribute PegX=0.55
 RUNTIME_MODEL Attribute PegY=-0.96
 RUNTIME_MODEL Attribute PegZ=-0.45
-RUNTIME_MODEL Attribute PitchAngle=3.3662108763297786e-308
+RUNTIME_MODEL Attribute PitchAngle=-7.912901224558382e-159
 RUNTIME_MODEL Attribute ResetGeneration=1
-RUNTIME_MODEL Attribute ServerPos=(-486.52, 2.57, 75.18)
-RUNTIME_MODEL Attribute SlopePitch=-0.0009804756768954628
+RUNTIME_MODEL Attribute ServerPos=(-486.47, 2.57, 75.18)
+RUNTIME_MODEL Attribute SlopePitch=-0.000980475618902106
 RUNTIME_MODEL Attribute SteerAngle=-0
 RUNTIME_MODEL Attribute StockEffectiveSpeed=48.4
 RUNTIME_MODEL Attribute WheelRadius=0.905
@@ -4205,7 +4205,6 @@ SOURCE_MODE=FOCUSED_EXCERPTS | DecompiledLength=85967
 1005 | 		v162.TextColor3 = v_u_4.COLORS.TextDark
 1006 | 		v162.TextSize = 14
 1007 | 		v162.TextXAlignment = Enum.TextXAlignment.Left
-Additional matching modules=2
+----- END RELEVANT SOURCE EXCERPTS -----
 
 
-...

@@ -5,7 +5,23 @@
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
+local VirtualUser = game:GetService("VirtualUser")
 local LocalPlayer = Players.LocalPlayer
+
+-- Silent anti-AFK: react only to Roblox's idle event; no UI control.
+local sharedEnv = type(getgenv) == "function" and getgenv() or _G
+local previousAntiAFK = sharedEnv.ONYX_ROJEK_ANTI_AFK
+if previousAntiAFK then
+    pcall(function() previousAntiAFK:Disconnect() end)
+end
+local antiAFKConnection
+antiAFKConnection = LocalPlayer.Idled:Connect(function()
+    pcall(function()
+        VirtualUser:CaptureController()
+        VirtualUser:ClickButton2(Vector2.new(0, 0))
+    end)
+end)
+sharedEnv.ONYX_ROJEK_ANTI_AFK = antiAFKConnection
 local PlayerScripts = LocalPlayer:WaitForChild("PlayerScripts", 15)
 if not PlayerScripts then error("ROJEK AUTO NAV: PlayerScripts tidak ditemukan", 0) end
 
@@ -619,6 +635,12 @@ local function cleanup()
         renderBound = false
     end
     restoreVehicleBoost()
+    if antiAFKConnection then
+        antiAFKConnection:Disconnect()
+        if sharedEnv.ONYX_ROJEK_ANTI_AFK == antiAFKConnection then
+            sharedEnv.ONYX_ROJEK_ANTI_AFK = nil
+        end
+    end
     LocalPlayer:SetAttribute("AutoDrive", false)
     setInputs(0, 0, false)
     if screen and screen.Parent then screen:Destroy() end

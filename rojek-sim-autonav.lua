@@ -40,7 +40,9 @@ local alive = true
 local maxSpeed = 22
 local routeKey = nil
 local progressIndex = 1
-local lastStatus = "MATIKAN"
+local lastRootPosition = nil
+local lastSpeedSampleAt = nil
+local measuredSpeed = 0
 local renderBound = false
 
 local function setInputs(throttle, steer, brake)
@@ -96,8 +98,11 @@ local function routeSnapshot(target, order)
     if target and (points[#points] - flat(target)).Magnitude > 5 then
         points[#points + 1] = flat(target)
     end
-    local key = tostring(order and order.OrderId) .. ":" .. tostring(#points)
-        .. ":" .. tostring(points[1]) .. ":" .. tostring(points[#points])
+    local keyParts = {tostring(order and order.OrderId), tostring(#points)}
+    for _, point in ipairs(points) do
+        keyParts[#keyParts + 1] = tostring(point)
+    end
+    local key = table.concat(keyParts, "|")
     if key ~= routeKey then
         routeKey = key
         progressIndex = 1
@@ -193,8 +198,19 @@ local function driveStep()
     end
 
     local index, projected, crossTrack = findProgress(points, position)
-    local velocity = root.AssemblyLinearVelocity
-    local speed = flat(velocity).Magnitude
+    -- Chassis pada kendaraan game ini dapat Anchored; AssemblyLinearVelocity
+    -- tidak selalu mencerminkan gerak. Ukur perpindahan PrimaryPart langsung.
+    local now = os.clock()
+    if lastRootPosition and lastSpeedSampleAt and now > lastSpeedSampleAt then
+        local deltaTime = now - lastSpeedSampleAt
+        local instantaneous = (position - lastRootPosition).Magnitude / deltaTime
+        measuredSpeed = measuredSpeed + (instantaneous - measuredSpeed) * math.clamp(deltaTime * 5, 0, 1)
+    else
+        measuredSpeed = 0
+    end
+    lastRootPosition = position
+    lastSpeedSampleAt = now
+    local speed = measuredSpeed
     local lookAhead = math.clamp(8 + speed * 0.55, 9, 20)
     local aimPoint, pathDirection = pointAlong(points, index, projected, lookAhead)
 
@@ -378,6 +394,9 @@ toggle.Activated:Connect(function()
         LocalPlayer:SetAttribute("AutoDrive", false)
         routeKey = nil
         progressIndex = 1
+        lastRootPosition = nil
+        lastSpeedSampleAt = nil
+        measuredSpeed = 0
         toggle.Text = "AUTO NAV  :  ON"
         toggle.BackgroundColor3 = Color3.fromRGB(22, 105, 78)
     else

@@ -18,3 +18,4 @@
 - Rojek custom map navigator reacted to every forward Spherecast hit across 18 studs, making distant NPC traffic trigger premature avoidance/braking; restrict avoidance to a near-field hit and reserve reverse for immediate blockage.
 
 - Rojek native AutoDrive kept withholding throttle because its override required room > speed²/28+22 and stop=false; relax the threshold to 10 studs and allow throttle override for distant detections while preserving near-field braking.
+- Rojek order Auto Nav must not delegate normal order legs to the stock AutoDrive speed planner: it caps desired speed at 34 and slows corners; follow the accepted order's NavigationController waypoints with the same boosted Onyx steering, retaining native AutoDrive only when those waypoints are unavailable.

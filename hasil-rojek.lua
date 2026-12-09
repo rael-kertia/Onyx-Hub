@@ -1,0 +1,2 @@
+-- HASIL DIAGNOSIS ROJEK SIMULATOR
+-- Tempelkan hasil report diagnosis di file ini.

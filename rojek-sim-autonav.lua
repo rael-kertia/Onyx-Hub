@@ -74,12 +74,14 @@ local function applyVehicleBoost(vehicle)
         boostedVehicle = vehicle
         originalVehicleAttributes = {
             EffectiveSpeed = vehicle:GetAttribute("EffectiveSpeed"),
-            EffectiveAcceleration = vehicle:GetAttribute("EffectiveAcceleration")
+            EffectiveAcceleration = vehicle:GetAttribute("EffectiveAcceleration"),
+            EffectiveHandling = vehicle:GetAttribute("EffectiveHandling")
         }
     end
     -- Raise the client-side limits used by the vehicle and Auto Nav controller.
     vehicle:SetAttribute("EffectiveSpeed", maxSpeed)
-    vehicle:SetAttribute("EffectiveAcceleration", 45)
+    vehicle:SetAttribute("EffectiveAcceleration", 65)
+    vehicle:SetAttribute("EffectiveHandling", 8)
 end
 local routeKey = nil
 local progressIndex = 1
@@ -309,7 +311,7 @@ end
 local function followMapNavigation(vehicle, root, points)
     local position = flat(root.Position)
     local index, projected, crossTrack = findProgress(points, position)
-    local lookAhead = math.clamp(18 + measuredSpeed * 0.45, 18, 36)
+    local lookAhead = math.clamp(14 + measuredSpeed * 0.32, 14, 30)
     local targetPoint = pointAlong(points, index, projected, lookAhead)
     local direction = flat(targetPoint - position)
     if direction.Magnitude < 0.5 then
@@ -323,7 +325,7 @@ local function followMapNavigation(vehicle, root, points)
     forward = forward.Unit
     local angle = math.atan2(forward.X * direction.Z - forward.Z * direction.X,
         forward.X * direction.X + forward.Z * direction.Z)
-    local steer = math.clamp(angle * 2.6, -1, 1)
+    local steer = math.clamp(angle * 4.2, -1, 1)
 
     local params = RaycastParams.new()
     params.FilterType = Enum.RaycastFilterType.Exclude
@@ -359,7 +361,7 @@ local function followMapNavigation(vehicle, root, points)
         desiredSpeed = math.min(desiredSpeed, math.max(7, finalDistance * 0.8))
     end
     local throttle = math.clamp(desiredSpeed / math.max(maxSpeed, 1), 0.15, 1)
-    if math.abs(angle) > 0.9 then throttle = math.min(throttle, 0.7) end
+    if math.abs(angle) > 0.9 then throttle = math.min(throttle, 0.88) end
     setInputs(throttle, steer, false)
     return string.format("NAVIGASI AKTIF | %.0f m", finalDistance)
 end
@@ -370,6 +372,9 @@ local function driveStep()
     local order = AppController.CurrentOrder
     local state = AppController.JobState
     local orderActive = hasDrivingOrder(order, state)
+    local orderTarget = orderActive and activeTarget(order, state) or nil
+    local orderRoute = typeof(orderTarget) == "Vector3"
+        and routeSnapshot(orderTarget, order) or nil
     local mapRoute = not orderActive and getNavigationRoute() or nil
 
     if not orderActive and not mapRoute then
@@ -404,10 +409,20 @@ local function driveStep()
     lastSpeedSampleAt = now
 
     if orderActive then
-        -- Native controller handles accepted orders, cars, pedestrians and recovery.
+        if orderRoute then
+            -- Use Onyx waypoint steering for active order legs; the stock controller
+            -- caps desired speed at 34 and applies overly conservative corner speeds.
+            LocalPlayer:SetAttribute("AutoDrive", false)
+            local routeStatus = followMapNavigation(vehicle, root, orderRoute)
+            if state == "ToPickup" then return "ORDER | JEMPUTAN | " .. routeStatus end
+            if state == "ToDropoff" then return "ORDER | TUJUAN | " .. routeStatus end
+            return "ORDER | " .. routeStatus
+        end
+
+        -- Keep the stock controller only as a fallback when the game exposes no order waypoints.
         LocalPlayer:SetAttribute("AutoDrive", true)
-        if state == "ToPickup" then return "ORDER AKTIF | MENUJU PENJEMPUTAN" end
-        if state == "ToDropoff" then return "ORDER AKTIF | MENUJU TUJUAN" end
+        if state == "ToPickup" then return "ORDER AKTIF | MENUJU PENJEMPUTAN (NATIVE)" end
+        if state == "ToDropoff" then return "ORDER AKTIF | MENUJU TUJUAN (NATIVE)" end
         return "ORDER AKTIF | MENUNGGU INTERAKSI"
     end
 

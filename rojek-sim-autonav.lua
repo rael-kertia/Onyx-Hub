@@ -84,8 +84,9 @@ local function applyVehicleBoost(vehicle)
     -- Keep the UI limit in the same native scale; the separate displacement
     -- limiter below enforces the displayed km/h cap.
     vehicle:SetAttribute("EffectiveSpeed", maxSpeed)
-    -- Do not lower/replace native acceleration: that caused severe sluggishness.
-    -- Preserve the bike's native acceleration and handling.
+    -- The native bike acceleration (9.36 in the captured session) is too weak
+    -- for the boosted speed target; raise acceleration while preserving handling.
+    vehicle:SetAttribute("EffectiveAcceleration", 45)
 end
 
 local routeKey = nil
@@ -113,19 +114,23 @@ end
 local function speedLimitedInputs(steer, finalDistance)
     local speedKmh = measuredSpeed * 3.6
     local targetKmh = maxSpeed
-    if finalDistance and finalDistance < 18 then
-        targetKmh = math.min(targetKmh, math.max(12, finalDistance * 0.8 * 3.6))
+    -- Do not crawl toward ordinary intermediate waypoints. Reduce speed only
+    -- in the final few metres of the complete route.
+    if finalDistance and finalDistance < 7 then
+        targetKmh = math.min(targetKmh, math.max(24, finalDistance * 2.2 * 3.6))
     end
 
     local throttle
     local brake = false
-    if speedKmh > targetKmh + 3 then
+    if speedKmh > targetKmh + 8 then
         throttle = 0
         brake = true
     elseif speedKmh >= targetKmh then
         throttle = 0
     else
-        throttle = math.clamp((targetKmh - speedKmh) / 16, 0.12, 1)
+        -- Strong launch torque: displacement sampling is noisy at low speed,
+        -- so avoid tapering the throttle before the target speed is reached.
+        throttle = math.clamp((targetKmh - speedKmh) / 20, 0.65, 1)
     end
     setInputs(throttle, steer, brake)
     return speedKmh

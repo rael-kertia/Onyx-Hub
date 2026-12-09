@@ -402,9 +402,10 @@ local function scan()
     add(lines, state, "PlaceId=" .. game.PlaceId .. " | GameId=" .. game.GameId .. " | JobId=" .. game.JobId)
     add(lines, state, "Player=" .. LocalPlayer.Name .. " | UserId=" .. LocalPlayer.UserId)
     add(lines, state, "READ ONLY: no remotes invoked, no input simulation, no value edits, no movement.")
-    scanModules(lines, state)
+    -- Capture the live seated vehicle before verbose module source can fill the report.
     scanPlayerVehicle(lines, state)
     scanRemoteInventory(lines, state)
+    scanModules(lines, state)
     if state.truncated then
         add(lines, state, "")
         add(lines, state, "[REPORT LIMIT]")

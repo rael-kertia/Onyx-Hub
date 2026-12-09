@@ -37,7 +37,38 @@ end)
 
 local enabled = false
 local alive = true
-local maxSpeed = 48
+local maxSpeed = 100
+local boostedVehicle = nil
+local originalVehicleAttributes = nil
+
+local function restoreVehicleBoost()
+    if boostedVehicle and boostedVehicle.Parent and originalVehicleAttributes then
+        for name, value in pairs(originalVehicleAttributes) do
+            pcall(function() boostedVehicle:SetAttribute(name, value) end)
+        end
+    end
+    boostedVehicle = nil
+    originalVehicleAttributes = nil
+end
+
+local function applyVehicleBoost(vehicle)
+    if boostedVehicle ~= vehicle then
+        restoreVehicleBoost()
+        boostedVehicle = vehicle
+        originalVehicleAttributes = {
+            EffectiveSpeed = vehicle:GetAttribute("EffectiveSpeed"),
+            EffectiveAcceleration = vehicle:GetAttribute("EffectiveAcceleration")
+        }
+    end
+    -- Raise the client-side limits used by the vehicle and Auto Nav controller.
+    if (tonumber(vehicle:GetAttribute("EffectiveSpeed")) or 0) < maxSpeed then
+        vehicle:SetAttribute("EffectiveSpeed", maxSpeed)
+    end
+    local acceleration = tonumber(vehicle:GetAttribute("EffectiveAcceleration")) or 0
+    if acceleration < 28 then
+        vehicle:SetAttribute("EffectiveAcceleration", 28)
+    end
+end
 local routeKey = nil
 local progressIndex = 1
 local lastRootPosition = nil
@@ -238,8 +269,8 @@ local function driveStep()
     -- Reduce speed for corners and the final approach.
     local cornerFactor = math.clamp(1 - math.abs(headingError) * 0.42, 0.48, 1)
     local approachFactor = math.clamp(destinationDistance / 24, 0.35, 1)
-    local targetSpeed = math.min(maxSpeed, tonumber(vehicle:GetAttribute("EffectiveSpeed")) or maxSpeed)
-        * math.min(cornerFactor, approachFactor)
+    applyVehicleBoost(vehicle)
+    local targetSpeed = maxSpeed * math.min(cornerFactor, approachFactor)
 
     -- Stop if the route is obstructed; do not blindly accelerate into traffic.
     local params = RaycastParams.new()
@@ -261,15 +292,15 @@ local function driveStep()
     if speed > targetSpeed + 3 then
         setInputs(0, steer, true)
     else
-        local throttle = math.clamp((targetSpeed - speed + 4) / math.max(maxSpeed, 10), 0.12, 1)
-        setInputs(throttle, math.abs(steer) < 0.035 and 0 or steer, false)
+        -- Keep full throttle until the selected target speed is reached.
+        setInputs(1, math.abs(steer) < 0.035 and 0 or steer, false)
     end
 
     return string.format("%s | %.0f/%.0f | belok %.0f°", label, speed, targetSpeed,
         math.deg(headingError))
 end
 
--- Standalone Onyx dashboard. Palette and hierarchy follow the actual Onyx core.
+-- ONYX HUB compact core-style panel (same visual language as main.lua).
 local guiRoot
 if type(gethui) == "function" then
     local ok, hidden = pcall(gethui)
@@ -291,248 +322,173 @@ local function round(obj, px)
     c.Parent = obj
 end
 
-local function addStroke(obj, color, thickness)
-    local st = Instance.new("UIStroke")
-    st.Color = color
-    st.Thickness = thickness or 1
-    st.Parent = obj
-end
-
-local function makeLabel(parent, name, value, pos, size, font, textSize, color)
-    local obj = Instance.new("TextLabel")
-    obj.Name = name
-    obj.BackgroundTransparency = 1
-    obj.Position = pos
-    obj.Size = size
-    obj.Font = font
-    obj.Text = value
-    obj.TextSize = textSize
-    obj.TextColor3 = color
-    obj.TextXAlignment = Enum.TextXAlignment.Left
-    obj.Parent = parent
-    return obj
-end
-
-local panel = Instance.new("Frame")
-panel.Name = "OnyxDashboard"
-panel.AnchorPoint = Vector2.new(0.5, 0.5)
-panel.Size = UDim2.fromOffset(350, 370)
-panel.Position = UDim2.new(0.5, 0, 0.52, 0)
-panel.BackgroundColor3 = Color3.fromRGB(9, 14, 25)
-panel.BorderSizePixel = 0
-panel.ClipsDescendants = true
-panel.Parent = screen
-round(panel, 13)
-addStroke(panel, Color3.fromRGB(42, 65, 88), 1.4)
-local bgGradient = Instance.new("UIGradient")
-bgGradient.Rotation = 90
-bgGradient.Color = ColorSequence.new({
-    ColorSequenceKeypoint.new(0, Color3.fromRGB(17, 29, 47)),
-    ColorSequenceKeypoint.new(1, Color3.fromRGB(8, 13, 23))
-})
-bgGradient.Parent = panel
+local frame = Instance.new("Frame")
+frame.Name = "Main"
+frame.Size = UDim2.fromOffset(252, 174)
+frame.Position = UDim2.new(1, -266, 0, 95)
+frame.BackgroundColor3 = Color3.fromRGB(15, 23, 42)
+frame.BorderSizePixel = 0
+frame.Active = true
+frame.Parent = screen
+round(frame, 12)
 
 local header = Instance.new("Frame")
 header.Name = "Header"
-header.Size = UDim2.new(1, 0, 0, 48)
-header.BackgroundColor3 = Color3.fromRGB(13, 23, 37)
+header.Size = UDim2.new(1, 0, 0, 43)
+header.BackgroundColor3 = Color3.fromRGB(17, 94, 89)
 header.BorderSizePixel = 0
-header.Parent = panel
+header.Parent = frame
+round(header, 12)
 
-local logo = Instance.new("Frame")
-logo.Size = UDim2.fromOffset(30, 30)
-logo.Position = UDim2.fromOffset(12, 9)
-logo.BackgroundColor3 = Color3.fromRGB(13, 148, 136)
-logo.BorderSizePixel = 0
-logo.Parent = header
-round(logo, 9)
-local logoText = makeLabel(logo, "LogoText", "O", UDim2.fromScale(0, 0),
-    UDim2.fromScale(1, 1), Enum.Font.GothamBlack, 18, Color3.fromRGB(240, 255, 252))
-logoText.TextXAlignment = Enum.TextXAlignment.Center
-makeLabel(header, "Brand", "ONYX", UDim2.fromOffset(51, 6),
-    UDim2.fromOffset(90, 19), Enum.Font.GothamBlack, 14, Color3.fromRGB(238, 244, 255))
-makeLabel(header, "Subtitle", "ROJEK AUTO NAV", UDim2.fromOffset(52, 25),
-    UDim2.fromOffset(140, 13), Enum.Font.GothamBold, 8, Color3.fromRGB(106, 190, 183))
+local title = Instance.new("TextLabel")
+title.Name = "Title"
+title.Size = UDim2.new(1, -76, 0, 21)
+title.Position = UDim2.fromOffset(12, 5)
+title.BackgroundTransparency = 1
+title.Text = "ONYX HUB"
+title.TextColor3 = Color3.fromRGB(240, 253, 250)
+title.TextSize = 14
+title.Font = Enum.Font.GothamBold
+title.TextXAlignment = Enum.TextXAlignment.Left
+title.Parent = header
+
+local subtitle = Instance.new("TextLabel")
+subtitle.Size = UDim2.new(1, -76, 0, 13)
+subtitle.Position = UDim2.fromOffset(12, 24)
+subtitle.BackgroundTransparency = 1
+subtitle.Text = "ROJEK AUTO NAV"
+subtitle.TextColor3 = Color3.fromRGB(153, 246, 228)
+subtitle.TextSize = 8
+subtitle.Font = Enum.Font.GothamBold
+subtitle.TextXAlignment = Enum.TextXAlignment.Left
+subtitle.Parent = header
 
 local minimize = Instance.new("TextButton")
-minimize.Name = "Minimize"
-minimize.Size = UDim2.fromOffset(28, 27)
-minimize.Position = UDim2.new(1, -65, 0, 10)
-minimize.BackgroundColor3 = Color3.fromRGB(31, 49, 66)
+minimize.Name = "MinimizeButton"
+minimize.Size = UDim2.fromOffset(27, 25)
+minimize.Position = UDim2.new(1, -35, 0, 9)
+minimize.BackgroundColor3 = Color3.fromRGB(15, 118, 110)
 minimize.BorderSizePixel = 0
-minimize.Text = "—"
-minimize.TextColor3 = Color3.fromRGB(220, 230, 240)
-minimize.TextSize = 15
-minimize.Font = Enum.Font.GothamBlack
+minimize.Text = "−"
+minimize.TextColor3 = Color3.new(1, 1, 1)
+minimize.TextSize = 17
+minimize.Font = Enum.Font.GothamBold
 minimize.Parent = header
 round(minimize, 7)
 
-local close = Instance.new("TextButton")
-close.Name = "Close"
-close.Size = UDim2.fromOffset(28, 27)
-close.Position = UDim2.new(1, -32, 0, 10)
-close.BackgroundColor3 = Color3.fromRGB(145, 45, 55)
-close.BorderSizePixel = 0
-close.Text = "×"
-close.TextColor3 = Color3.new(1, 1, 1)
-close.TextSize = 18
-close.Font = Enum.Font.GothamBold
-close.Parent = header
-round(close, 7)
-
-local rail = Instance.new("Frame")
-rail.Name = "SideRail"
-rail.Position = UDim2.fromOffset(0, 48)
-rail.Size = UDim2.new(0, 56, 1, -48)
-rail.BackgroundColor3 = Color3.fromRGB(11, 20, 33)
-rail.BorderSizePixel = 0
-rail.Parent = panel
-local railAccent = Instance.new("Frame")
-railAccent.Position = UDim2.fromOffset(0, 12)
-railAccent.Size = UDim2.fromOffset(3, 34)
-railAccent.BackgroundColor3 = Color3.fromRGB(13, 180, 157)
-railAccent.BorderSizePixel = 0
-railAccent.Parent = rail
-round(railAccent, 2)
-local railIcon = makeLabel(rail, "NavigationIcon", "⌖", UDim2.fromOffset(0, 10),
-    UDim2.new(1, 0, 0, 36), Enum.Font.GothamBold, 22, Color3.fromRGB(104, 235, 205))
-railIcon.TextXAlignment = Enum.TextXAlignment.Center
-makeLabel(rail, "ToolsLabel", "TOOLS", UDim2.fromOffset(0, 48),
-    UDim2.new(1, 0, 0, 14), Enum.Font.GothamBold, 7, Color3.fromRGB(100, 125, 148)).TextXAlignment = Enum.TextXAlignment.Center
-
-local content = Instance.new("Frame")
-content.Name = "Content"
-content.Position = UDim2.fromOffset(56, 48)
-content.Size = UDim2.new(1, -56, 1, -48)
-content.BackgroundTransparency = 1
-content.Parent = panel
-
-makeLabel(content, "Eyebrow", "AUTOMATION  /  ROJEK SIMULATOR",
-    UDim2.fromOffset(14, 12), UDim2.new(1, -28, 0, 14),
-    Enum.Font.GothamBold, 8, Color3.fromRGB(106, 190, 183))
-makeLabel(content, "PageTitle", "Auto Navigation",
-    UDim2.fromOffset(14, 29), UDim2.new(1, -28, 0, 25),
-    Enum.Font.GothamBlack, 18, Color3.fromRGB(238, 244, 255))
-makeLabel(content, "Description", "Automatic route following for accepted orders.",
-    UDim2.fromOffset(14, 54), UDim2.new(1, -28, 0, 18),
-    Enum.Font.Gotham, 9, Color3.fromRGB(151, 169, 190))
-
-local hero = Instance.new("Frame")
-hero.Name = "StatusCard"
-hero.Position = UDim2.fromOffset(12, 82)
-hero.Size = UDim2.new(1, -24, 0, 76)
-hero.BackgroundColor3 = Color3.fromRGB(17, 43, 54)
-hero.BorderSizePixel = 0
-hero.Parent = content
-round(hero, 10)
-local heroGradient = Instance.new("UIGradient")
-heroGradient.Color = ColorSequence.new({
-    ColorSequenceKeypoint.new(0, Color3.fromRGB(20, 67, 72)),
-    ColorSequenceKeypoint.new(1, Color3.fromRGB(17, 34, 53))
-})
-heroGradient.Parent = hero
-makeLabel(hero, "StatusCaption", "NAVIGATION STATUS",
-    UDim2.fromOffset(12, 9), UDim2.new(1, -24, 0, 13),
-    Enum.Font.GothamBold, 8, Color3.fromRGB(129, 210, 196))
-local status = makeLabel(hero, "Status", "STANDBY  /  MANUAL ORDER",
-    UDim2.fromOffset(12, 28), UDim2.new(1, -24, 0, 23),
-    Enum.Font.GothamBlack, 11, Color3.fromRGB(238, 244, 255))
-status.TextWrapped = true
-makeLabel(hero, "StatusHint", "Accept or reject every order yourself.",
-    UDim2.fromOffset(12, 54), UDim2.new(1, -24, 0, 13),
-    Enum.Font.Gotham, 8, Color3.fromRGB(166, 194, 201))
-
-local toggle = Instance.new("TextButton")
-toggle.Name = "AutoNavToggle"
-toggle.Position = UDim2.fromOffset(12, 169)
-toggle.Size = UDim2.new(1, -24, 0, 40)
-toggle.BackgroundColor3 = Color3.fromRGB(13, 148, 136)
-toggle.BorderSizePixel = 0
-toggle.Text = "START AUTO NAV"
-toggle.TextColor3 = Color3.fromRGB(245, 255, 253)
-toggle.TextSize = 11
-toggle.Font = Enum.Font.GothamBlack
-toggle.Parent = content
-round(toggle, 9)
-addStroke(toggle, Color3.fromRGB(70, 205, 184), 1)
-
-local speedCard = Instance.new("Frame")
-speedCard.Name = "SpeedCard"
-speedCard.Position = UDim2.fromOffset(12, 220)
-speedCard.Size = UDim2.new(1, -24, 0, 72)
-speedCard.BackgroundColor3 = Color3.fromRGB(14, 25, 40)
-speedCard.BorderSizePixel = 0
-speedCard.Parent = content
-round(speedCard, 9)
-addStroke(speedCard, Color3.fromRGB(42, 65, 88), 1)
-makeLabel(speedCard, "SpeedCaption", "TARGET SPEED LIMIT",
-    UDim2.fromOffset(12, 8), UDim2.fromOffset(145, 13),
-    Enum.Font.GothamBold, 8, Color3.fromRGB(130, 153, 177))
-local speedLabel = makeLabel(speedCard, "SpeedValue", tostring(maxSpeed),
-    UDim2.fromOffset(12, 24), UDim2.fromOffset(100, 33),
-    Enum.Font.GothamBlack, 24, Color3.fromRGB(104, 235, 205))
-makeLabel(speedCard, "SpeedUnit", "STUDS / SEC  •  MAX 60",
-    UDim2.fromOffset(13, 55), UDim2.fromOffset(145, 12),
-    Enum.Font.GothamBold, 7, Color3.fromRGB(100, 125, 148))
-
-local slower = Instance.new("TextButton")
-slower.Name = "SpeedDown"
-slower.Position = UDim2.new(1, -88, 0, 17)
-slower.Size = UDim2.fromOffset(32, 38)
-slower.BackgroundColor3 = Color3.fromRGB(31, 49, 66)
-slower.BorderSizePixel = 0
-slower.Text = "−"
-slower.TextColor3 = Color3.fromRGB(238, 244, 255)
-slower.TextSize = 19
-slower.Font = Enum.Font.GothamBold
-slower.Parent = speedCard
-round(slower, 7)
-
-local faster = Instance.new("TextButton")
-faster.Name = "SpeedUp"
-faster.Position = UDim2.new(1, -48, 0, 17)
-faster.Size = UDim2.fromOffset(36, 38)
-faster.BackgroundColor3 = Color3.fromRGB(13, 148, 136)
-faster.BorderSizePixel = 0
-faster.Text = "+"
-faster.TextColor3 = Color3.fromRGB(245, 255, 253)
-faster.TextSize = 19
-faster.Font = Enum.Font.GothamBold
-faster.Parent = speedCard
-round(faster, 7)
-
-makeLabel(content, "Footer", "ONYX SYSTEMS  •  INDEPENDENT MODULE",
-    UDim2.fromOffset(14, 304), UDim2.new(1, -28, 0, 13),
-    Enum.Font.GothamBold, 7, Color3.fromRGB(76, 112, 133))
-
--- Restore bubble follows Onyx's floating mini-button pattern.
 local miniButton = Instance.new("TextButton")
 miniButton.Name = "OnyxMiniButton"
-miniButton.Size = UDim2.fromOffset(56, 56)
-miniButton.Position = UDim2.new(0, 18, 0.55, 0)
-miniButton.BackgroundColor3 = Color3.fromRGB(12, 24, 40)
+miniButton.Size = UDim2.fromOffset(48, 48)
+miniButton.Position = UDim2.new(1, -62, 0, 95)
+miniButton.BackgroundColor3 = Color3.fromRGB(13, 148, 136)
 miniButton.BorderSizePixel = 0
 miniButton.Text = "ONYX"
-miniButton.TextColor3 = Color3.fromRGB(226, 255, 250)
+miniButton.TextColor3 = Color3.new(1, 1, 1)
 miniButton.TextSize = 10
 miniButton.Font = Enum.Font.GothamBlack
 miniButton.Visible = false
-miniButton.ZIndex = 50
+miniButton.Active = true
 miniButton.Parent = screen
-round(miniButton, 28)
-addStroke(miniButton, Color3.fromRGB(13, 180, 157), 2)
-local miniGradient = Instance.new("UIGradient")
-miniGradient.Rotation = 35
-miniGradient.Color = ColorSequence.new({
-    ColorSequenceKeypoint.new(0, Color3.fromRGB(17, 67, 77)),
-    ColorSequenceKeypoint.new(0.5, Color3.fromRGB(12, 24, 40)),
-    ColorSequenceKeypoint.new(1, Color3.fromRGB(13, 148, 136))
-})
-miniGradient.Parent = miniButton
+round(miniButton, 24)
+
+local function makeButton(name, text, x, y, width, color, height)
+    local b = Instance.new("TextButton")
+    b.Name = name
+    b.Size = UDim2.fromOffset(width, height or 32)
+    b.Position = UDim2.fromOffset(x, y)
+    b.BackgroundColor3 = color
+    b.BorderSizePixel = 0
+    b.TextColor3 = Color3.fromRGB(248, 250, 252)
+    b.TextSize = 10
+    b.Font = Enum.Font.GothamBold
+    b.Text = text
+    b.Parent = frame
+    round(b, 7)
+    return b
+end
+
+local toggle = makeButton("AutoNavToggle", "AUTO NAV: OFF", 12, 53, 228,
+    Color3.fromRGB(127, 29, 29), 34)
+
+local speedCaption = Instance.new("TextLabel")
+speedCaption.Size = UDim2.fromOffset(110, 24)
+speedCaption.Position = UDim2.fromOffset(12, 96)
+speedCaption.BackgroundTransparency = 1
+speedCaption.Text = "SPEED LIMIT"
+speedCaption.TextColor3 = Color3.fromRGB(203, 213, 225)
+speedCaption.TextSize = 9
+speedCaption.Font = Enum.Font.GothamBold
+speedCaption.TextXAlignment = Enum.TextXAlignment.Left
+speedCaption.Parent = frame
+
+local speedLabel = Instance.new("TextLabel")
+speedLabel.Size = UDim2.fromOffset(62, 27)
+speedLabel.Position = UDim2.fromOffset(12, 117)
+speedLabel.BackgroundTransparency = 1
+speedLabel.Text = tostring(maxSpeed)
+speedLabel.TextColor3 = Color3.fromRGB(94, 234, 212)
+speedLabel.TextSize = 20
+speedLabel.Font = Enum.Font.GothamBlack
+speedLabel.TextXAlignment = Enum.TextXAlignment.Left
+speedLabel.Parent = frame
+
+local slower = makeButton("SpeedDown", "−", 166, 108, 32, Color3.fromRGB(51, 65, 85), 34)
+local faster = makeButton("SpeedUp", "+", 204, 108, 36, Color3.fromRGB(15, 118, 110), 34)
+
+local statusPanel = Instance.new("Frame")
+statusPanel.Name = "StatusPanel"
+statusPanel.Size = UDim2.new(1, -24, 0, 22)
+statusPanel.Position = UDim2.fromOffset(12, 145)
+statusPanel.BackgroundColor3 = Color3.fromRGB(30, 41, 59)
+statusPanel.BorderSizePixel = 0
+statusPanel.Parent = frame
+round(statusPanel, 6)
+
+local status = Instance.new("TextLabel")
+status.Name = "Status"
+status.Size = UDim2.new(1, -12, 1, 0)
+status.Position = UDim2.fromOffset(6, 0)
+status.BackgroundTransparency = 1
+status.Text = "STATUS: READY"
+status.TextColor3 = Color3.fromRGB(253, 230, 138)
+status.TextSize = 8
+status.Font = Enum.Font.GothamMedium
+status.TextXAlignment = Enum.TextXAlignment.Left
+status.TextTruncate = Enum.TextTruncate.AtEnd
+status.Parent = statusPanel
 
 local function refreshSpeed()
     speedLabel.Text = tostring(maxSpeed)
 end
+
+local function makeDraggable(object)
+    local dragging = false
+    local dragStart
+    local startPosition
+    object.InputBegan:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.Touch
+            or input.UserInputType == Enum.UserInputType.MouseButton1 then
+            dragging = true
+            dragStart = input.Position
+            startPosition = object.Position
+            input.Changed:Connect(function()
+                if input.UserInputState == Enum.UserInputState.End then dragging = false end
+            end)
+        end
+    end)
+    UserInputService.InputChanged:Connect(function(input)
+        if dragging and (input.UserInputType == Enum.UserInputType.Touch
+            or input.UserInputType == Enum.UserInputType.MouseMovement) then
+            local delta = input.Position - dragStart
+            object.Position = UDim2.new(startPosition.X.Scale,
+                startPosition.X.Offset + delta.X, startPosition.Y.Scale,
+                startPosition.Y.Offset + delta.Y)
+        end
+    end)
+end
+
+makeDraggable(frame)
+makeDraggable(miniButton)
 
 toggle.Activated:Connect(function()
     enabled = not enabled
@@ -543,60 +499,36 @@ toggle.Activated:Connect(function()
         lastRootPosition = nil
         lastSpeedSampleAt = nil
         measuredSpeed = 0
-        toggle.Text = "STOP AUTO NAV"
-        toggle.BackgroundColor3 = Color3.fromRGB(145, 45, 55)
-        status.Text = "INITIALIZING  /  CHECKING ROUTE"
+        toggle.Text = "AUTO NAV: ON"
+        toggle.BackgroundColor3 = Color3.fromRGB(5, 150, 105)
+        status.Text = "STATUS: MENCARI RUTE"
     else
-        toggle.Text = "START AUTO NAV"
-        toggle.BackgroundColor3 = Color3.fromRGB(13, 148, 136)
+        toggle.Text = "AUTO NAV: OFF"
+        toggle.BackgroundColor3 = Color3.fromRGB(127, 29, 29)
         setInputs(0, 0, false)
-        status.Text = "STANDBY  /  MANUAL ORDER"
+        restoreVehicleBoost()
+        status.Text = "STATUS: MANUAL"
     end
 end)
 
 slower.Activated:Connect(function()
-    maxSpeed = math.max(10, maxSpeed - 2)
+    maxSpeed = math.max(20, maxSpeed - 5)
     refreshSpeed()
 end)
+
 faster.Activated:Connect(function()
-    maxSpeed = math.min(60, maxSpeed + 2)
+    maxSpeed = math.min(150, maxSpeed + 5)
     refreshSpeed()
 end)
 
 minimize.Activated:Connect(function()
-    panel.Visible = false
+    frame.Visible = false
     miniButton.Visible = true
 end)
+
 miniButton.Activated:Connect(function()
     miniButton.Visible = false
-    panel.Visible = true
-end)
-
--- Drag the dashboard by its title bar.
-local dragging, dragInput, dragStart, startPosition
-header.InputBegan:Connect(function(input)
-    if input.UserInputType == Enum.UserInputType.MouseButton1
-        or input.UserInputType == Enum.UserInputType.Touch then
-        dragging = true
-        dragStart = input.Position
-        startPosition = panel.Position
-        input.Changed:Connect(function()
-            if input.UserInputState == Enum.UserInputState.End then dragging = false end
-        end)
-    end
-end)
-header.InputChanged:Connect(function(input)
-    if input.UserInputType == Enum.UserInputType.MouseMovement
-        or input.UserInputType == Enum.UserInputType.Touch then
-        dragInput = input
-    end
-end)
-UserInputService.InputChanged:Connect(function(input)
-    if dragging and input == dragInput then
-        local delta = input.Position - dragStart
-        panel.Position = UDim2.new(startPosition.X.Scale, startPosition.X.Offset + delta.X,
-            startPosition.Y.Scale, startPosition.Y.Offset + delta.Y)
-    end
+    frame.Visible = true
 end)
 
 local function cleanup()
@@ -607,12 +539,12 @@ local function cleanup()
         RunService:UnbindFromRenderStep(BIND_NAME)
         renderBound = false
     end
+    restoreVehicleBoost()
     LocalPlayer:SetAttribute("AutoDrive", false)
     setInputs(0, 0, false)
     if screen and screen.Parent then screen:Destroy() end
 end
 
-close.Activated:Connect(cleanup)
 RunService:BindToRenderStep(BIND_NAME, Enum.RenderPriority.Input.Value + 2, function()
     if not alive then return end
     if enabled then
@@ -629,11 +561,11 @@ RunService:BindToRenderStep(BIND_NAME, Enum.RenderPriority.Input.Value + 2, func
             status.TextColor3 = Color3.fromRGB(255, 125, 125)
         end
     else
-        status.Text = "STANDBY  /  MANUAL ORDER"
+        status.Text = "STATUS: MANUAL"
         status.TextColor3 = Color3.fromRGB(205, 215, 225)
     end
 end)
 renderBound = true
 
 refreshSpeed()
-status.Text = "STATUS: SIAP - TERIMA ORDER SECARA MANUAL"
+status.Text = "STATUS: SIAP - TERIMA ORDER MANUAL"

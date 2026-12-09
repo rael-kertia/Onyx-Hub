@@ -1,5 +1,5 @@
 -- ROJEK SIMULATOR - TARGETED GAME LOGIC DIAGNOSTIC
--- Version: 2.0.0
+-- Version: 2.1.0
 -- REPLACES the previous diagnostic; safe to rerun (old panel is removed).
 -- READ ONLY: never invokes remotes, simulates input, edits values, or moves the player.
 -- Purpose: inspect relevant client ModuleScript source and remote call sites when executor decompile() is available.
@@ -205,7 +205,7 @@ end
 
 local function scan()
     local lines = {}
-    add(lines, "ROJEK SIMULATOR TARGETED DIAGNOSTIC | v2.0.0")
+    add(lines, "ROJEK SIMULATOR TARGETED DIAGNOSTIC | v2.1.0")
     add(lines, "UTC=" .. os.date("!%Y-%m-%d %H:%M:%S"))
     add(lines, "PlaceId=" .. game.PlaceId .. " | GameId=" .. game.GameId .. " | JobId=" .. game.JobId)
     add(lines, "Player=" .. LocalPlayer.Name .. " | UserId=" .. LocalPlayer.UserId)
@@ -224,12 +224,7 @@ local function scan()
         add(lines, "Character=NOT SPAWNED")
     end
 
-    scanValues(lines, LocalPlayer:FindFirstChild("leaderstats"), "LEADERSTATS", 80)
-    scanValues(lines, LocalPlayer, "PLAYER REPLICATED VALUES", 220)
-    scanValues(lines, ReplicatedStorage, "REPLICATED STORAGE VALUES", 180)
-    scanRemotes(lines)
-    scanWorld(lines)
-    scanModules(lines)
+    -- Put source extraction first: the previous inventory-first order consumed the 95 KB cap before module source was reached.\n    scanModules(lines)\n\n    scanValues(lines, LocalPlayer:FindFirstChild("leaderstats"), "LEADERSTATS", 40)\n    scanValues(lines, LocalPlayer, "PLAYER REPLICATED VALUES", 80)\n    scanValues(lines, ReplicatedStorage, "REPLICATED STORAGE VALUES", 60)\n    scanRemotes(lines)\n    scanWorld(lines)
 
     add(lines, "")
     add(lines, "[IMPORTANT LIMITS]")
@@ -277,7 +272,7 @@ local function showPanel(message)
     title.Size = UDim2.new(1, -52, 0, 32)
     title.Position = UDim2.fromOffset(12, 7)
     title.BackgroundTransparency = 1
-    title.Text = "ROJEK DIAGNOSTIC v2"
+    title.Text = "ROJEK DIAGNOSTIC v2.1"
     title.TextColor3 = Color3.new(1, 1, 1)
     title.Font = Enum.Font.GothamBold
     title.TextSize = 13
@@ -371,7 +366,9 @@ if ok then
         setclipboard(lastReport)
         return true
     end, false)
-    if not copied then showPanel() end
+    -- Always show the panel so the user can see the scan status and explicitly copy the current report.
+    showPanel(copied and ("Scan v2.1 selesai: " .. #lastReport .. " karakter. Clipboard terisi; tekan COPY REPORT bila perlu.") or
+        ("Scan v2.1 selesai: " .. #lastReport .. " karakter. Clipboard otomatis gagal; tekan COPY REPORT." ))
 else
     lastReport = "DIAGNOSTIC SCAN FAILED: " .. tostring(result)
     showPanel(lastReport)

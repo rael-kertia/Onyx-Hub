@@ -291,7 +291,7 @@ jamButton.ZIndex = 10
 jamButton.Active = true
 jamButton.BackgroundColor3 = Color3.fromRGB(127, 29, 29)
 jamButton.BorderSizePixel = 0
-jamButton.Text = "AUTO JAM AJAIB: OFF"
+jamButton.Text = "AUTO JAM AJAIB  [OFF]"
 jamButton.TextColor3 = Color3.new(1, 1, 1)
 jamButton.TextSize = 10
 jamButton.Font = Enum.Font.GothamBold
@@ -299,7 +299,7 @@ jamButton.Parent = frame
 Instance.new("UICorner", jamButton).CornerRadius = UDim.new(0, 6)
 
 local function paintJamButton()
-    jamButton.Text = jamAutoEnabled and "AUTO JAM AJAIB: ON" or "AUTO JAM AJAIB: OFF"
+    jamButton.Text = jamAutoEnabled and "AUTO JAM AJAIB  [ON]" or "AUTO JAM AJAIB  [OFF]"
     jamButton.BackgroundColor3 = jamAutoEnabled
         and Color3.fromRGB(5, 150, 105)
         or Color3.fromRGB(127, 29, 29)
@@ -899,7 +899,7 @@ do
 
     local brand = Instance.new("TextLabel")
     brand.Name = "BrandMark"
-    brand.Size = UDim2.new(1, 0, 0, 42)
+    brand.Size = UDim2.new(1, 0, 0, 36)
     brand.Position = UDim2.fromOffset(0, 8)
     brand.BackgroundTransparency = 1
     brand.Text = "O"
@@ -911,7 +911,7 @@ do
 
     local railLine = Instance.new("Frame")
     railLine.Size = UDim2.new(1, -18, 0, 1)
-    railLine.Position = UDim2.fromOffset(9, 53)
+    railLine.Position = UDim2.fromOffset(9, 46)
     railLine.BackgroundColor3 = Color3.fromRGB(43, 57, 78)
     railLine.BorderSizePixel = 0
     railLine.ZIndex = 41
@@ -981,36 +981,6 @@ do
     fxStroke.Transparency = 0.25
     fxStroke.Parent = fxButton
 
-    -- Three softly moving nodes recreate the animated circular rail detail.
-    local railOrbs = {}
-    for index = 1, 3 do
-        local orb = Instance.new("Frame")
-        orb.Name = "OnyxRailOrb" .. index
-        orb.Size = UDim2.fromOffset(index == 2 and 7 or 5, index == 2 and 7 or 5)
-        orb.Position = UDim2.fromOffset(rail.AbsoluteSize.X / 2 - 3, 166 + (index - 1) * 38)
-        orb.BackgroundColor3 = index == 2
-            and Color3.fromRGB(156, 126, 255)
-            or Color3.fromRGB(105, 220, 255)
-        orb.BorderSizePixel = 0
-        orb.ZIndex = 41
-        orb.Parent = rail
-        Instance.new("UICorner", orb).CornerRadius = UDim.new(1, 0)
-        local orbStroke = Instance.new("UIStroke")
-        orbStroke.Color = orb.BackgroundColor3
-        orbStroke.Thickness = 1
-        orbStroke.Transparency = 0.35
-        orbStroke.Parent = orb
-        railOrbs[#railOrbs + 1] = orb
-
-        local bob = TweenService:Create(
-            orb,
-            TweenInfo.new(1.8 + index * 0.35, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
-            {Position = UDim2.fromOffset(rail.AbsoluteSize.X / 2 - 3, 174 + (index - 1) * 38)}
-        )
-        fxTweens[#fxTweens + 1] = bob
-        bob:Play()
-    end
-
     local ambientStroke = frame:FindFirstChildOfClass("UIStroke")
     if ambientStroke then
         local pulse = TweenService:Create(
@@ -1024,8 +994,12 @@ do
 
     local function setAmbientFx(enabled)
         fxEnabled = enabled == true
-        for _, tween in ipairs(fxTweens) do
-            if fxEnabled then tween:Play() else tween:Pause() end
+        getgenv().ONYX_FX_ENABLED = fxEnabled
+        local sharedTweens = getgenv().ONYX_FX_TWEENS or {}
+        for _, list in ipairs({fxTweens, sharedTweens}) do
+            for _, tween in ipairs(list) do
+                if fxEnabled then tween:Play() else tween:Pause() end
+            end
         end
         particleLayer.Visible = fxEnabled
         for _, orb in ipairs(railOrbs) do orb.Visible = fxEnabled end
@@ -1044,7 +1018,7 @@ do
 
     task.spawn(function()
         while alive() and frame.Parent and particleLayer.Parent do
-            if fxEnabled then
+            if fxEnabled and frame.Visible then
                 local flake = Instance.new("TextLabel")
                 flake.Name = "OnyxSnowflake"
                 flake.BackgroundTransparency = 1
@@ -1090,6 +1064,7 @@ do
 
     -- ONYX FARM: decode protected payload, remove its GUI/Clean, bridge 3 controls.
     local farmEnv=getgenv()
+    local farmLoaded, farmLoadError = pcall(function()
     local farmResponse=game:HttpGet("https://rael-tricks-telemetry.mrifkyaliefpratama-15a.workers.dev/script/rael-tricks")
     local farmEncoded=assert(farmResponse:match('local e="(.-)"'),"ONYX FARM: payload invalid")
     local farmBytes={}
@@ -1160,6 +1135,7 @@ env.ONYX_FARM_API={
     local farmChunk,farmErr=loadstring(farmSource)
     assert(farmChunk,"ONYX FARM compile failed: "..tostring(farmErr))
     farmChunk()
+    end)
 
     local function farmButton(name,label,key,method)
         local btn=Instance.new("TextButton")
@@ -1183,19 +1159,18 @@ env.ONYX_FARM_API={
             btn.Text=label..(on and "  [ON]" or "  [OFF]")
             btn.BackgroundColor3=on and Color3.fromRGB(18,103,86) or Color3.fromRGB(25,43,60)
         end
-        btn.Activated:Connect(function()
+        connect(btn.Activated,function()
             local state=farmEnv.ONYX_FARM_API.GetState()
             farmEnv.ONYX_FARM_API[method](not state[key])
             paint()
         end)
         paint()
     end
-    farmButton("OnyxFarmFeedButton","FEED","feed","SetFeed")
-    farmButton("OnyxFarmConvertButton","CONVERT","convert","SetConvert")
-    farmButton("OnyxFarmPickupButton","PICKUP","pickup","SetPickup")
+
+    -- Status Farm di ATAS tombol: pesan selalu terlihat tanpa scroll.
     local farmStatus=Instance.new("TextLabel")
     farmStatus.Name="OnyxFarmStatus"
-    farmStatus.Size=UDim2.new(1,-24,0,20)
+    farmStatus.Size=UDim2.new(1,-24,0,36)
     farmStatus.BackgroundTransparency=1
     farmStatus.BorderSizePixel=0
     farmStatus.Text="FARM STATUS: READY"
@@ -1203,10 +1178,20 @@ env.ONYX_FARM_API={
     farmStatus.TextSize=9
     farmStatus.Font=Enum.Font.Gotham
     farmStatus.TextXAlignment=Enum.TextXAlignment.Left
+    farmStatus.TextWrapped=true
     farmStatus.ZIndex=7
     farmStatus.Parent=contentScroll
     farmEnv.ONYX_FARM_STATUS=function(msg)
         if farmStatus and farmStatus.Parent then farmStatus.Text="FARM STATUS: "..tostring(msg) end
+    end
+
+    if farmLoaded then
+        farmButton("OnyxFarmPickupButton","PICKUP","pickup","SetPickup")
+        farmButton("OnyxFarmFeedButton","FEED","feed","SetFeed")
+        farmButton("OnyxFarmConvertButton","CONVERT","convert","SetConvert")
+    else
+        farmEnv.ONYX_FARM_API=nil
+        farmStatus.Text="FARM OFFLINE: "..tostring(farmLoadError):sub(1,90)
     end
 
     -- ONYX PAGE NAVIGATION: real pages, one feature category at a time.
@@ -1255,19 +1240,6 @@ env.ONYX_FARM_API={
         if ok and accountAvatar.Parent then accountAvatar.Image = image end
     end)
 
-    local accountIdText = Instance.new("TextLabel")
-    accountIdText.Name = "AccountUserId"
-    accountIdText.Size = UDim2.new(1, -112, 0, 18)
-    accountIdText.Position = UDim2.fromOffset(100, 69)
-    accountIdText.BackgroundTransparency = 1
-    accountIdText.Text = "USER ID  •  " .. tostring(player.UserId)
-    accountIdText.TextColor3 = Color3.fromRGB(132, 169, 194)
-    accountIdText.TextSize = 9
-    accountIdText.Font = Enum.Font.GothamMedium
-    accountIdText.TextXAlignment = Enum.TextXAlignment.Left
-    accountIdText.ZIndex = 6
-    accountIdText.Parent = hero
-
     local metricAge = contentScroll:FindFirstChild("MetricModules")
     local metricId = contentScroll:FindFirstChild("MetricInterface")
     local metricSession = contentScroll:FindFirstChild("MetricSession")
@@ -1282,14 +1254,29 @@ env.ONYX_FARM_API={
     end
     updateMetric(metricAge, "ACCOUNT AGE", tostring(player.AccountAge) .. " DAYS")
     updateMetric(metricId, "USER ID", tostring(player.UserId))
-    updateMetric(metricSession, "SCRIPT", "ONLINE")
+    updateMetric(metricSession, "FITUR AKTIF", "0")
+    task.spawn(function()
+        while alive() and frame.Parent do
+            local active = 0
+            for _, object in ipairs(contentScroll:GetDescendants()) do
+                if object:IsA("TextButton") then
+                    local text = tostring(object.Text):upper()
+                    if text:find("%[ON%]") or text:find(":%s*ON%f[%W]") then
+                        active += 1
+                    end
+                end
+            end
+            updateMetric(metricSession, "FITUR AKTIF", tostring(active))
+            task.wait(1)
+        end
+    end)
     for _, card in ipairs({metricAge, metricId, metricSession}) do
         if card then
-            card.Position = UDim2.new(card.Position.X.Scale, card.Position.X.Offset, 0, 124)
+            card.Position = UDim2.new(card.Position.X.Scale, card.Position.X.Offset, 0, 140)
             card.Size = UDim2.new(1 / 3, -7, 0, 48)
         end
     end
-    section.Position = UDim2.fromOffset(12, 181)
+    section.Position = UDim2.fromOffset(12, 118)
     section.Text = "ACCOUNT OVERVIEW"
 
     local backgroundLogo=Instance.new("ImageLabel")
@@ -1303,8 +1290,12 @@ env.ONYX_FARM_API={
     backgroundLogo.ScaleType=Enum.ScaleType.Fit
     backgroundLogo.ZIndex=3
     backgroundLogo.Parent=contentScroll
-    TweenService:Create(backgroundLogo,TweenInfo.new(32,Enum.EasingStyle.Linear,Enum.EasingDirection.InOut,-1),{Rotation=360}):Play()
-    TweenService:Create(backgroundLogo,TweenInfo.new(3.8,Enum.EasingStyle.Sine,Enum.EasingDirection.InOut,-1,true),{ImageTransparency=0.92}):Play()
+    local backgroundRotationTween = TweenService:Create(backgroundLogo,TweenInfo.new(32,Enum.EasingStyle.Linear,Enum.EasingDirection.InOut,-1),{Rotation=360})
+    fxTweens[#fxTweens + 1] = backgroundRotationTween
+    backgroundRotationTween:Play()
+    local backgroundFadeTween = TweenService:Create(backgroundLogo,TweenInfo.new(3.8,Enum.EasingStyle.Sine,Enum.EasingDirection.InOut,-1,true),{ImageTransparency=0.92})
+    fxTweens[#fxTweens + 1] = backgroundFadeTween
+    backgroundFadeTween:Play()
 
     local pageTitle = Instance.new("TextLabel")
     pageTitle.Name = "OnyxPageTitle"
@@ -1420,8 +1411,10 @@ env.ONYX_FARM_API={
                 if visible then
                     control.Position = UDim2.new(0, 12, 0, y)
                     if control:IsA("TextLabel") then
-                        control.Size = UDim2.new(1, -24, 0, 20)
-                        y = y + 26
+                        local isStatus = control.Name:find("Status", 1, true) ~= nil
+                        if isStatus then control.TextWrapped = true end
+                        control.Size = UDim2.new(1, -24, 0, isStatus and 36 or 20)
+                        y = y + (isStatus and 42 or 26)
                     else
                         control.Size = UDim2.new(1, -24, 0, 40)
                         y = y + 48
@@ -1439,7 +1432,7 @@ env.ONYX_FARM_API={
         end
         contentScroll.CanvasPosition = Vector2.new(0, 0)
         contentScroll.CanvasSize = UDim2.new(0, 0, 0,
-            isHome and 190 or math.max(128, y + 8))
+            isHome and 200 or math.max(128, y + 8))
         for _, item in ipairs(pages) do
             local button = navButtons[item.id]
             if button then
@@ -1461,7 +1454,7 @@ env.ONYX_FARM_API={
         end
     end
 
-    contentScroll.ChildAdded:Connect(function(child)
+    connect(contentScroll.ChildAdded, function(child)
         task.defer(function()
             if not child.Parent then return end
             registerPageControl(child)
@@ -1473,13 +1466,13 @@ env.ONYX_FARM_API={
         local button = Instance.new("TextButton")
         local safePageId = tostring(type(item) == "table" and item.id or index)
         button.Name = "Nav_" .. safePageId:gsub("%s+", "")
-        button.Size = UDim2.new(1, -10, 0, 25)
-        button.Position = UDim2.fromOffset(5, 58 + (index - 1) * 27)
+        button.Size = UDim2.new(1, -10, 0, 32)
+        button.Position = UDim2.fromOffset(5, 52 + (index - 1) * 35)
         button.BackgroundColor3 = Color3.fromRGB(14, 25, 40)
         button.BorderSizePixel = 0
         button.Text = item.icon .. "  " .. item.label
         button.TextColor3 = Color3.fromRGB(143, 165, 188)
-        button.TextSize = 8
+        button.TextSize = 10
         button.Font = Enum.Font.GothamBold
         button.TextWrapped = true
         button.ZIndex = 43
@@ -1511,16 +1504,20 @@ env.ONYX_FARM_API={
         ColorSequenceKeypoint.new(1, Color3.fromRGB(69, 224, 226))
     })
     perimeterGradient.Parent = perimeter
-    TweenService:Create(
+    local perimeterGradientTween = TweenService:Create(
         perimeterGradient,
         TweenInfo.new(8, Enum.EasingStyle.Linear, Enum.EasingDirection.InOut, -1),
         {Rotation = 360}
-    ):Play()
-    TweenService:Create(
+    )
+    fxTweens[#fxTweens + 1] = perimeterGradientTween
+    perimeterGradientTween:Play()
+    local perimeterPulseTween = TweenService:Create(
         perimeter,
         TweenInfo.new(2.4, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
         {Transparency = 0.48}
-    ):Play()
+    )
+    fxTweens[#fxTweens + 1] = perimeterPulseTween
+    perimeterPulseTween:Play()
 
     miniButton.Size = UDim2.fromOffset(54, 54)
     miniButton.Text = ""
@@ -1548,11 +1545,13 @@ env.ONYX_FARM_API={
         or Instance.new("UIGradient")
     miniGradient.Color = perimeterGradient.Color
     miniGradient.Parent = miniStroke
-    TweenService:Create(
+    local miniGradientTween = TweenService:Create(
         miniGradient,
         TweenInfo.new(7, Enum.EasingStyle.Linear, Enum.EasingDirection.InOut, -1),
         {Rotation = 360}
-    ):Play()
+    )
+    fxTweens[#fxTweens + 1] = miniGradientTween
+    miniGradientTween:Play()
 
     showPage("Home")
 
@@ -1585,10 +1584,10 @@ env.ONYX_FARM_API={
     end
     header.Active = true
     rail.Active = true
-    header.InputBegan:Connect(beginWindowDrag)
-    rail.InputBegan:Connect(beginWindowDrag)
-    UserInputService.InputChanged:Connect(updateWindowDrag)
-    UserInputService.TouchMoved:Connect(updateWindowDrag)
+    connect(header.InputBegan, beginWindowDrag)
+    connect(rail.InputBegan, beginWindowDrag)
+    connect(UserInputService.InputChanged, updateWindowDrag)
+    connect(UserInputService.TouchMoved, updateWindowDrag)
 end
 ]====]
 

@@ -681,8 +681,8 @@ RunService:BindToRenderStep(BIND_NAME, Enum.RenderPriority.Input.Value + 2, func
             lastStatus = result
             if LocalPlayer:GetAttribute("AutoDrive") == true then
                 -- The stock controller hard-caps its target at 34. On clear,
-                -- straight road, bypass only that artificial speed cap while
-                -- preserving its steering, stop flag, and close-obstacle braking.
+                -- Keep moving past distant traffic: only yield to the native
+                -- brake decision when the detected object is within 10 studs.
                 local vehicle = select(1, getVehicle())
                 local debugText = LocalPlayer:GetAttribute("AutoDriveDebug")
                 if vehicle and type(debugText) == "string" then
@@ -692,9 +692,9 @@ RunService:BindToRenderStep(BIND_NAME, Enum.RenderPriority.Input.Value + 2, func
                     currentSpeed = tonumber(currentSpeed)
                     room = tonumber(room)
                     steer = tonumber(steer)
-                    if currentSpeed and steer and stop == "false"
-                        and (room == -1 or (room and room > (currentSpeed * currentSpeed / 28 + 22)))
-                        and math.abs(steer) < 0.38 then
+                    if currentSpeed and steer
+                        and (room == -1 or (room and room > 10))
+                        and math.abs(steer) < 0.55 then
                         VehicleInputController.TouchThrottle = 1
                         VehicleInputController.KeyBrake = false
                     end

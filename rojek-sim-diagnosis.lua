@@ -265,48 +265,139 @@ end
 
 local function scanPlayerVehicle(lines, state)
     add(lines, state, "")
-    add(lines, state, "[AUTODRIVE PLAYER/VEHICLE STATE - READ ONLY]")
+    add(lines, state, "[LIVE SEATED VEHICLE STATE - READ ONLY]")
     add(lines, state, "Player AutoDrive attribute=" .. tostring(LocalPlayer:GetAttribute("AutoDrive")))
-    local character = LocalPlayer.Character
-    if character then
-        add(lines, state, "Character=" .. pathOf(character))
-        add(lines, state, "Character AutoDrive attribute=" .. tostring(character:GetAttribute("AutoDrive")))
-        local humanoid = character:FindFirstChildOfClass("Humanoid")
-        local root = character:FindFirstChild("HumanoidRootPart")
-        if humanoid then
-            add(lines, state, "Humanoid Sit=" .. tostring(humanoid.Sit)
-                .. " WalkSpeed=" .. tostring(humanoid.WalkSpeed)
-                .. " Health=" .. tostring(humanoid.Health))
-        end
-        if root then add(lines, state, "RootPosition=" .. stringify(root.Position)) end
-    else
-        add(lines, state, "Character=NOT SPAWNED")
-    end
 
-    local runtime = Workspace:FindFirstChild("RojekRuntime")
-    local vehicles = runtime and runtime:FindFirstChild("Vehicles")
-    local motor = vehicles and vehicles:FindFirstChild("Motor_" .. tostring(LocalPlayer.UserId))
-    if not motor then
-        add(lines, state, "Own motor model not found at RojekRuntime.Vehicles.Motor_<UserId>.")
+    local character = LocalPlayer.Character
+    if not character then
+        add(lines, state, "Character=NOT SPAWNED")
+        add(lines, state, "ACTION=Spawn character, sit on your motor, then press SCAN ULANG.")
         return
     end
-    add(lines, state, "OwnMotor=" .. pathOf(motor) .. " | Class=" .. motor.ClassName)
-    for key, value in pairs(safe(function() return motor:GetAttributes() end, {})) do
-        add(lines, state, "Motor Attribute " .. key .. "=" .. stringify(value))
+
+    local humanoid = character:FindFirstChildOfClass("Humanoid")
+    local root = character:FindFirstChild("HumanoidRootPart")
+    if humanoid then
+        add(lines, state, "Humanoid Sit=" .. tostring(humanoid.Sit)
+            .. " | SeatPart=" .. (humanoid.SeatPart and pathOf(humanoid.SeatPart) or "nil")
+            .. " | WalkSpeed=" .. tostring(humanoid.WalkSpeed)
+            .. " | Health=" .. tostring(humanoid.Health))
     end
-    for _, child in ipairs(motor:GetDescendants()) do
-        if child:IsA("VehicleSeat") or child:IsA("Seat") or child:IsA("VehicleController") then
-            add(lines, state, "Motor component=" .. child.ClassName .. " | " .. pathOf(child))
-            for key, value in pairs(safe(function() return child:GetAttributes() end, {})) do
-                add(lines, state, "  Attribute " .. key .. "=" .. stringify(value))
+    if root then
+        add(lines, state, "CharacterRoot Position=" .. stringify(root.Position)
+            .. " | AssemblyLinearVelocity=" .. stringify(root.AssemblyLinearVelocity))
+    end
+
+    local seatPart = humanoid and humanoid.SeatPart
+    if not seatPart then
+        add(lines, state, "SEATED_VEHICLE=NOT FOUND")
+        add(lines, state, "ACTION=Sit directly on the Rojek motor seat, keep the motor spawned, then press SCAN ULANG.")
+        return
+    end
+
+    add(lines, state, "SEAT_PART=" .. pathOf(seatPart) .. " | Class=" .. seatPart.ClassName)
+    local vehicleModel = seatPart:FindFirstAncestorOfClass("Model")
+    local parent = seatPart.Parent
+    if parent and parent:IsA("Model") then
+        vehicleModel = parent
+    end
+    if not vehicleModel then
+        add(lines, state, "VEHICLE_MODEL=No Model ancestor found for SeatPart.")
+        return
+    end
+
+    add(lines, state, "VEHICLE_MODEL=" .. pathOf(vehicleModel)
+        .. " | PrimaryPart=" .. (vehicleModel.PrimaryPart and pathOf(vehicleModel.PrimaryPart) or "nil"))
+    local function emitAttributes(label, object)
+        local attributes = safe(function() return object:GetAttributes() end, {})
+        local keys = {}
+        for key in pairs(attributes) do keys[#keys + 1] = key end
+        table.sort(keys)
+        if #keys == 0 then
+            add(lines, state, label .. " Attributes=(none)")
+        else
+            for _, key in ipairs(keys) do
+                add(lines, state, label .. " Attribute " .. key .. "=" .. stringify(attributes[key]))
             end
         end
     end
+
+    emitAttributes("PLAYER", LocalPlayer)
+    emitAttributes("VEHICLE", vehicleModel)
+    emitAttributes("SEAT", seatPart)
+
+    local function emitPart(label, part)
+        add(lines, state, label .. " | " .. pathOf(part)
+            .. " | Anchored=" .. tostring(part.Anchored)
+            .. " | Mass=" .. string.format("%.3f", safe(function() return part.AssemblyMass end, 0))
+            .. " | AssemblyLinearVelocity=" .. stringify(part.AssemblyLinearVelocity)
+            .. " | AssemblyAngularVelocity=" .. stringify(part.AssemblyAngularVelocity)
+            .. " | CanCollide=" .. tostring(part.CanCollide))
+    end
+
+    if seatPart:IsA("BasePart") then emitPart("SEAT_PHYSICS", seatPart) end
+    if vehicleModel.PrimaryPart then emitPart("PRIMARY_PART_PHYSICS", vehicleModel.PrimaryPart) end
+
+    local partCount, scriptCount, valueCount = 0, 0, 0
+    add(lines, state, "[VEHICLE DESCENDANTS - CLASSES, PHYSICS, VALUES]")
+    for _, obj in ipairs(vehicleModel:GetDescendants()) do
+        if obj:IsA("BasePart") then
+            partCount = partCount + 1
+            if partCount <= 45 then
+                emitPart("PART_" .. partCount, obj)
+                emitAttributes("PART_" .. partCount, obj)
+            end
+        elseif obj:IsA("Constraint") or obj:IsA("BodyMover") or obj:IsA("WeldConstraint")
+            or obj:IsA("Motor6D") or obj:IsA("Attachment") then
+            add(lines, state, "COMPONENT | " .. obj.ClassName .. " | " .. pathOf(obj))
+        elseif obj:IsA("ValueBase") then
+            valueCount = valueCount + 1
+            if valueCount <= 40 then
+                add(lines, state, "VALUE | " .. obj.ClassName .. " | " .. pathOf(obj)
+                    .. " | Value=" .. stringify(obj.Value))
+            end
+        elseif obj:IsA("Script") or obj:IsA("LocalScript") or obj:IsA("ModuleScript") then
+            scriptCount = scriptCount + 1
+            if scriptCount <= 35 then
+                add(lines, state, "SCRIPT_OBJECT | " .. obj.ClassName .. " | " .. pathOf(obj))
+            end
+        end
+        if state.truncated then break end
+    end
+    add(lines, state, "Vehicle descendant totals: BaseParts=" .. partCount
+        .. " | ValueBases=" .. valueCount .. " | ScriptObjects=" .. scriptCount)
+    if partCount > 45 then add(lines, state, "NOTE=Only first 45 BaseParts were emitted.") end
+    if valueCount > 40 then add(lines, state, "NOTE=Only first 40 ValueBases were emitted.") end
+    if scriptCount > 35 then add(lines, state, "NOTE=Only first 35 script objects were emitted.") end
+
+    local runtime = Workspace:FindFirstChild("RojekRuntime")
+    local vehicles = runtime and runtime:FindFirstChild("Vehicles")
+    add(lines, state, "[RUNTIME CROSS-CHECK]")
+    add(lines, state, "RojekRuntime=" .. (runtime and pathOf(runtime) or "not found"))
+    add(lines, state, "VehiclesFolder=" .. (vehicles and pathOf(vehicles) or "not found"))
+    if vehicles then
+        local matching = 0
+        for _, obj in ipairs(vehicles:GetChildren()) do
+            if obj:IsA("Model") then
+                local isSeatAncestor = seatPart:IsDescendantOf(obj)
+                local isNamedForPlayer = obj.Name == "Motor_" .. tostring(LocalPlayer.UserId)
+                if isSeatAncestor or isNamedForPlayer then
+                    matching = matching + 1
+                    add(lines, state, "MATCHING_RUNTIME_MODEL=" .. pathOf(obj)
+                        .. " | SeatAncestor=" .. tostring(isSeatAncestor)
+                        .. " | UserMotorName=" .. tostring(isNamedForPlayer))
+                    emitAttributes("RUNTIME_MODEL", obj)
+                end
+            end
+        end
+        add(lines, state, "Matching runtime models=" .. matching)
+    end
+    add(lines, state, "INSTRUCTION=Run one scan while stationary and another while accelerating forward; compare AssemblyLinearVelocity and EffectiveSpeed.")
 end
 
 local function scan()
     local lines, state = {}, { size = 0, truncated = false }
-    add(lines, state, "ROJEK SIMULATOR DEEP TARGETED DIAGNOSTIC | v3.0.0")
+    add(lines, state, "ROJEK SIMULATOR DEEP TARGETED DIAGNOSTIC | v4.0.0")
     add(lines, state, "UTC=" .. os.date("!%Y-%m-%d %H:%M:%S"))
     add(lines, state, "PlaceId=" .. game.PlaceId .. " | GameId=" .. game.GameId .. " | JobId=" .. game.JobId)
     add(lines, state, "Player=" .. LocalPlayer.Name .. " | UserId=" .. LocalPlayer.UserId)
@@ -359,7 +450,7 @@ local function showPanel(message)
     title.Size = UDim2.new(1, -52, 0, 32)
     title.Position = UDim2.fromOffset(12, 7)
     title.BackgroundTransparency = 1
-    title.Text = "ROJEK DIAGNOSTIC v3.0"
+    title.Text = "ROJEK DIAGNOSTIC v4.0"
     title.TextColor3 = Color3.new(1, 1, 1)
     title.Font = Enum.Font.GothamBold
     title.TextSize = 13
@@ -453,8 +544,8 @@ if ok then
         setclipboard(lastReport)
         return true
     end, false)
-    showPanel(copied and ("Scan v3.0 selesai: " .. #lastReport .. " karakter. Clipboard terisi; tekan COPY REPORT bila perlu.")
-        or ("Scan v3.0 selesai: " .. #lastReport .. " karakter. Tekan COPY REPORT untuk menyalin."))
+    showPanel(copied and ("Scan v4.0 selesai: " .. #lastReport .. " karakter. Clipboard terisi; tekan COPY REPORT bila perlu.")
+        or ("Scan v4.0 selesai: " .. #lastReport .. " karakter. Tekan COPY REPORT untuk menyalin."))
 else
     lastReport = "DIAGNOSTIC SCAN FAILED: " .. tostring(result)
     showPanel(lastReport)

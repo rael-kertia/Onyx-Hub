@@ -1,5 +1,5 @@
 -- ROJEK SIMULATOR - DEEP TARGETED DIAGNOSTIC
--- Version: 5.0.0
+-- Version: 5.1.0
 -- Replaces the previous diagnostic; safe to rerun (old panel is removed).
 -- READ ONLY: never invokes remotes, simulates input, edits values, or moves the player.
 -- Captures complete source for compact order/drive controllers and focused call-site excerpts
@@ -463,7 +463,7 @@ end
 
 local function scan()
     local lines, state = {}, { size = 0, truncated = false }
-    add(lines, state, "ROJEK SIMULATOR DEEP TARGETED DIAGNOSTIC | v5.0.0")
+    add(lines, state, "ROJEK SIMULATOR DEEP TARGETED DIAGNOSTIC | v5.1.0")
     add(lines, state, "UTC=" .. os.date("!%Y-%m-%d %H:%M:%S"))
     add(lines, state, "PlaceId=" .. game.PlaceId .. " | GameId=" .. game.GameId .. " | JobId=" .. game.JobId)
     add(lines, state, "Player=" .. LocalPlayer.Name .. " | UserId=" .. LocalPlayer.UserId)

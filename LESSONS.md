@@ -3,3 +3,4 @@
 - Rojek diagnostic v2 placed verbose object inventories before module-source extraction, exhausting the 95 KB report limit; prioritize targeted ModuleScript source and keep inventories compact.
 - Rojek vehicle diagnosis must resolve the live vehicle from `Humanoid.SeatPart` and its Model ancestor; a guessed `RojekRuntime.Vehicles.Motor_<UserId>` path can miss the actual seated motor.
 - Rojek diagnostic output kept stale v5.0 labels and scanned bootstrap after verbose collectors; centralize the visible version at v5.2 and run bootstrap first to preserve initialization evidence.
+- Rojek auto-navigation controls were registered on Onyx FeatureScroll but hidden on the Home page; resolve the actual PlayerGui root and activate Nav_Automation after ChildAdded registration.

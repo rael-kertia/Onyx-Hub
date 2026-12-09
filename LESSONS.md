@@ -9,3 +9,4 @@
 - A disabled Rojek Auto Nav must not write throttle or brake every frame; only neutralize its own input once when switching off, otherwise manual driving is overridden.
 - Rojek Auto Nav speed control must not clamp its target to the vehicle's original `EffectiveSpeed`; apply a temporary client-side speed/acceleration override while enabled and restore the original attributes when disabled.
 - Rojek Auto Nav obstacle handling must not brake indefinitely on a forward ray hit; probe both sides with Spherecast, steer toward the clearer lane, and use timed reverse recovery when blocked or stalled.
+- Rojek Auto Nav must not disable the initialized native AutoDriveController for traffic handling; delegate vehicle routing, car/pedestrian detection, and idle RoadGraph wandering to it, and use the game's SpawnMotor action plus the owned DriverSeat for auto-mounting.

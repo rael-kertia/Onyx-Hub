@@ -202,193 +202,86 @@ local function findProgress(points, position)
     return progressIndex, bestPoint, bestDistance
 end
 
+local spawnRequestedAt = 0
+local lastSeatAttempt = 0
+
+local function findOwnedMotor()
+    local runtime = workspace:FindFirstChild("RojekRuntime")
+    local vehicles = runtime and runtime:FindFirstChild("Vehicles")
+    local model = vehicles and vehicles:FindFirstChild("Motor_" .. tostring(LocalPlayer.UserId))
+    if model and model:IsA("Model") and model.PrimaryPart then
+        return model
+    end
+    return nil
+end
+
+local function autoRideStep()
+    local character = LocalPlayer.Character
+    local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+    if not humanoid then
+        return false, "MENUNGGU KARAKTER"
+    end
+    if humanoid.SeatPart then
+        return true, "MOTOR TERDETEKSI"
+    end
+
+    local motor = findOwnedMotor()
+    if not motor then
+        local now = os.clock()
+        if now - spawnRequestedAt >= 8 then
+            spawnRequestedAt = now
+            local ok, err = pcall(function()
+                AppController.InvokeAction("SpawnMotor", {})
+            end)
+            if not ok then
+                return false, "GAGAL SPAWN MOTOR: " .. tostring(err)
+            end
+        end
+        return false, "MEMANGGIL MOTOR SENDIRI"
+    end
+
+    local driverSeat = motor:FindFirstChild("DriverSeat", true)
+    if not driverSeat or not (driverSeat:IsA("VehicleSeat") or driverSeat:IsA("Seat")) then
+        return false, "MENUNGGU DRIVER SEAT"
+    end
+
+    local now = os.clock()
+    if now - lastSeatAttempt >= 1 then
+        lastSeatAttempt = now
+        pcall(function()
+            driverSeat:Sit(humanoid)
+        end)
+    end
+    return false, "OTOMATIS NAIK MOTOR"
+end
+
 local function driveStep()
     if not enabled or not alive then
         return "NONAKTIF"
     end
 
-    -- The stock controller is disabled while this controller owns the inputs.
-    if LocalPlayer:GetAttribute("AutoDrive") ~= false then
+    local seated, rideStatus = autoRideStep()
+    if not seated then
         LocalPlayer:SetAttribute("AutoDrive", false)
+        return rideStatus
+    end
+
+    -- Delegate steering, traffic simulation, pedestrian detection, obstacle
+    -- recovery, order routing and idle wandering to the game's initialized
+    -- AutoDriveController. Never call Init a second time.
+    if LocalPlayer:GetAttribute("AutoDrive") ~= true then
+        LocalPlayer:SetAttribute("AutoDrive", true)
     end
 
     local order = AppController.CurrentOrder
     local state = AppController.JobState
-    local target, label, mode = activeTarget(order, state)
-    if mode == "hold" then
-        stopDrive()
-        return label
-    end
-    if not target or typeof(target) ~= "Vector3" then
-        setInputs(0, 0, false)
-        return label
+    if order and (state == "ToPickup" or state == "ToDropoff") then
+        return state == "ToPickup" and "NAVIGASI KE PENJEMPUTAN" or "NAVIGASI KE TUJUAN"
     end
 
-    local vehicle, root = getVehicle()
-    if not vehicle then
-        setInputs(0, 0, false)
-        return "NAIK MOTOR TERLEBIH DAHULU"
-    end
-
-    local points = routeSnapshot(target, order)
-    if not points then
-        stopDrive()
-        return "MENUNGGU RUTE JALAN"
-    end
-
-    local position = flat(root.Position)
-    local destinationDistance = (flat(target) - position).Magnitude
-    if destinationDistance <= 5 then
-        stopDrive()
-        return "TIBA DI TITIK"
-    end
-
-    local index, projected, crossTrack = findProgress(points, position)
-    -- Chassis pada kendaraan game ini dapat Anchored; AssemblyLinearVelocity
-    -- tidak selalu mencerminkan gerak. Ukur perpindahan PrimaryPart langsung.
-    local now = os.clock()
-    if lastRootPosition and lastSpeedSampleAt and now > lastSpeedSampleAt then
-        local deltaTime = now - lastSpeedSampleAt
-        local instantaneous = (position - lastRootPosition).Magnitude / deltaTime
-        measuredSpeed = measuredSpeed + (instantaneous - measuredSpeed) * math.clamp(deltaTime * 5, 0, 1)
-    else
-        measuredSpeed = 0
-    end
-    lastRootPosition = position
-    lastSpeedSampleAt = now
-    local speed = measuredSpeed
-    local lookAhead = math.clamp(8 + speed * 0.55, 9, 20)
-    local aimPoint, pathDirection = pointAlong(points, index, projected, lookAhead)
-
-    local forward = flat(root.CFrame.LookVector)
-    if forward.Magnitude < 0.01 then
-        stopDrive()
-        return "ARAH MOTOR TIDAK TERBACA"
-    end
-    forward = forward.Unit
-
-    local toAim = aimPoint - position
-    if toAim.Magnitude < 0.5 then toAim = pathDirection end
-    local desired = toAim.Unit
-    local cross = forward.X * desired.Z - forward.Z * desired.X
-    local dot = math.clamp(forward:Dot(desired), -1, 1)
-    local headingError = math.atan2(cross, dot)
-
-    -- Progressive steering with a small cross-track correction; clamp to avoid snap turns.
-    local crossTrackCorrection = math.clamp(crossTrack * 0.025, 0, 0.35)
-    local steer = math.clamp(headingError * 1.45, -1, 1)
-    if crossTrack > 3 then
-        steer = math.clamp(steer + math.sign(cross) * crossTrackCorrection, -1, 1)
-    end
-
-    -- Reduce speed for corners and the final approach.
-    local cornerFactor = math.clamp(1 - math.abs(headingError) * 0.42, 0.48, 1)
-    local approachFactor = math.clamp(destinationDistance / 24, 0.35, 1)
-    applyVehicleBoost(vehicle)
-    local targetSpeed = maxSpeed * math.min(cornerFactor, approachFactor)
-
-    -- Probe the lane with a sphere (the stock game controller uses the same
-    -- radius/height), then choose the side with more clearance instead of idling.
-    local params = RaycastParams.new()
-    params.FilterType = Enum.RaycastFilterType.Exclude
-    local exclusions = {vehicle, workspace.Terrain}
-    if LocalPlayer.Character then exclusions[#exclusions + 1] = LocalPlayer.Character end
-    local runtime = workspace:FindFirstChild("RojekRuntime")
-    if runtime then
-        local orderProps = runtime:FindFirstChild("OrderProps")
-        local customers = runtime:FindFirstChild("Customers")
-        if orderProps then exclusions[#exclusions + 1] = orderProps end
-        if customers then exclusions[#exclusions + 1] = customers end
-    end
-    params.FilterDescendantsInstances = exclusions
-
-    local probeDistance = math.clamp(speed * 0.65 + 10, 14, 30)
-    local castOrigin = root.Position + Vector3.new(0, 2.4, 0)
-    local right = Vector3.new(-forward.Z, 0, forward.X)
-    local frontHit = workspace:Spherecast(castOrigin + forward * 1.5, 1.7,
-        forward * probeDistance, params)
-    local blockedDistance = math.huge
-    if frontHit and frontHit.Normal.Y < 0.7
-        and frontHit.Instance.Transparency < 0.95 then
-        blockedDistance = frontHit.Distance
-    end
-
-    local function sideClearance(side)
-        local direction = (forward * 0.72 + right * side * 0.69).Unit
-        local hit = workspace:Spherecast(castOrigin + direction * 1.5, 1.35,
-            direction * 12, params)
-        if not hit or hit.Normal.Y >= 0.7 or hit.Instance.Transparency >= 0.95 then
-            return 12
-        end
-        return hit.Distance
-    end
-
-    local avoidanceActive = os.clock() < avoidUntil
-    if blockedDistance < 12 and not avoidanceActive then
-        local leftClear = sideClearance(-1)
-        local rightClear = sideClearance(1)
-        if math.max(leftClear, rightClear) >= 4.5 then
-            avoidSide = rightClear >= leftClear and 1 or -1
-            avoidUntil = os.clock() + 1.15
-            avoidanceActive = true
-        else
-            reverseUntil = math.max(reverseUntil, os.clock() + 1.1)
-        end
-    end
-
-    if avoidanceActive then
-        local lateralAim = (forward * 0.55 + right * avoidSide * 0.9).Unit
-        local avoidCross = forward.X * lateralAim.Z - forward.Z * lateralAim.X
-        steer = math.clamp(math.atan2(avoidCross, forward:Dot(lateralAim)) * 1.8, -1, 1)
-        targetSpeed = math.min(targetSpeed, 13)
-    end
-
-    -- Detect a genuine stall. Reverse briefly, then retry with the opposite
-    -- steering bias; this mirrors the recovery behavior in the game's controller.
-    if speed < 1.1 and targetSpeed > 6 and destinationDistance > 10 then
-        lowProgressSince = lowProgressSince or now
-        if now - lowProgressSince > 1.8 and now >= reverseUntil then
-            reverseUntil = now + 1.25
-            avoidUntil = now + 2.6
-            if avoidSide == 0 then
-                local leftClear = sideClearance(-1)
-                local rightClear = sideClearance(1)
-                avoidSide = rightClear >= leftClear and 1 or -1
-            else
-                avoidSide = -avoidSide
-            end
-            lowProgressSince = now
-        end
-    else
-        lowProgressSince = nil
-    end
-
-    if now < reverseUntil then
-        -- VehicleInputController accepts negative TouchThrottle for reverse.
-        setInputs(-0.3, math.clamp(-steer, -0.8, 0.8), false)
-        return "TERHALANG - MUNDUR & CARI JALAN"
-    end
-
-    if blockedDistance < 5 and not avoidanceActive then
-        -- A close obstacle with no safe side: reverse/reposition, never wait forever.
-        reverseUntil = now + 1
-        setInputs(-0.3, 0.35, false)
-        return "JALAN TERTUTUP - MUNDUR"
-    end
-
-    if blockedDistance < math.huge then
-        targetSpeed = math.min(targetSpeed, math.clamp((blockedDistance - 3) * 2.2, 6, 18))
-    end
-
-    if speed > targetSpeed + 3 then
-        setInputs(0, steer, true)
-    else
-        setInputs(1, math.abs(steer) < 0.035 and 0 or steer, false)
-    end
-
-    local obstacleStatus = avoidanceActive and " | MENGHINDAR" or ""
-    return string.format("%s | %.0f/%.0f | belok %.0f°%s", label, speed, targetSpeed,
-        math.deg(headingError), obstacleStatus)
+    -- With no accepted order, the stock controller computes and follows its
+    -- own RoadGraph wander route rather than leaving the vehicle idle.
+    return "JELAJAH OTOMATIS - MENJELAJAHI RUTE JALAN"
 end
 
 -- ONYX HUB compact core-style panel (same visual language as main.lua).
@@ -584,7 +477,7 @@ makeDraggable(miniButton)
 toggle.Activated:Connect(function()
     enabled = not enabled
     if enabled then
-        LocalPlayer:SetAttribute("AutoDrive", false)
+        LocalPlayer:SetAttribute("AutoDrive", true)
         routeKey = nil
         progressIndex = 1
         lastRootPosition = nil
@@ -596,10 +489,11 @@ toggle.Activated:Connect(function()
         avoidSide = 0
         toggle.Text = "AUTO NAV: ON"
         toggle.BackgroundColor3 = Color3.fromRGB(5, 150, 105)
-        status.Text = "STATUS: MENCARI RUTE"
+        status.Text = "STATUS: MENYIAPKAN MOTOR"
     else
         toggle.Text = "AUTO NAV: OFF"
         toggle.BackgroundColor3 = Color3.fromRGB(127, 29, 29)
+        LocalPlayer:SetAttribute("AutoDrive", false)
         setInputs(0, 0, false)
         restoreVehicleBoost()
         status.Text = "STATUS: MANUAL"
@@ -652,6 +546,12 @@ RunService:BindToRenderStep(BIND_NAME, Enum.RenderPriority.Input.Value + 2, func
         local ok, result = pcall(driveStep)
         if ok then
             lastStatus = result
+            if LocalPlayer:GetAttribute("AutoDrive") == true then
+                local throttle = VehicleInputController.TouchThrottle or 0
+                if throttle > 0 then
+                    VehicleInputController.TouchThrottle = math.clamp(throttle * 2.8, 0, 1)
+                end
+            end
             status.Text = "STATUS: " .. result
             status.TextColor3 = result:find("TERHALANG", 1, true)
                 and Color3.fromRGB(245, 190, 100)

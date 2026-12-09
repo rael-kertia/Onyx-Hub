@@ -478,9 +478,10 @@ local function scan()
         end
     end
 
+    -- Bootstrap must run first so verbose vehicle/module output cannot crowd it out.
+    runStage("CLIENT BOOTSTRAP", scanClientBootstrap)
     runStage("LIVE VEHICLE", scanPlayerVehicle)
     runStage("REMOTE INVENTORY", scanRemoteInventory)
-    runStage("CLIENT BOOTSTRAP", scanClientBootstrap)
     runStage("MODULE SOURCE", scanModules)
     if state.truncated then
         add(lines, state, "")
@@ -527,7 +528,7 @@ local function showPanel(message)
     title.Size = UDim2.new(1, -52, 0, 32)
     title.Position = UDim2.fromOffset(12, 7)
     title.BackgroundTransparency = 1
-    title.Text = "ROJEK DIAGNOSTIC v5.0"
+    title.Text = "ROJEK DIAGNOSTIC v5.2"
     title.TextColor3 = Color3.new(1, 1, 1)
     title.Font = Enum.Font.GothamBold
     title.TextSize = 13
@@ -621,8 +622,8 @@ if ok then
         setclipboard(lastReport)
         return true
     end, false)
-    showPanel(copied and ("Scan v5.0 selesai: " .. #lastReport .. " karakter. Clipboard terisi; tekan COPY REPORT bila perlu.")
-        or ("Scan v5.0 selesai: " .. #lastReport .. " karakter. Tekan COPY REPORT untuk menyalin."))
+    showPanel(copied and ("Scan v5.2 selesai: " .. #lastReport .. " karakter. Clipboard terisi; tekan COPY REPORT bila perlu.")
+        or ("Scan v5.2 selesai: " .. #lastReport .. " karakter. Tekan COPY REPORT untuk menyalin."))
 else
     lastReport = "DIAGNOSTIC SCAN FAILED: " .. tostring(result)
     showPanel(lastReport)

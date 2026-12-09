@@ -61,13 +61,8 @@ local function applyVehicleBoost(vehicle)
         }
     end
     -- Raise the client-side limits used by the vehicle and Auto Nav controller.
-    if (tonumber(vehicle:GetAttribute("EffectiveSpeed")) or 0) < maxSpeed then
-        vehicle:SetAttribute("EffectiveSpeed", maxSpeed)
-    end
-    local acceleration = tonumber(vehicle:GetAttribute("EffectiveAcceleration")) or 0
-    if acceleration < 28 then
-        vehicle:SetAttribute("EffectiveAcceleration", 28)
-    end
+    vehicle:SetAttribute("EffectiveSpeed", maxSpeed)
+    vehicle:SetAttribute("EffectiveAcceleration", 28)
 end
 local routeKey = nil
 local progressIndex = 1

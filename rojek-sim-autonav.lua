@@ -316,7 +316,7 @@ end
 local panel = Instance.new("Frame")
 panel.Name = "OnyxDashboard"
 panel.AnchorPoint = Vector2.new(0.5, 0.5)
-panel.Size = UDim2.fromOffset(350, 350)
+panel.Size = UDim2.fromOffset(350, 370)
 panel.Position = UDim2.new(0.5, 0, 0.52, 0)
 panel.BackgroundColor3 = Color3.fromRGB(9, 14, 25)
 panel.BorderSizePixel = 0
@@ -629,7 +629,7 @@ RunService:BindToRenderStep(BIND_NAME, Enum.RenderPriority.Input.Value + 2, func
             status.TextColor3 = Color3.fromRGB(255, 125, 125)
         end
     else
-        status.Text = "STATUS: MATIKAN"
+        status.Text = "STANDBY  /  MANUAL ORDER"
         status.TextColor3 = Color3.fromRGB(205, 215, 225)
     end
 end)

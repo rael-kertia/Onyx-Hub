@@ -1,5 +1,5 @@
 -- ROJEK SIMULATOR - DEEP TARGETED DIAGNOSTIC
--- Version: 3.0.0
+-- Version: 5.0.0
 -- Replaces the previous diagnostic; safe to rerun (old panel is removed).
 -- READ ONLY: never invokes remotes, simulates input, edits values, or moves the player.
 -- Captures complete source for compact order/drive controllers and focused call-site excerpts
@@ -247,6 +247,72 @@ local function scanModules(lines, state)
     add(lines, state, "Additional matching modules=" .. extraCount)
 end
 
+
+local function scanClientBootstrap(lines, state)
+    add(lines, state, "")
+    add(lines, state, "[CLIENT BOOTSTRAP / AUTODRIVE INITIALIZATION]")
+    local playerScripts = LocalPlayer:FindFirstChild("PlayerScripts")
+    local root = playerScripts and playerScripts:FindFirstChild("RojekClient")
+    add(lines, state, "PlayerScripts.RojekClient=" .. (root and pathOf(root) or "not found"))
+    if not playerScripts then return end
+
+    local candidates = {}
+    for _, obj in ipairs(playerScripts:GetDescendants()) do
+        if obj:IsA("LocalScript") or obj:IsA("ModuleScript") then
+            candidates[#candidates + 1] = obj
+        end
+    end
+    table.sort(candidates, function(a, b) return pathOf(a) < pathOf(b) end)
+    add(lines, state, "Client script candidates=" .. #candidates)
+
+    local matched, emitted = 0, 0
+    for _, scriptObject in ipairs(candidates) do
+        local source, err = decompileModule(scriptObject)
+        if source then
+            local lower = source:lower()
+            local hasAutoDrive = lower:find("autodrivecontroller", 1, true)
+                or lower:find('"autodrive"', 1, true)
+                or lower:find("'autodrive'", 1, true)
+                or lower:find("autodrive", 1, true)
+            if hasAutoDrive then
+                matched = matched + 1
+                add(lines, state, "")
+                add(lines, state, "### CLIENT SCRIPT | " .. scriptObject.ClassName .. " | " .. pathOf(scriptObject))
+                add(lines, state, "SourceLength=" .. #source)
+                local sourceLines = {}
+                for line in (source .. "\n"):gmatch("(.-)\n") do
+                    sourceLines[#sourceLines + 1] = line
+                end
+                local selected, used = {}, {}
+                for i, line in ipairs(sourceLines) do
+                    local low = line:lower()
+                    if low:find("autodrive", 1, true)
+                        or low:find("require", 1, true) and low:find("controller", 1, true)
+                        or low:find(":init", 1, true)
+                        or low:find(".init", 1, true) then
+                        for j = math.max(1, i - 9), math.min(#sourceLines, i + 14) do
+                            if not used[j] then used[j] = true; selected[#selected + 1] = j end
+                        end
+                    end
+                end
+                table.sort(selected)
+                local prev = 0
+                for _, n in ipairs(selected) do
+                    if n > prev + 1 then add(lines, state, "...") end
+                    if not add(lines, state, string.format("%04d | %s", n, sourceLines[n])) then break end
+                    prev = n
+                end
+                emitted = emitted + 1
+                if emitted >= 24 or state.truncated then break end
+            end
+        elseif scriptObject:IsA("LocalScript") then
+            add(lines, state, "DECOMPILE ERROR | " .. pathOf(scriptObject) .. " | " .. tostring(err))
+        end
+    end
+    add(lines, state, "Scripts containing AutoDrive references=" .. matched)
+    add(lines, state, "AutoDrive initialization scan complete. No attributes changed and no controller invoked.")
+end
+
 local function scanRemoteInventory(lines, state)
     add(lines, state, "")
     add(lines, state, "[REMOTE INVENTORY - NAMES ONLY; NO CALLS]")
@@ -397,7 +463,7 @@ end
 
 local function scan()
     local lines, state = {}, { size = 0, truncated = false }
-    add(lines, state, "ROJEK SIMULATOR DEEP TARGETED DIAGNOSTIC | v4.0.0")
+    add(lines, state, "ROJEK SIMULATOR DEEP TARGETED DIAGNOSTIC | v5.0.0")
     add(lines, state, "UTC=" .. os.date("!%Y-%m-%d %H:%M:%S"))
     add(lines, state, "PlaceId=" .. game.PlaceId .. " | GameId=" .. game.GameId .. " | JobId=" .. game.JobId)
     add(lines, state, "Player=" .. LocalPlayer.Name .. " | UserId=" .. LocalPlayer.UserId)
@@ -415,6 +481,7 @@ local function scan()
     runStage("LIVE VEHICLE", scanPlayerVehicle)
     runStage("REMOTE INVENTORY", scanRemoteInventory)
     runStage("MODULE SOURCE", scanModules)
+    runStage("CLIENT BOOTSTRAP", scanClientBootstrap)
     if state.truncated then
         add(lines, state, "")
         add(lines, state, "[REPORT LIMIT]")
@@ -460,7 +527,7 @@ local function showPanel(message)
     title.Size = UDim2.new(1, -52, 0, 32)
     title.Position = UDim2.fromOffset(12, 7)
     title.BackgroundTransparency = 1
-    title.Text = "ROJEK DIAGNOSTIC v4.0"
+    title.Text = "ROJEK DIAGNOSTIC v5.0"
     title.TextColor3 = Color3.new(1, 1, 1)
     title.Font = Enum.Font.GothamBold
     title.TextSize = 13
@@ -554,8 +621,8 @@ if ok then
         setclipboard(lastReport)
         return true
     end, false)
-    showPanel(copied and ("Scan v4.0 selesai: " .. #lastReport .. " karakter. Clipboard terisi; tekan COPY REPORT bila perlu.")
-        or ("Scan v4.0 selesai: " .. #lastReport .. " karakter. Tekan COPY REPORT untuk menyalin."))
+    showPanel(copied and ("Scan v5.0 selesai: " .. #lastReport .. " karakter. Clipboard terisi; tekan COPY REPORT bila perlu.")
+        or ("Scan v5.0 selesai: " .. #lastReport .. " karakter. Tekan COPY REPORT untuk menyalin."))
 else
     lastReport = "DIAGNOSTIC SCAN FAILED: " .. tostring(result)
     showPanel(lastReport)

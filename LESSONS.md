@@ -8,3 +8,4 @@
 - Rojek Auto Nav must not depend on the main Onyx FeatureScroll; give it a standalone Onyx-styled ScreenGui, and measure speed from chassis displacement because the game's vehicle chassis may be Anchored so AssemblyLinearVelocity can stay zero.
 - A disabled Rojek Auto Nav must not write throttle or brake every frame; only neutralize its own input once when switching off, otherwise manual driving is overridden.
 - Rojek Auto Nav speed control must not clamp its target to the vehicle's original `EffectiveSpeed`; apply a temporary client-side speed/acceleration override while enabled and restore the original attributes when disabled.
+- Rojek Auto Nav obstacle handling must not brake indefinitely on a forward ray hit; probe both sides with Spherecast, steer toward the clearer lane, and use timed reverse recovery when blocked or stalled.

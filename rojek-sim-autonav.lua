@@ -87,6 +87,28 @@ local function applyVehicleBoost(vehicle)
     -- Preserve the bike's native handling; the previous 8x override made steering twitchy.
 end
 
+local routeKey = nil
+local progressIndex = 1
+local lastRootPosition = nil
+local lastSpeedSampleAt = nil
+local measuredSpeed = 0
+local lowProgressSince = nil
+local reverseUntil = 0
+local avoidUntil = 0
+local avoidSide = 0
+local renderBound = false
+pcall(function() RunService:UnbindFromRenderStep(BIND_NAME) end)
+
+local function setInputs(throttle, steer, brake)
+    VehicleInputController.TouchThrottle = throttle
+    VehicleInputController.TouchSteer = steer
+    VehicleInputController.KeyBrake = brake
+end
+
+local function stopDrive()
+    setInputs(0, 0, true)
+end
+
 local function speedLimitedInputs(steer, finalDistance)
     local speedKmh = measuredSpeed * 3.6
     local targetKmh = maxSpeed
@@ -115,27 +137,6 @@ local function smoothSteer(target)
     local alpha = 1 - math.exp(-dt * 7)
     smoothedSteer += (target - smoothedSteer) * alpha
     return smoothedSteer
-end
-local routeKey = nil
-local progressIndex = 1
-local lastRootPosition = nil
-local lastSpeedSampleAt = nil
-local measuredSpeed = 0
-local lowProgressSince = nil
-local reverseUntil = 0
-local avoidUntil = 0
-local avoidSide = 0
-local renderBound = false
-pcall(function() RunService:UnbindFromRenderStep(BIND_NAME) end)
-
-local function setInputs(throttle, steer, brake)
-    VehicleInputController.TouchThrottle = throttle
-    VehicleInputController.TouchSteer = steer
-    VehicleInputController.KeyBrake = brake
-end
-
-local function stopDrive()
-    setInputs(0, 0, true)
 end
 
 local function getVehicle()

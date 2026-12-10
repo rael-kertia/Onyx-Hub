@@ -834,6 +834,14 @@ local function followMapNavigation(vehicle, root, points, dt)
         end
     end
 
+    -- Pedestrians and traffic are wait-only obstacles: never reverse or count them as stuck.
+    if obstacleKind == "pedestrian" or obstacleKind == "traffic" then
+        throttle, brake = 0, true
+        lowProgressSince = nil
+        if recoveryMode == "reverse" then recoveryMode = nil end
+        brakeReason = "MENUNGGU " .. objectName
+    end
+
     if stuckFinal then
         throttle, brake = 0, true
         brakeReason = "NYANGKUT"

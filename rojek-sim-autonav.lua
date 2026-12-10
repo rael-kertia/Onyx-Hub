@@ -507,10 +507,10 @@ local function getTurnSpeed(points, index, projected, horizon)
     local limit, nextSharpTurn = math.huge, nil
     -- Compare consecutive 12-stud route chords so several small waypoint
     -- bends are accumulated into one stable turn estimate.
-    for distance = 0, horizon - 24, 12 do
-        local p0 = routePoint(points, index, projected, distance)
-        local p1 = routePoint(points, index, projected, distance + 12)
-        local p2 = routePoint(points, index, projected, distance + 24)
+    for distance = 6, horizon, 12 do
+        local p0 = routePoint(points, index, projected, distance - 6)
+        local p1 = routePoint(points, index, projected, distance)
+        local p2 = routePoint(points, index, projected, distance + 6)
         local first, second = flat(p1 - p0), flat(p2 - p1)
         if first.Magnitude > 0.1 and second.Magnitude > 0.1 then
             local angle = math.acos(math.clamp(first.Unit:Dot(second.Unit), -1, 1))
@@ -518,7 +518,7 @@ local function getTurnSpeed(points, index, projected, horizon)
                 local k = math.clamp(angle / (math.pi / 2), 0, 1)
                 local turnSpeed = math.max(CONFIG.MIN_TURN_SPEED,
                     CONFIG.MAX_TURN_SPEED * (1 - 0.7 * k))
-                local distanceToTurn = distance + 12
+                local distanceToTurn = distance
                 local bound = math.sqrt(turnSpeed * turnSpeed
                     + CONFIG.BRAKE_FACTOR * distanceToTurn)
                 limit = math.min(limit, bound)

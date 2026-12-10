@@ -738,7 +738,6 @@ local function followMapNavigation(vehicle, root, points, dt)
     local distanceFromStuck = stuckPosition and (flat(root.Position) - flat(stuckPosition)).Magnitude or 0
     if stuckPosition and distanceFromStuck > 8 then
         stuckAttempts = 0
-        stuckPosition = nil
     end
     local stopDist = speed * speed / CONFIG.BRAKE_FACTOR + 2 + speed * 0.1
     local emergency = speed > 3 and room <= stopDist
@@ -758,8 +757,7 @@ local function followMapNavigation(vehicle, root, points, dt)
     end
 
     if recoveryMode == "forward" then
-        local escaped = stuckPosition
-            and (flat(root.Position) - flat(stuckPosition)).Magnitude > 8
+        local escaped = stuckPosition and distanceFromStuck > 8
         local phaseExpired = now - recoveryStartedAt >= 1.5
         if escaped or phaseExpired then
             recoveryMode = nil
@@ -778,6 +776,9 @@ local function followMapNavigation(vehicle, root, points, dt)
                 brakeReason = "MENUNGGU " .. objectName
             end
         end
+    end
+    if distanceFromStuck > 8 and recoveryMode ~= "reverse" then
+        stuckPosition = nil
     end
 
     if recoveryMode == "reverse" then

@@ -142,7 +142,6 @@ local stuckFinal = false
 local laneOffsetsByPoint = {}
 local laneOffsetAtVehicle = 0
 local stuckPosition = nil
-local recoveryStartPosition = nil
 local recoveryStartedAt = 0
 local renderBound = false
 pcall(function() RunService:UnbindFromRenderStep(BIND_NAME) end)
@@ -224,9 +223,6 @@ local function routeSnapshot(target, order)
     if key ~= routeKey then
         routeKey = key
         progressIndex = 1
-        laneOffsetsByPoint = {}
-        laneOffsetAtVehicle = 0
-        stuckAttempts = 0
         stuckFinal = false
         recoveryMode = nil
         lowProgressSince = nil
@@ -346,9 +342,6 @@ local function getNavigationRoute()
     if key ~= routeKey then
         routeKey = key
         progressIndex = 1
-        laneOffsetsByPoint = {}
-        laneOffsetAtVehicle = 0
-        stuckAttempts = 0
         stuckFinal = false
         recoveryMode = nil
         lowProgressSince = nil
@@ -761,7 +754,6 @@ local function followMapNavigation(vehicle, root, points, dt)
         else
             recoveryMode = "forward"
             recoveryStartedAt = now
-            recoveryStartPosition = flat(root.Position)
         end
     end
 

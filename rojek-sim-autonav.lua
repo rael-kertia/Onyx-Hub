@@ -254,19 +254,21 @@ local function findProgress(points, position)
     local bestDistance = math.huge
     local bestIndex = progressIndex
     local bestPoint = points[math.clamp(progressIndex, 1, #points)]
+
     local function searchRange(first, last)
         for i = math.max(1, first), math.min(#points - 1, last) do
-        local a, b = points[i], points[i + 1]
-        local delta = b - a
-        local length2 = delta:Dot(delta)
-        if length2 > 0.01 then
-            local t = math.clamp((position - a):Dot(delta) / length2, 0, 1)
-            local projected = a + delta * t
-            local distance = (position - projected).Magnitude
-            if distance < bestDistance then
-                bestDistance = distance
-                bestIndex = i
-                bestPoint = projected
+            local a, b = points[i], points[i + 1]
+            local delta = b - a
+            local length2 = delta:Dot(delta)
+            if length2 > 0.01 then
+                local t = math.clamp((position - a):Dot(delta) / length2, 0, 1)
+                local projected = a + delta * t
+                local distance = (position - projected).Magnitude
+                if distance < bestDistance then
+                    bestDistance = distance
+                    bestIndex = i
+                    bestPoint = projected
+                end
             end
         end
     end
@@ -278,6 +280,7 @@ local function findProgress(points, position)
         bestPoint = points[1]
         searchRange(1, #points - 1)
     end
+
     progressIndex = bestIndex
     return progressIndex, bestPoint, bestDistance
 end

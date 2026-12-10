@@ -505,26 +505,25 @@ end
 
 local function getTurnSpeed(points, index, projected, horizon)
     local limit, nextSharpTurn = math.huge, nil
-    local previousDirection, travelled, current = nil, 0, projected
-    for i = index, #points - 1 do
-        local segment = flat(points[i + 1] - (i == index and current or points[i]))
-        local length = segment.Magnitude
-        if length > 0.05 then
-            local direction = segment.Unit
-            if previousDirection then
-                local angle = math.acos(math.clamp(previousDirection:Dot(direction), -1, 1))
-                if angle >= 0.25 and travelled <= horizon then
-                    local k = math.clamp(angle / (math.pi / 2), 0, 1)
-                    local cornerSpeed = math.max(CONFIG.MIN_TURN_SPEED,
-                        CONFIG.MAX_TURN_SPEED * (1 - 0.7 * k))
-                    limit = math.min(limit, math.sqrt(cornerSpeed * cornerSpeed
-                        + CONFIG.BRAKE_FACTOR * travelled))
-                    nextSharpTurn = nextSharpTurn or travelled
-                end
+    -- Compare consecutive 12-stud route chords so several small waypoint
+    -- bends are accumulated into one stable turn estimate.
+    for distance = 0, horizon - 24, 12 do
+        local p0 = routePoint(points, index, projected, distance)
+        local p1 = routePoint(points, index, projected, distance + 12)
+        local p2 = routePoint(points, index, projected, distance + 24)
+        local first, second = flat(p1 - p0), flat(p2 - p1)
+        if first.Magnitude > 0.1 and second.Magnitude > 0.1 then
+            local angle = math.acos(math.clamp(first.Unit:Dot(second.Unit), -1, 1))
+            if angle >= 0.25 then
+                local k = math.clamp(angle / (math.pi / 2), 0, 1)
+                local turnSpeed = math.max(CONFIG.MIN_TURN_SPEED,
+                    CONFIG.MAX_TURN_SPEED * (1 - 0.7 * k))
+                local distanceToTurn = distance + 12
+                local bound = math.sqrt(turnSpeed * turnSpeed
+                    + CONFIG.BRAKE_FACTOR * distanceToTurn)
+                limit = math.min(limit, bound)
+                nextSharpTurn = nextSharpTurn or distanceToTurn
             end
-            travelled += length
-            previousDirection = direction
-            if travelled > horizon then break end
         end
     end
     return limit, nextSharpTurn

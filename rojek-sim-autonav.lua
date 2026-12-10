@@ -637,6 +637,10 @@ local function followMapNavigation(vehicle, root, points, dt)
         return string.format("SAMPAI TUJUAN | %.2f / %.1f km/h",
             speed, speed * CONFIG.KMH_PER_SPEED_UNIT)
     end
+    if stuckFinal then
+        stopDrive()
+        return "NYANGKUT"
+    end
 
     local horizon = speed * speed / CONFIG.BRAKE_FACTOR + CONFIG.HORIZON_PADDING
     local forward = flat(root.CFrame.LookVector)
@@ -690,6 +694,9 @@ local function followMapNavigation(vehicle, root, points, dt)
             recoveryMode = nil
             lowProgressSince = nil
             stuckAttempts = 0
+        elseif lowProgressSince and now - lowProgressSince >= CONFIG.STALL_WAIT then
+            recoveryMode = nil
+            lowProgressSince = now
         end
     elseif recoveryMode == "reverse" then
         -- Reverse input remains active for the complete timed phase.

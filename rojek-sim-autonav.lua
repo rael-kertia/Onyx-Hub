@@ -191,6 +191,8 @@ local function flat(v)
     return Vector3.new(v.X, 0, v.Z)
 end
 
+local laneOf
+
 local function routeSnapshot(target, order)
     local source = NavigationController.ActiveWaypoints
     if type(source) ~= "table" or #source < 2 then return nil end
@@ -389,7 +391,6 @@ local function roadWidthAt(position)
     return nearest >= 20 and 0 or width
 end
 
-local laneOf
 local function applyLane(points)
     local shifted = {}
     for i, point in ipairs(points) do
@@ -571,7 +572,7 @@ local function followMapNavigation(vehicle, root, points, dt)
     desired = desired.Magnitude < 0.1 and forward or desired.Unit
     local angle = math.atan2(forward.X * desired.Z - forward.Z * desired.X,
         forward.X * desired.X + forward.Z * desired.Z)
-    local steer = smoothSteer(math.clamp(angle * CONFIG.STEER_GAIN, -1, 1), dt)
+    local steerTarget = math.clamp(angle * CONFIG.STEER_GAIN, -1, 1)
 
     local emergency = room <= speed * speed / CONFIG.BRAKE_FACTOR
         + CONFIG.OBSTACLE_CLEARANCE + speed * CONFIG.EMERGENCY_TIME
@@ -610,14 +611,13 @@ local function followMapNavigation(vehicle, root, points, dt)
             local recoveryAngle = math.atan2(
                 forward.X * recoveryDirection.Z - forward.Z * recoveryDirection.X,
                 forward.X * recoveryDirection.X + forward.Z * recoveryDirection.Z)
-            steer = smoothSteer(math.clamp(recoveryAngle * CONFIG.STEER_GAIN, -1, 1), dt)
+            steerTarget = math.clamp(recoveryAngle * CONFIG.STEER_GAIN, -1, 1)
             throttle, brake = 0.18, false
             target = math.min(target, CONFIG.RECOVERY_SPEED)
             brakeReason = "GESER PELAN"
             lowProgressSince = now
         elseif rearClear then
-            local reverseAngle = math.pi
-            steer = smoothSteer(math.clamp(reverseAngle * CONFIG.STEER_GAIN, -1, 1), dt)
+            steerTarget = 0
             throttle, brake = -0.15, false
             target = math.min(target, CONFIG.RECOVERY_SPEED)
             brakeReason = "MUNDUR: BELAKANG KOSONG"
@@ -628,9 +628,10 @@ local function followMapNavigation(vehicle, root, points, dt)
         end
     end
 
+    local steer = smoothSteer(steerTarget, dt)
     setInputs(throttle, steer, brake)
     local roomText = room == math.huge and "∞" or string.format("%.1f", room)
-    return string.format("v %.2f | %.1f km/h | room %s (%s)\nTarget %.1f | Rem: %s",
+    return string.format("CurrentSpeed %.2f | %.1f km/h | halangan %s (%s)\nTarget %.1f studs/s | Rem: %s",
         speed, speed * CONFIG.KMH_PER_SPEED_UNIT, roomText, objectName, target, brakeReason)
 end
 

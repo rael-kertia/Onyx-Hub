@@ -578,8 +578,15 @@ local function detectObstacles(vehicle, root, points, index, projected, forward,
 
     local function groundHeight(point)
         local origin = Vector3.new(point.X, root.Position.Y + 20, point.Z)
-        local result = workspace:Raycast(origin, Vector3.new(0, -60, 0), groundParams)
-        return result and result.Position.Y or (root.Position.Y - 2)
+        for _ = 1, 4 do
+            local result = workspace:Raycast(origin, Vector3.new(0, -60, 0), groundParams)
+            if not result then break end
+            if result.Normal.Y > 0.5 then
+                return result.Position.Y
+            end
+            origin = result.Position - Vector3.new(0, 0.05, 0)
+        end
+        return root.Position.Y - 2
     end
 
     -- Straight sensing is intentionally short; long-range casts follow the route only.
@@ -594,7 +601,7 @@ local function detectObstacles(vehicle, root, points, index, projected, forward,
         considerCast(hit, origin, straightDirection, 0)
     end
 
-    for distance = CONFIG.PATH_SAMPLE_STEP, horizon, CONFIG.PATH_SAMPLE_STEP do
+    for distance = 0, horizon, CONFIG.PATH_SAMPLE_STEP do
         local from = routePoint(points, index, projected, distance)
         local to = routePoint(points, index, projected,
             math.min(distance + CONFIG.PATH_SAMPLE_STEP, horizon))
@@ -609,12 +616,14 @@ local function detectObstacles(vehicle, root, points, index, projected, forward,
             end
         end
 
-        local trafficPoint = Vector3.new(from.X, root.Position.Y, from.Z)
-        local ok, occupied = pcall(function()
-            return TrafficSim.IsCarAt(trafficPoint)
-        end)
-        if ok and occupied == true and distance < room then
-            room, hitName, hitKind = distance, "Kendaraan", "traffic"
+        if distance > 0 then
+            local trafficPoint = Vector3.new(from.X, root.Position.Y, from.Z)
+            local ok, occupied = pcall(function()
+                return TrafficSim.IsCarAt(trafficPoint)
+            end)
+            if ok and occupied == true and distance < room then
+                room, hitName, hitKind = distance, "Kendaraan", "traffic"
+            end
         end
     end
 

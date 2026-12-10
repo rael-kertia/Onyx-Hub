@@ -15,7 +15,7 @@ if type(sharedEnv.ONYX_ROJEK_CLEANUP) == "function" then
 end
 
 local CONFIG = {
-    KMH_PER_SPEED_UNIT = 1.9,
+    KMH_PER_SPEED_UNIT = 1.65,
     BRAKE_FACTOR = 28,
     OBSTACLE_CLEARANCE = 7,
     MIN_TURN_SPEED = 11,
@@ -23,17 +23,24 @@ local CONFIG = {
     HORIZON_PADDING = 13,
     EMERGENCY_TIME = 0.2,
     STOP_RADIUS = 3.5,
-    LOOKAHEAD_BASE = 8,
-    LOOKAHEAD_SPEED = 0.35,
-    LOOKAHEAD_MIN = 8,
-    LOOKAHEAD_MAX = 24,
-    STEER_GAIN = 2.1,
-    STEER_SMOOTHING = 12,
+    LOOKAHEAD_BASE = 9,
+    LOOKAHEAD_SPEED = 0.45,
+    LOOKAHEAD_MIN = 14,
+    LOOKAHEAD_MAX = 28,
+    STEER_GAIN = 1.6,
+    STEER_SMOOTHING = 8,
+    CAST_RADIUS = 1.0,
+    CAST_LATERAL_LIMIT = 1.4,
+    LOW_CAST_HEIGHT = 0.8,
+    STALL_SPEED = 2,
+    STALL_WAIT = 1.5,
+    REVERSE_DURATION = 1.4,
+    REVERSE_THROTTLE = -0.3,
+    MAX_STUCK_ATTEMPTS = 3,
     PEDESTRIAN_REFRESH = 0.25,
     PATH_SAMPLE_STEP = 4,
     LANE_MIN_WIDTH = 14,
     LANE_MAX_OFFSET = 3.6,
-    STALL_WAIT = 2,
     RECOVERY_SPEED = 10,
 }
 local KMH_PER_SPEED_UNIT = CONFIG.KMH_PER_SPEED_UNIT
@@ -128,9 +135,11 @@ local lastRootPosition = nil
 local lastSpeedSampleAt = nil
 local measuredSpeed = 0
 local lowProgressSince = nil
-local reverseUntil = 0
-local avoidUntil = 0
-local avoidSide = 0
+local recoveryMode = nil
+local recoveryUntil = 0
+local stuckAttempts = 0
+local stuckFinal = false
+local laneOffset = 0
 local renderBound = false
 pcall(function() RunService:UnbindFromRenderStep(BIND_NAME) end)
 
@@ -207,14 +216,15 @@ local function routeSnapshot(target, order)
         points[#points + 1] = flat(target)
     end
     points = laneOf(points)
-    local keyParts = {tostring(order and order.OrderId), tostring(#points)}
-    for _, point in ipairs(points) do
-        keyParts[#keyParts + 1] = tostring(point)
-    end
-    local key = table.concat(keyParts, "|")
+    local key = "ORDER:" .. tostring(order and order.OrderId) .. ":" .. tostring(target)
     if key ~= routeKey then
         routeKey = key
         progressIndex = 1
+        laneOffset = 0
+        stuckAttempts = 0
+        stuckFinal = false
+        recoveryMode = nil
+        lowProgressSince = nil
     end
     return points
 end
@@ -243,9 +253,8 @@ local function findProgress(points, position)
     local bestDistance = math.huge
     local bestIndex = progressIndex
     local bestPoint = points[math.clamp(progressIndex, 1, #points)]
-    local first = math.max(1, progressIndex - 1)
-    local last = progressIndex == 1 and #points - 1
-        or math.min(#points - 1, progressIndex + 7)
+    local first = 1
+    local last = #points - 1
     for i = first, last do
         local a, b = points[i], points[i + 1]
         local delta = b - a
@@ -261,7 +270,7 @@ local function findProgress(points, position)
             end
         end
     end
-    progressIndex = math.max(progressIndex, bestIndex)
+    progressIndex = bestIndex
     return progressIndex, bestPoint, bestDistance
 end
 
@@ -321,12 +330,15 @@ local function getNavigationRoute()
         points[#points + 1] = flat(targetPosition)
     end
     points = laneOf(points)
-    local keyParts = {tostring(targetPosition), tostring(#points)}
-    for _, point in ipairs(points) do keyParts[#keyParts + 1] = tostring(point) end
-    local key = table.concat(keyParts, "|")
+    local key = "NAV:" .. tostring(targetPosition)
     if key ~= routeKey then
         routeKey = key
         progressIndex = 1
+        laneOffset = 0
+        stuckAttempts = 0
+        stuckFinal = false
+        recoveryMode = nil
+        lowProgressSince = nil
     end
     return points
 end
@@ -392,17 +404,46 @@ local function roadWidthAt(position)
 end
 
 local function applyLane(points)
-    local shifted = {}
-    for i, point in ipairs(points) do
-        local previous, following = points[i - 1] or point, points[i + 1] or point
-        local direction = flat(following - previous)
-        local width = roadWidthAt(point)
-        if direction.Magnitude > 0.1 and width >= CONFIG.LANE_MIN_WIDTH then
-            point += Vector3.new(0, 1, 0):Cross(direction.Unit)
-                * math.min(CONFIG.LANE_MAX_OFFSET, width / 4)
+    if #points < 2 then return points end
+
+    -- Resample first so lane changes are independent of the game's waypoint density.
+    local sampled = {flat(points[1])}
+    for i = 1, #points - 1 do
+        local a, b = flat(points[i]), flat(points[i + 1])
+        local delta = b - a
+        local length = delta.Magnitude
+        local steps = math.max(1, math.ceil(length / CONFIG.PATH_SAMPLE_STEP))
+        for step = 1, steps do
+            sampled[#sampled + 1] = a + delta * (step / steps)
         end
-        shifted[#shifted + 1] = flat(point)
     end
+
+    local shifted = {}
+    local offset = laneOffset
+    for i, point in ipairs(sampled) do
+        local before = sampled[math.max(1, i - 1)]
+        local after = sampled[math.min(#sampled, i + 1)]
+        local incoming = flat(point - before)
+        local outgoing = flat(after - point)
+        local direction = incoming + outgoing
+        if direction.Magnitude < 0.1 then direction = outgoing end
+        if direction.Magnitude < 0.1 then direction = incoming end
+
+        local width = roadWidthAt(point)
+        local distance = i > 1 and (point - sampled[i - 1]).Magnitude or 0
+        if width >= CONFIG.LANE_MIN_WIDTH and direction.Magnitude > 0.1 then
+            local desiredOffset = math.min(CONFIG.LANE_MAX_OFFSET, width / 4)
+            offset += math.clamp(desiredOffset - offset, -0.25 * distance, 0.25 * distance)
+        end
+
+        if direction.Magnitude > 0.1 then
+            local side = Vector3.new(0, 1, 0):Cross(direction.Unit)
+            shifted[#shifted + 1] = flat(point + side * offset)
+        else
+            shifted[#shifted + 1] = flat(point)
+        end
+    end
+    laneOffset = offset
     return shifted
 end
 laneOf = applyLane
@@ -410,23 +451,42 @@ laneOf = applyLane
 local function obstacleParams(vehicle)
     local ignore = {vehicle, LocalPlayer.Character, workspace.Terrain}
     local runtime = workspace:FindFirstChild("RojekRuntime")
+    local vehicles = runtime and runtime:FindFirstChild("Vehicles")
     local props = runtime and runtime:FindFirstChild("OrderProps")
+    if vehicles then table.insert(ignore, vehicles) end
     if props then table.insert(ignore, props) end
+
+    -- Exclude riders whose Humanoid is seated in any motor under RojekRuntime.Vehicles.
+    for _, player in ipairs(Players:GetPlayers()) do
+        local character = player.Character
+        local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+        local seat = humanoid and humanoid.SeatPart
+        local model = seat and seat:FindFirstAncestorOfClass("Model")
+        if character and model and vehicles and model:IsDescendantOf(vehicles) then
+            table.insert(ignore, character)
+        end
+    end
+
+    -- Any boarded customer is ignored, regardless of owner.
     local customers = runtime and runtime:FindFirstChild("Customers")
-    for _, customer in ipairs(customers and customers:GetChildren() or {}) do
-        if customer:GetAttribute("OwnerUserId") == LocalPlayer.UserId
-            and customer:GetAttribute("IsBoarded") then
+    for _, customer in ipairs(customers and customers:GetDescendants() or {}) do
+        if customer:GetAttribute("IsBoarded") == true then
             table.insert(ignore, customer)
         end
     end
+
     local params = RaycastParams.new()
     params.FilterType = Enum.RaycastFilterType.Exclude
     params.FilterDescendantsInstances = ignore
+    params.RespectCanCollide = true
     return params
 end
 
 local function isSolid(hit)
-    return hit and hit.Normal.Y < 0.7 and hit.Instance.Transparency < 0.95
+    return hit and hit.Instance:IsA("BasePart")
+        and hit.Instance.CanCollide
+        and hit.Normal.Y < 0.7
+        and hit.Instance.Transparency < 0.95
 end
 
 local pedestrianParts, pedestrianRefreshAt = {}, 0
@@ -450,23 +510,38 @@ end
 
 local function detectObstacles(vehicle, root, points, index, projected, forward, horizon, params)
     local room, hitName = math.huge, "—"
-    local origin = root.Position + Vector3.new(0, 2.4, 0)
-    local function consider(distance, name)
-        if distance and distance > 0 and distance < room then
-            room, hitName = distance, name or "Obstacle"
+    local function considerCast(hit, origin, direction, routeDistance)
+        if not isSolid(hit) then return end
+        local flatDirection = flat(direction)
+        if flatDirection.Magnitude < 0.01 then return end
+        local unit = flatDirection.Unit
+        local lateralVector = flat(hit.Position - origin)
+        local along = lateralVector:Dot(unit)
+        local lateral = (lateralVector - unit * along).Magnitude
+        if lateral > CONFIG.CAST_LATERAL_LIMIT then return end
+        local distance = routeDistance + math.max(hit.Distance, 0)
+        if distance > 0 and distance < room then
+            room, hitName = distance, hit.Instance.Name
         end
     end
 
-    local straightHit = workspace:Spherecast(origin, 1.7, forward * horizon, params)
-    if isSolid(straightHit) then consider(straightHit.Distance, straightHit.Instance.Name) end
+    local heights = {2.4, CONFIG.LOW_CAST_HEIGHT}
+    for _, height in ipairs(heights) do
+        local origin = root.Position + Vector3.new(0, height, 0)
+        local hit = workspace:Spherecast(origin, CONFIG.CAST_RADIUS, forward * horizon, params)
+        considerCast(hit, origin, forward * horizon, 0)
+    end
 
     for d = 0, horizon - 0.01, CONFIG.PATH_SAMPLE_STEP do
         local from = routePoint(points, index, projected, d)
         local to = routePoint(points, index, projected, math.min(d + CONFIG.PATH_SAMPLE_STEP, horizon))
         local segment = flat(to - from)
         if segment.Magnitude > 0.05 then
-            local hit = workspace:Spherecast(from + Vector3.new(0, 2.4, 0), 1.7, segment, params)
-            if isSolid(hit) then consider(d + hit.Distance, hit.Instance.Name) end
+            for _, height in ipairs(heights) do
+                local origin = from + Vector3.new(0, height, 0)
+                local hit = workspace:Spherecast(origin, CONFIG.CAST_RADIUS, segment, params)
+                considerCast(hit, origin, segment, d)
+            end
         end
     end
 
@@ -488,21 +563,17 @@ local function detectObstacles(vehicle, root, points, index, projected, forward,
                         bestLateral, bestDistance = lateral, d + math.max(projectedAlong, 0)
                     end
                 end
-                if bestLateral < 2.2 + part.Size.X / 2 then consider(bestDistance, part.Name) end
+                if bestLateral <= CONFIG.CAST_LATERAL_LIMIT + part.Size.X / 2 then
+                    if bestDistance < room then room, hitName = bestDistance, part.Name end
+                end
             end
         end
     end
 
-    if TrafficSim and type(TrafficSim.IsCarAt) == "function" then
-        for d = CONFIG.PATH_SAMPLE_STEP, horizon, CONFIG.PATH_SAMPLE_STEP do
-            local sample = routePoint(points, index, projected, d)
-            local ok, occupied = pcall(TrafficSim.IsCarAt, sample)
-            if ok and occupied then consider(d, "Mobil trafik"); break end
-        end
-    end
+    -- TrafficSim source is absent from the supplied diagnosis; its occupancy API
+    -- cannot be filtered by vehicle ownership, so avoid false positives from player bikes.
     return room, hitName
 end
-
 local function getTurnSpeed(points, index, projected, horizon)
     local limit, nextSharpTurn = math.huge, nil
     -- Compare consecutive 12-stud route chords so several small waypoint
@@ -522,7 +593,9 @@ local function getTurnSpeed(points, index, projected, horizon)
                 local bound = math.sqrt(turnSpeed * turnSpeed
                     + CONFIG.BRAKE_FACTOR * distanceToTurn)
                 limit = math.min(limit, bound)
-                nextSharpTurn = nextSharpTurn or distanceToTurn
+                if angle >= 0.7 then
+                    nextSharpTurn = nextSharpTurn or distanceToTurn
+                end
             end
         end
     end
@@ -530,8 +603,21 @@ local function getTurnSpeed(points, index, projected, horizon)
 end
 
 local function clearSphere(origin, direction, distance, params)
-    local hit = workspace:Spherecast(origin, 1.5, direction.Unit * distance, params)
+    local hit = workspace:Spherecast(origin, CONFIG.CAST_RADIUS, direction.Unit * distance, params)
     return not isSolid(hit)
+end
+
+local function logStuckParts(root, forward)
+    local center = root.Position + forward * 4
+    local overlap = OverlapParams.new()
+    overlap.FilterType = Enum.RaycastFilterType.Exclude
+    overlap.FilterDescendantsInstances = {root.Parent, LocalPlayer.Character}
+    for _, part in ipairs(workspace:GetPartBoundsInRadius(center, 4, overlap)) do
+        if part:IsA("BasePart") then
+            print(string.format("[ONYX AUTO NAV][NYANGKUT] %s | Pos=%s | CanCollide=%s | Size=%s",
+                part:GetFullName(), tostring(part.Position), tostring(part.CanCollide), tostring(part.Size)))
+        end
+    end
 end
 
 local function followMapNavigation(vehicle, root, points, dt)
@@ -540,13 +626,16 @@ local function followMapNavigation(vehicle, root, points, dt)
     local remaining = math.max(remainingDistance(points, index, projected),
         (points[#points] - position).Magnitude)
     local speed = math.abs(measuredSpeed)
-    local target = maxSpeed / CONFIG.KMH_PER_SPEED_UNIT
+    local limit = maxSpeed / CONFIG.KMH_PER_SPEED_UNIT
+    local target = limit
     local brakeReason = "—"
 
     if remaining <= CONFIG.STOP_RADIUS then
+        lowProgressSince = nil
+        recoveryMode = nil
         stopDrive()
-        return string.format("SAMPAI TUJUAN | %.2f / %.1f km/h", speed,
-            speed * CONFIG.KMH_PER_SPEED_UNIT)
+        return string.format("SAMPAI TUJUAN | %.2f / %.1f km/h",
+            speed, speed * CONFIG.KMH_PER_SPEED_UNIT)
     end
 
     local horizon = speed * speed / CONFIG.BRAKE_FACTOR + CONFIG.HORIZON_PADDING
@@ -557,83 +646,112 @@ local function followMapNavigation(vehicle, root, points, dt)
         projected, forward, horizon, params)
 
     local obstacleLimit = room < math.huge and math.sqrt(CONFIG.BRAKE_FACTOR
-        * math.max(room - CONFIG.OBSTACLE_CLEARANCE, 0)) or math.huge
+        * math.max(room - 2.5, 0)) or math.huge
     local turnLimit, nextTurn = getTurnSpeed(points, index, projected, horizon)
     local destinationLimit = math.sqrt(CONFIG.BRAKE_FACTOR
         * math.max(remaining - CONFIG.STOP_RADIUS, 0))
-    target = math.min(target, obstacleLimit, turnLimit, destinationLimit)
+    target = math.min(limit, obstacleLimit, turnLimit, destinationLimit)
 
-    local lookAhead = math.clamp(CONFIG.LOOKAHEAD_BASE + speed * CONFIG.LOOKAHEAD_SPEED,
-        CONFIG.LOOKAHEAD_MIN, CONFIG.LOOKAHEAD_MAX)
-    if nextTurn then lookAhead = math.min(lookAhead, math.max(2, nextTurn)) end
+    local lookAhead = math.clamp(9 + speed * 0.45, 14, 28)
+    if nextTurn then lookAhead = math.max(10, math.min(lookAhead, nextTurn)) end
     local aim = routePoint(points, index, projected, lookAhead)
     local desired = flat(aim - position)
     desired = desired.Magnitude < 0.1 and forward or desired.Unit
     local angle = math.atan2(forward.X * desired.Z - forward.Z * desired.X,
         forward.X * desired.X + forward.Z * desired.Z)
     local steerTarget = math.clamp(angle * CONFIG.STEER_GAIN, -1, 1)
-
-    local emergency = room <= speed * speed / CONFIG.BRAKE_FACTOR
-        + CONFIG.OBSTACLE_CLEARANCE + speed * CONFIG.EMERGENCY_TIME
-    local throttle, brake = 0, false
-    if emergency then
-        brake = true
-        brakeReason = "DARURAT: " .. objectName
-    elseif speed > target + 2 then
-        brake = true
-        if obstacleLimit <= turnLimit and obstacleLimit <= destinationLimit then
-            brakeReason = "HALANGAN: " .. objectName
-        elseif turnLimit <= destinationLimit then
-            brakeReason = "BELOKAN"
-        else
-            brakeReason = "TUJUAN"
-        end
-    elseif speed < target then
-        throttle = math.clamp((target - speed) / 8, 0.12, 1)
-    end
+    if math.abs(steerTarget) <= 0.06 then steerTarget = 0 end
 
     local now = os.clock()
-    if speed < 0.75 and room < math.huge then
-        lowProgressSince = lowProgressSince or now
-    else
-        lowProgressSince = nil
-    end
-    if lowProgressSince and now - lowProgressSince > CONFIG.STALL_WAIT then
-        local right = Vector3.new(-forward.Z, 0, forward.X)
-        local origin = root.Position + Vector3.new(0, 2.4, 0)
-        local leftClear = clearSphere(origin, -right, 7, params)
-        local rightClear = clearSphere(origin, right, 7, params)
-        local rearClear = clearSphere(origin, -forward, 7, params)
-        if leftClear or rightClear then
-            local side = leftClear and (not rightClear or (now % 2 < 1)) and -1 or 1
-            local recoveryDirection = (forward * 5 + right * side * 7).Unit
-            local recoveryAngle = math.atan2(
-                forward.X * recoveryDirection.Z - forward.Z * recoveryDirection.X,
-                forward.X * recoveryDirection.X + forward.Z * recoveryDirection.Z)
-            steerTarget = math.clamp(recoveryAngle * CONFIG.STEER_GAIN, -1, 1)
-            throttle, brake = 0.18, false
-            target = math.min(target, CONFIG.RECOVERY_SPEED)
-            brakeReason = "GESER PELAN"
-            lowProgressSince = now
-        elseif rearClear then
-            steerTarget = 0
-            throttle, brake = -0.15, false
-            target = math.min(target, CONFIG.RECOVERY_SPEED)
-            brakeReason = "MUNDUR: BELAKANG KOSONG"
-            lowProgressSince = now
+    local stopDist = speed * speed / CONFIG.BRAKE_FACTOR + 2 + speed * 0.1
+    local emergency = speed > 3 and room <= stopDist
+    local throttle = math.clamp(target / limit + (target - speed) / 20, 0, 1)
+    local brake = false
+
+    -- A recovery phase deliberately overrides emergency braking so the bike can escape a blockage.
+    if recoveryMode == "reverse" then
+        if now < recoveryUntil then
+            throttle = CONFIG.REVERSE_THROTTLE
+            steerTarget = -steerTarget
+            brake = false
+            brakeReason = "ANTI-NYANGKUT: MUNDUR"
         else
-            throttle, brake = 0, true
-            brakeReason = "MENUNGGU RUANG KOSONG"
+            recoveryMode = "forward"
+            lowProgressSince = now
         end
+    end
+
+    if recoveryMode == "forward" then
+        target = math.min(target, CONFIG.RECOVERY_SPEED)
+        throttle = math.clamp(target / limit + (target - speed) / 20, 0, 1)
+        brake = false
+        brakeReason = "ANTI-NYANGKUT: MAJU"
+        if speed >= CONFIG.STALL_SPEED then
+            recoveryMode = nil
+            lowProgressSince = nil
+            stuckAttempts = 0
+        end
+    elseif recoveryMode == "reverse" then
+        -- Reverse input remains active for the complete timed phase.
+    else
+        if speed < CONFIG.STALL_SPEED then
+            lowProgressSince = lowProgressSince or now
+        else
+            lowProgressSince = nil
+            if stuckAttempts > 0 then stuckAttempts = 0 end
+        end
+
+        if lowProgressSince and now - lowProgressSince >= CONFIG.STALL_WAIT then
+            logStuckParts(root, forward)
+            if stuckAttempts >= CONFIG.MAX_STUCK_ATTEMPTS then
+                stuckFinal = true
+                throttle, brake = 0, true
+                brakeReason = "NYANGKUT"
+            else
+                stuckAttempts += 1
+                local rearClear = clearSphere(root.Position + Vector3.new(0, CONFIG.LOW_CAST_HEIGHT, 0),
+                    -forward, 5, params)
+                if rearClear then
+                    recoveryMode = "reverse"
+                    recoveryUntil = now + CONFIG.REVERSE_DURATION
+                    throttle = CONFIG.REVERSE_THROTTLE
+                    steerTarget = -steerTarget
+                    brake = false
+                    brakeReason = string.format("ANTI-NYANGKUT %d/%d: MUNDUR", stuckAttempts, CONFIG.MAX_STUCK_ATTEMPTS)
+                else
+                    throttle, brake = 0, true
+                    brakeReason = string.format("BELAKANG TERHALANG %d/%d", stuckAttempts, CONFIG.MAX_STUCK_ATTEMPTS)
+                    lowProgressSince = now
+                end
+            end
+        elseif emergency then
+            throttle, brake = 0, true
+            brakeReason = "DARURAT: " .. objectName
+        elseif speed > target + 2 then
+            throttle, brake = 0, true
+            if obstacleLimit <= turnLimit and obstacleLimit <= destinationLimit then
+                brakeReason = "HALANGAN: " .. objectName
+            elseif turnLimit <= destinationLimit then
+                brakeReason = "BELOKAN"
+            else
+                brakeReason = "TUJUAN"
+            end
+        end
+    end
+
+    if stuckFinal then
+        throttle, brake = 0, true
+        brakeReason = "NYANGKUT"
     end
 
     local steer = smoothSteer(steerTarget, dt)
     setInputs(throttle, steer, brake)
     local roomText = room == math.huge and "∞" or string.format("%.1f", room)
-    return string.format("CurrentSpeed %.2f | %.1f km/h | halangan %s (%s)\nTarget %.1f studs/s | Rem: %s",
-        speed, speed * CONFIG.KMH_PER_SPEED_UNIT, roomText, objectName, target, brakeReason)
+    return string.format(
+        "CurrentSpeed %.2f | %.1f km/h | halangan %s (%s)\nTarget %.1f | lookAhead %.1f | steerTarget %.2f | lajur %.2f\nRem: %s",
+        speed, speed * CONFIG.KMH_PER_SPEED_UNIT, roomText, objectName,
+        target, lookAhead, steerTarget, laneOffset, brakeReason)
 end
-
 local function driveStep(dt)
     if not enabled or not alive then return "NONAKTIF" end
 
@@ -658,6 +776,11 @@ local function driveStep(dt)
             releaseInputs()
             restoreVehicleBoost()
             routeKey = nil
+            laneOffset = 0
+            lowProgressSince = nil
+            recoveryMode = nil
+            stuckAttempts = 0
+            stuckFinal = false
             return "MENUNGGU ORDER / NAVIGASI"
         end
     end
@@ -895,9 +1018,11 @@ toggle.Activated:Connect(function()
         smoothedSteer = 0
         lastSteerAt = nil
         lowProgressSince = nil
-        reverseUntil = 0
-        avoidUntil = 0
-        avoidSide = 0
+        recoveryMode = nil
+        recoveryUntil = 0
+        stuckAttempts = 0
+        stuckFinal = false
+        laneOffset = 0
         toggle.Text = "AUTO NAV: ON"
         toggle.BackgroundColor3 = Color3.fromRGB(5, 150, 105)
         status.Text = "STATUS: MENUNGGU NAVIGASI / ORDER"

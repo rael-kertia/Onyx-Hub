@@ -199,3 +199,23 @@ local ran, runtimeError = pcall(chunk)
 if not ran then
     warn("[Onyx Hub] Loader gagal dijalankan: " .. tostring(runtimeError))
 end
+
+-- MODUL: ONYX AUTO TANAM (dimuat terpisah; kalau gagal, hub tetap jalan)
+task.spawn(function()
+    local okGet, moduleSource = pcall(function()
+        return game:HttpGet("https://raw.githubusercontent.com/rael-kertia/Onyx-Hub/main/onyx_auto_tanam.lua?v=" .. tostring(os.time()))
+    end)
+    if not okGet or type(moduleSource) ~= "string" or #moduleSource < 1000 then
+        warn("[Onyx Hub] Modul Auto Tanam tidak dapat diambil.")
+        return
+    end
+    local moduleChunk, moduleError = loadstring(moduleSource)
+    if type(moduleChunk) ~= "function" then
+        warn("[Onyx Hub] Modul Auto Tanam gagal dimuat: " .. tostring(moduleError))
+        return
+    end
+    local okRun, runError = pcall(moduleChunk)
+    if not okRun then
+        warn("[Onyx Hub] Modul Auto Tanam error: " .. tostring(runError))
+    end
+end)

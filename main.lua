@@ -189,6 +189,154 @@ source = source:sub(1, legacyCleanHandler - 1) .. source:sub(homeworkHandler)]=]
     end
 end
 
+-- HOTFIX r37: ROLE GATE untuk Homework dan Auto Clean
+-- Aturan user:
+--   pemilik                      = hanya rumah sendiri
+--   pekerja tanpa bos            = tidak membersihkan apa pun
+--   pekerja yang sedang bekerja  = hanya rumah bos
+-- Sumber logika role: test-role-v8.lua di repo ini (atribut player KokosanRole dan
+-- ReplicatedStorage.NKSystem.Packages.Knit.Services.KaryawanService.RF.GetMyBoss).
+-- Kepemilikan rumah: atribut OwnerUserId pada anak workspace.KosanSpawned
+-- (sama dengan yang dipakai Jam Ajaib). Semua patch bersifat opsional: kalau anchor
+-- tidak ditemukan tepat sekali, patch dilewati dan hub tetap jalan seperti sebelumnya.
+do
+    local localPlayer = game:GetService("Players").LocalPlayer
+    local roleCache = {checkedAt = 0, userId = nil}
+
+    local function extractEmployerId(value, depth, seen)
+        if depth > 3 or value == nil then return nil end
+        local valueType = typeof(value)
+        if valueType == "Instance" then
+            if value:IsA("Player") then return tonumber(value.UserId) end
+            return nil
+        end
+        if valueType == "number" then
+            if value > 0 and value % 1 == 0 then return value end
+            return nil
+        end
+        if valueType == "string" then
+            local id = tonumber(value)
+            if id and id > 0 and id % 1 == 0 then return id end
+            return nil
+        end
+        if type(value) ~= "table" then return nil end
+        seen = seen or {}
+        if seen[value] then return nil end
+        seen[value] = true
+        for _, key in ipairs({"uid", "userId", "UserId", "ownerUserId", "OwnerUserId"}) do
+            if value[key] ~= nil then
+                local id = extractEmployerId(value[key], depth + 1, seen)
+                if id then return id end
+            end
+        end
+        for _, key in ipairs({"boss", "owner", "data", "result"}) do
+            if type(value[key]) == "table" then
+                local id = extractEmployerId(value[key], depth + 1, seen)
+                if id then return id end
+            end
+        end
+        return nil
+    end
+
+    -- ID pemilik rumah yang boleh dikerjakan, atau nil bila tidak ada.
+    getgenv().ONYX_ROLE_TARGET_OWNER_ID = function()
+        local role = tostring(localPlayer:GetAttribute("KokosanRole") or ""):lower()
+        if role == "owner" then return localPlayer.UserId end
+        if role ~= "karyawan" then return nil end
+
+        -- Cache singkat agar RemoteFunction tidak dipanggil di setiap scan.
+        if os.clock() - roleCache.checkedAt < 2 then return roleCache.userId end
+        roleCache.checkedAt = os.clock()
+        roleCache.userId = nil
+
+        local replicated = game:GetService("ReplicatedStorage")
+        local nk = replicated:FindFirstChild("NKSystem")
+        local packages = nk and nk:FindFirstChild("Packages")
+        local knit = packages and packages:FindFirstChild("Knit")
+        local services = knit and knit:FindFirstChild("Services")
+        local service = services and services:FindFirstChild("KaryawanService")
+        local rf = service and service:FindFirstChild("RF")
+        local getMyBoss = rf and rf:FindFirstChild("GetMyBoss")
+        if not getMyBoss or not getMyBoss:IsA("RemoteFunction") then return nil end
+
+        local okBoss, result = pcall(function() return getMyBoss:InvokeServer() end)
+        if not okBoss or result == nil then return nil end
+        local employerId = extractEmployerId(result, 0)
+        if not employerId or employerId == localPlayer.UserId then return nil end
+        roleCache.userId = employerId
+        return employerId
+    end
+
+    local function patchOnce(label, anchor, replacement)
+        local first, last = source:find(anchor, 1, true)
+        if not first then
+            warn("[Onyx Hub] Hotfix r37 (" .. label .. "): anchor tidak ditemukan, dilewati.")
+            return false
+        end
+        if source:find(anchor, last + 1, true) then
+            warn("[Onyx Hub] Hotfix r37 (" .. label .. "): anchor duplikat, dilewati.")
+            return false
+        end
+        source = source:sub(1, first - 1) .. replacement .. source:sub(last + 1)
+        return true
+    end
+
+    -- 1) Auto Clean: fungsi pemilik rumah dari prompt, sebelum registerPrompt.
+    local registerAnchor = [==[    local function registerPrompt(object)
+        if isHouseCleanPrompt(object) then]==]
+    local ownerHelper = [==[    -- ROLE GATE (hotfix r37): pemilik rumah dari prompt, naik ke anak langsung KosanSpawned.
+    local function cleanHouseOwnerId(prompt)
+        local folder = workspace:FindFirstChild("KosanSpawned")
+        if not folder or not prompt then return nil end
+        local current = prompt.Parent
+        while current and current.Parent ~= folder do
+            current = current.Parent
+        end
+        if not current then return nil end
+        return tonumber(current:GetAttribute("OwnerUserId"))
+    end
+
+]==]
+    patchOnce("Auto Clean helper", registerAnchor, ownerHelper .. registerAnchor)
+
+    -- 2) Auto Clean: prompt Bersihkan hanya dari rumah sesuai role.
+    patchOnce("Auto Clean filter", [==[        -- Prompt Bersihkan dari seluruh workspace.
+        for prompt in pairs(prompts) do
+            if prompt.Parent and prompt.Enabled and isHouseCleanPrompt(prompt) then]==],
+        [==[        -- Prompt Bersihkan hanya dari rumah sesuai role (hotfix r37):
+        -- pemilik = rumah sendiri, pekerja dengan bos = rumah bos, selain itu tidak ada.
+        local targetOwnerId = getgenv().ONYX_ROLE_TARGET_OWNER_ID()
+        for prompt in pairs(prompts) do
+            if targetOwnerId
+            and prompt.Parent and prompt.Enabled and isHouseCleanPrompt(prompt)
+            and cleanHouseOwnerId(prompt) == targetOwnerId then]==])
+
+    -- 3) Homework: bungkus hwOwnsHouse di dalam patch R30 (berjalan di scope wrapper).
+    patchOnce("Homework role gate", "-- END HOMEWORK STABLE PATCH R30", [=======[-- HOMEWORK ROLE GATE (hotfix r37)
+-- Pemilik = rumah sendiri, pekerja dengan bos = rumah bos, pekerja tanpa bos = tidak ada.
+-- Jika atribut OwnerUserId tidak ada pada rumah, serahkan ke logika asli (hwOwnsHouseRaw).
+do
+    local signature = "local function hwOwnsHouse(house)"
+    local first = source:find(signature, 1, true)
+    assert(first, "HOMEWORK ROLE: hwOwnsHouse tidak ditemukan")
+    assert(not source:find(signature, first + #signature, true), "HOMEWORK ROLE: hwOwnsHouse duplikat")
+    source = source:sub(1, first - 1) .. [=[
+local hwOwnsHouseRaw
+local function hwOwnsHouse(house)
+    local roleFunction = env.ONYX_ROLE_TARGET_OWNER_ID
+    if type(roleFunction) ~= "function" then return hwOwnsHouseRaw(house) end
+    local targetOwnerId = roleFunction()
+    if not targetOwnerId then return false end
+    local okOwner, ownerId = pcall(function() return tonumber(house:GetAttribute("OwnerUserId")) end)
+    if okOwner and ownerId ~= nil then return ownerId == targetOwnerId end
+    return hwOwnsHouseRaw(house)
+end
+hwOwnsHouseRaw = function(house)]=] .. source:sub(first + #signature)
+end
+
+-- END HOMEWORK STABLE PATCH R30]=======])
+end
+
 local chunk, compileError = tracedLoadstring(source)
 if type(chunk) ~= "function" then
     warn("[Onyx Hub] Loader gagal dikompilasi: " .. tostring(compileError))

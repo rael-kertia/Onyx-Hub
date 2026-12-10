@@ -772,7 +772,6 @@ local function followMapNavigation(vehicle, root, points, dt)
             recoveryMode = nil
             lowProgressSince = now
             if escaped then
-                stuckAttempts = 0
                 stuckPosition = nil
             end
         else
@@ -890,10 +889,9 @@ local function driveStep(dt)
             restoreVehicleBoost()
             routeKey = nil
             laneOffsetsByPoint = {}
-        laneOffsetAtVehicle = 0
+            laneOffsetAtVehicle = 0
             lowProgressSince = nil
             recoveryMode = nil
-            stuckAttempts = 0
             stuckFinal = false
             return "MENUNGGU ORDER / NAVIGASI"
         end
@@ -1134,7 +1132,6 @@ toggle.Activated:Connect(function()
         lowProgressSince = nil
         recoveryMode = nil
         recoveryUntil = 0
-        stuckAttempts = 0
         stuckFinal = false
         laneOffsetsByPoint = {}
         laneOffsetAtVehicle = 0

@@ -544,6 +544,9 @@ end
 
 local function detectObstacles(vehicle, root, points, index, projected, forward, horizon, params)
     local room, hitName, hitKind = math.huge, "—", "none"
+    if os.clock() >= pedestrianRefreshAt + CONFIG.PEDESTRIAN_REFRESH then
+        refreshPedestrianParts()
+    end
     local function considerCast(hit, origin, direction, routeDistance)
         if not isSolid(hit) then return end
         local flatDirection = flat(direction)
@@ -591,7 +594,7 @@ local function detectObstacles(vehicle, root, points, index, projected, forward,
         considerCast(hit, origin, straightDirection, 0)
     end
 
-    for distance = 0, horizon - 0.01, CONFIG.PATH_SAMPLE_STEP do
+    for distance = CONFIG.PATH_SAMPLE_STEP, horizon, CONFIG.PATH_SAMPLE_STEP do
         local from = routePoint(points, index, projected, distance)
         local to = routePoint(points, index, projected,
             math.min(distance + CONFIG.PATH_SAMPLE_STEP, horizon))
@@ -615,9 +618,6 @@ local function detectObstacles(vehicle, root, points, index, projected, forward,
         end
     end
 
-    if os.clock() >= pedestrianRefreshAt + CONFIG.PEDESTRIAN_REFRESH then
-        refreshPedestrianParts()
-    end
     for _, part in ipairs(pedestrianParts) do
         if part.Parent and part.Transparency < 0.95 and part.LocalTransparencyModifier < 0.95 then
             local bestDistance, bestLateral = math.huge, math.huge

@@ -10,6 +10,14 @@ local LocalPlayer = Players.LocalPlayer
 
 -- Silent anti-AFK: react only to Roblox's idle event; no UI control.
 local sharedEnv = type(getgenv) == "function" and getgenv() or _G
+if type(sharedEnv.ONYX_ROJEK_CLEANUP) == "function" then
+    pcall(sharedEnv.ONYX_ROJEK_CLEANUP)
+end
+
+local KMH_PER_SPEED_UNIT = 3.6 -- assumes CurrentSpeed is in studs/second
+local STOP_RADIUS = 3.5
+local BRAKE_FACTOR = 28
+
 local previousAntiAFK = sharedEnv.ONYX_ROJEK_ANTI_AFK
 if previousAntiAFK then
     pcall(function() previousAntiAFK:Disconnect() end)
@@ -101,39 +109,41 @@ local avoidSide = 0
 local renderBound = false
 pcall(function() RunService:UnbindFromRenderStep(BIND_NAME) end)
 
+local driving = false
+local reverseSteer = 0
+
 local function setInputs(throttle, steer, brake)
+    driving = true
     VehicleInputController.TouchThrottle = throttle
     VehicleInputController.TouchSteer = steer
     VehicleInputController.KeyBrake = brake
+end
+
+local function releaseInputs()
+    if driving then
+        setInputs(0, 0, false)
+        driving = false
+    end
 end
 
 local function stopDrive()
     setInputs(0, 0, true)
 end
 
-local function speedLimitedInputs(steer, finalDistance)
-    local speedKmh = measuredSpeed * 3.6
-    local targetKmh = maxSpeed
-    -- Do not crawl toward ordinary intermediate waypoints. Reduce speed only
-    -- in the final few metres of the complete route.
-    if finalDistance and finalDistance < 7 then
-        targetKmh = math.min(targetKmh, math.max(24, finalDistance * 2.2 * 3.6))
+local function speedLimitedInputs(steer, remaining)
+    local target = maxSpeed / KMH_PER_SPEED_UNIT
+    if remaining then
+        target = math.min(target,
+            math.sqrt(BRAKE_FACTOR * math.max(remaining - STOP_RADIUS, 0)) + 1)
     end
-
-    local throttle
-    local brake = false
-    if speedKmh > targetKmh + 8 then
-        throttle = 0
-        brake = true
-    elseif speedKmh >= targetKmh then
-        throttle = 0
+    if measuredSpeed > target + 8 / KMH_PER_SPEED_UNIT then
+        setInputs(0, steer, true)
+    elseif measuredSpeed >= target then
+        setInputs(0, steer, false)
     else
-        -- Strong launch torque: displacement sampling is noisy at low speed,
-        -- so avoid tapering the throttle before the target speed is reached.
-        throttle = math.clamp((targetKmh - speedKmh) / 20, 0.65, 1)
+        local gap = (target - measuredSpeed) * KMH_PER_SPEED_UNIT
+        setInputs(math.clamp(gap / 20, 0.65, 1), steer, false)
     end
-    setInputs(throttle, steer, brake)
-    return speedKmh
 end
 
 local function smoothSteer(target)
@@ -225,7 +235,8 @@ local function findProgress(points, position)
     local bestIndex = progressIndex
     local bestPoint = points[math.clamp(progressIndex, 1, #points)]
     local first = math.max(1, progressIndex - 1)
-    local last = math.min(#points - 1, progressIndex + 7)
+    local last = progressIndex == 1 and #points - 1
+        or math.min(#points - 1, progressIndex + 7)
     for i = first, last do
         local a, b = points[i], points[i + 1]
         local delta = b - a
@@ -348,83 +359,121 @@ local function autoRideStep()
     return false, "OTOMATIS NAIK MOTOR"
 end
 
+local function remainingDistance(points, index, from)
+    local total, current = 0, from
+    for i = index + 1, #points do
+        total += (points[i] - current).Magnitude
+        current = points[i]
+    end
+    return total
+end
+
+local function obstacleParams(vehicle)
+    local ignore = {vehicle, LocalPlayer.Character, workspace.Terrain}
+    local runtime = workspace:FindFirstChild("RojekRuntime")
+    local props = runtime and runtime:FindFirstChild("OrderProps")
+    if props then table.insert(ignore, props) end
+    local customers = runtime and runtime:FindFirstChild("Customers")
+    for _, c in ipairs(customers and customers:GetChildren() or {}) do
+        if c:GetAttribute("OwnerUserId") == LocalPlayer.UserId
+            and c:GetAttribute("IsBoarded") then
+            table.insert(ignore, c)
+        end
+    end
+    local params = RaycastParams.new()
+    params.FilterType = Enum.RaycastFilterType.Exclude
+    params.FilterDescendantsInstances = ignore
+    return params
+end
+
+local function solid(hit)
+    return hit ~= nil and hit.Normal.Y < 0.7 and hit.Instance.Transparency < 0.95
+end
+
 local function followMapNavigation(vehicle, root, points)
     local position = flat(root.Position)
-    local index, projected, crossTrack = findProgress(points, position)
+    local index, projected = findProgress(points, position)
+    local remaining = math.max(remainingDistance(points, index, projected),
+        (points[#points] - position).Magnitude)
+    if remaining <= STOP_RADIUS then
+        stopDrive()
+        return "SAMPAI TUJUAN"
+    end
+
     local lookAhead = math.clamp(22 + measuredSpeed * 0.42, 22, 42)
-    local targetPoint = pointAlong(points, index, projected, lookAhead)
-    local direction = flat(targetPoint - position)
+    local direction = flat(pointAlong(points, index, projected, lookAhead) - position)
     if direction.Magnitude < 0.5 then
-        setInputs(0, 0, true)
+        stopDrive()
         return "MENYELESAIKAN NAVIGASI"
     end
     direction = direction.Unit
-
     local forward = flat(root.CFrame.LookVector)
-    if forward.Magnitude < 0.1 then forward = Vector3.new(0, 0, 1) end
-    forward = forward.Unit
+    forward = forward.Magnitude < 0.1 and Vector3.new(0, 0, 1) or forward.Unit
     local angle = math.atan2(forward.X * direction.Z - forward.Z * direction.X,
         forward.X * direction.X + forward.Z * direction.Z)
-    local steer = smoothSteer(math.clamp(angle * 1.45, -0.68, 0.68))
+    local wanted = math.clamp(angle * 1.45, -0.68, 0.68)
 
-    local params = RaycastParams.new()
-    params.FilterType = Enum.RaycastFilterType.Exclude
-    params.FilterDescendantsInstances = {LocalPlayer.Character, vehicle}
-    local castOrigin = root.Position + Vector3.new(0, 2.2, 0)
-    -- Ignore distant traffic in the forward scan; begin evasive action only
-    -- when an object is within the near-field safety envelope.
-    local hit = workspace:Spherecast(castOrigin, 1.8, forward * 10, params)
-    if hit and hit.Normal.Y < 0.7 and hit.Distance <= 8 then
+    local params = obstacleParams(vehicle)
+    local origin = root.Position + Vector3.new(0, 2.2, 0)
+    if os.clock() < reverseUntil then
+        if not solid(workspace:Spherecast(origin, 1.7, -forward * 5, params)) then
+            setInputs(-0.3, smoothSteer(reverseSteer), false)
+            return "MUNDUR - JALUR TERTUTUP"
+        end
+        reverseUntil = 0
+    end
+
+    local label
+    local hit = workspace:Spherecast(origin, 1.8, forward * 10, params)
+    if solid(hit) and hit.Distance <= 8 then
         local right = Vector3.new(-forward.Z, 0, forward.X)
-        local leftHit = workspace:Spherecast(castOrigin, 1.5, (forward - right * 0.85).Unit * 11, params)
-        local rightHit = workspace:Spherecast(castOrigin, 1.5, (forward + right * 0.85).Unit * 11, params)
-        if not leftHit or leftHit.Distance > 6 then
-            steer = smoothSteer(-0.58)
-            speedLimitedInputs(steer)
-            return "MENGHINDARI HALANGAN KIRI"
-        elseif not rightHit or rightHit.Distance > 6 then
-            steer = smoothSteer(0.58)
-            speedLimitedInputs(steer)
-            return "MENGHINDARI HALANGAN KANAN"
+        local leftHit = workspace:Spherecast(origin, 1.5, (forward - right * 0.85).Unit * 11, params)
+        local rightHit = workspace:Spherecast(origin, 1.5, (forward + right * 0.85).Unit * 11, params)
+        if not solid(leftHit) or leftHit.Distance > 6 then
+            wanted, label = -0.58, "MENGHINDARI HALANGAN KIRI"
+        elseif not solid(rightHit) or rightHit.Distance > 6 then
+            wanted, label = 0.58, "MENGHINDARI HALANGAN KANAN"
         elseif hit.Distance <= 4.5 then
-            setInputs(-0.3, smoothSteer(steer >= 0 and -0.5 or 0.5), false)
+            reverseSteer = wanted >= 0 and -0.5 or 0.5
+            reverseUntil = os.clock() + 1.4
+            setInputs(-0.3, smoothSteer(reverseSteer), false)
             return "MUNDUR - JALUR TERTUTUP"
         else
-            speedLimitedInputs(smoothSteer(steer >= 0 and -0.45 or 0.45))
-            return "MENGAMBIL JALUR ALTERNATIF"
+            wanted, label = wanted >= 0 and -0.45 or 0.45, "MENGAMBIL JALUR ALTERNATIF"
         end
     end
 
-    local finalDistance = (points[#points] - position).Magnitude
-    if math.abs(angle) > 0.65 then
-        speedLimitedInputs(steer, finalDistance)
-    else
-        speedLimitedInputs(steer, finalDistance)
-    end
-    return string.format("NAVIGASI | %.0f km/h / %.0f | %.0f m",
-        measuredSpeed * 3.6, maxSpeed, finalDistance)
+    speedLimitedInputs(smoothSteer(wanted), remaining)
+    return label or string.format("NAVIGASI | %.0f km/h / %.0f | %.0f m",
+        measuredSpeed * KMH_PER_SPEED_UNIT, maxSpeed, remaining)
 end
 
 local function driveStep()
     if not enabled or not alive then return "NONAKTIF" end
 
-    local order = AppController.CurrentOrder
-    local state = AppController.JobState
+    local order, state = AppController.CurrentOrder, AppController.JobState
     local orderActive = hasDrivingOrder(order, state)
-    local orderTarget = orderActive and activeTarget(order, state) or nil
-    local orderRoute = typeof(orderTarget) == "Vector3"
-        and routeSnapshot(orderTarget, order) or nil
-    local mapRoute = not orderActive and getNavigationRoute() or nil
+    local target, label, kind
+    if orderActive then target, label, kind = activeTarget(order, state) end
 
-    if not orderActive and not mapRoute then
+    if kind == "hold" then
         LocalPlayer:SetAttribute("AutoDrive", false)
-        setInputs(0, 0, false)
-        restoreVehicleBoost()
-        routeKey = nil
-        lastRootPosition = nil
-        lastSpeedSampleAt = nil
-        measuredSpeed = 0
-        return "MENUNGGU ORDER / NAVIGASI"
+        stopDrive()
+        return "ORDER | " .. label
+    end
+
+    local route
+    if orderActive then
+        route = typeof(target) == "Vector3" and routeSnapshot(target, order) or nil
+    else
+        route = getNavigationRoute()
+        if not route then
+            LocalPlayer:SetAttribute("AutoDrive", false)
+            releaseInputs()
+            restoreVehicleBoost()
+            routeKey = nil
+            return "MENUNGGU ORDER / NAVIGASI"
+        end
     end
 
     local seated, rideStatus = autoRideStep()
@@ -432,43 +481,28 @@ local function driveStep()
         LocalPlayer:SetAttribute("AutoDrive", false)
         return rideStatus
     end
-
     local vehicle, root = getVehicle()
-    if not vehicle or not root then
+    if not vehicle then
         LocalPlayer:SetAttribute("AutoDrive", false)
         return "MENUNGGU KENDARAAN"
     end
     applyVehicleBoost(vehicle)
 
-    local now = os.clock()
-    if lastRootPosition and lastSpeedSampleAt and now > lastSpeedSampleAt then
-        measuredSpeed = (root.Position - lastRootPosition).Magnitude / (now - lastSpeedSampleAt)
+    local speed = vehicle:GetAttribute("CurrentSpeed")
+    if type(speed) ~= "number" or speed ~= speed then
+        stopDrive()
+        return "CurrentSpeed TIDAK TERBACA"
     end
-    lastRootPosition = root.Position
-    lastSpeedSampleAt = now
+    measuredSpeed = math.abs(speed)
 
-    if orderActive then
-        if orderRoute then
-            -- Use Onyx waypoint steering for active order legs; the stock controller
-            -- caps desired speed at 34 and applies overly conservative corner speeds.
-            LocalPlayer:SetAttribute("AutoDrive", false)
-            local routeStatus = followMapNavigation(vehicle, root, orderRoute)
-            if state == "ToPickup" then return "ORDER | JEMPUTAN | " .. routeStatus end
-            if state == "ToDropoff" then return "ORDER | TUJUAN | " .. routeStatus end
-            return "ORDER | " .. routeStatus
-        end
-
-        -- Keep the stock controller only as a fallback when the game exposes no order waypoints.
+    if not route then
+        driving = true
         LocalPlayer:SetAttribute("AutoDrive", true)
-        if state == "ToPickup" then return "ORDER AKTIF | MENUJU PENJEMPUTAN (NATIVE)" end
-        if state == "ToDropoff" then return "ORDER AKTIF | MENUJU TUJUAN (NATIVE)" end
-        return "ORDER AKTIF | MENUNGGU INTERAKSI"
+        return "ORDER | " .. label .. " (NATIVE)"
     end
-
-    -- A user-selected map/facility route without an order uses its own waypoints.
-    -- Keep native AutoDrive off here because its no-order branch creates random wander routes.
     LocalPlayer:SetAttribute("AutoDrive", false)
-    return followMapNavigation(vehicle, root, mapRoute)
+    local result = followMapNavigation(vehicle, root, route)
+    return orderActive and ("ORDER | " .. result) or result
 end
 
 -- ONYX HUB compact core-style panel (same visual language as main.lua).
@@ -731,46 +765,23 @@ end
 
 RunService:BindToRenderStep(BIND_NAME, Enum.RenderPriority.Input.Value + 2, function()
     if not alive then return end
-    if enabled then
-        local ok, result = pcall(driveStep)
-        if ok then
-            lastStatus = result
-            if LocalPlayer:GetAttribute("AutoDrive") == true then
-                -- The stock controller hard-caps its target at 34. On clear,
-                -- Keep moving past distant traffic: only yield to the native
-                -- brake decision when the detected object is within 10 studs.
-                local vehicle = select(1, getVehicle())
-                local debugText = LocalPlayer:GetAttribute("AutoDriveDebug")
-                if vehicle and type(debugText) == "string" then
-                    local currentSpeed, _wantedSpeed, room, steer, _segment, _segmentCount, stop = debugText:match(
-                        "v=([%-%.%d]+)%s+want=([%-%.%d]+)%s+room=([%-%.%d]+)%s+steer=([%-%.%d]+)%s+seg=(%d+)/(%d+)%s+stop=(%a+)"
-                    )
-                    currentSpeed = tonumber(currentSpeed)
-                    room = tonumber(room)
-                    steer = tonumber(steer)
-                    if currentSpeed and steer
-                        and (room == -1 or (room and room > 10))
-                        and math.abs(steer) < 0.55 then
-                        VehicleInputController.TouchThrottle = 1
-                        VehicleInputController.KeyBrake = false
-                    end
-                end
-            end
-            status.Text = "STATUS: " .. result
-            status.TextColor3 = result:find("TERHALANG", 1, true)
-                and Color3.fromRGB(245, 190, 100)
-                or Color3.fromRGB(190, 225, 215)
-        else
-            stopDrive()
-            status.Text = "ERROR: " .. tostring(result)
-            status.TextColor3 = Color3.fromRGB(255, 125, 125)
-        end
-    else
+    if not enabled then
         status.Text = "STATUS: MANUAL"
         status.TextColor3 = Color3.fromRGB(205, 215, 225)
+        return
+    end
+    local ok, result = pcall(driveStep)
+    if ok then
+        status.Text = "STATUS: " .. result
+        status.TextColor3 = Color3.fromRGB(190, 225, 215)
+    else
+        stopDrive()
+        status.Text = "ERROR: " .. tostring(result)
+        status.TextColor3 = Color3.fromRGB(255, 125, 125)
     end
 end)
 renderBound = true
+sharedEnv.ONYX_ROJEK_CLEANUP = cleanup
 
 refreshSpeed()
 status.Text = "STATUS: MENUNGGU ORDER / NAVIGASI"

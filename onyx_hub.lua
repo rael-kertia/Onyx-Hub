@@ -12,7 +12,7 @@ local diagnosticGui = nil
 local function bootOnyxHub()
 diagnosticStatus("MENGAMBIL CORE...", false)
 
-local url = "https://raw.githubusercontent.com/rael-kertia/Onyx-Hub/main/main_obfuscated.lua?v=homework-trash-lock-20261202-r1"
+local url = "https://raw.githubusercontent.com/onyxhub-official/Onyx-Hub/main/main_obfuscated.lua?v=homework-trash-lock-20261202-r1"
 local response = game:HttpGet(url)
 assert(type(response) == "string" and #response > 1000, "Gagal mengambil core ONYX HUB")
 
@@ -1065,7 +1065,7 @@ do
     -- ONYX FARM: decode protected payload, remove its GUI/Clean, bridge 3 controls.
     local farmEnv=getgenv()
     local farmLoaded, farmLoadError = pcall(function()
-    local farmResponse=game:HttpGet("https://rael-tricks-telemetry.mrifkyaliefpratama-15a.workers.dev/script/rael-tricks")
+    local farmResponse=game:HttpGet("https://raw.githubusercontent.com/onyxhub-official/Onyx-Hub/main/onyx_farm.payload?v=onyxhub")
     local farmEncoded=assert(farmResponse:match('local e="(.-)"'),"ONYX FARM: payload invalid")
     local farmBytes={}
     local farmByteIndex=0

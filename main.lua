@@ -1,6 +1,6 @@
 -- ONYX HUB | GitHub distribution loader
 -- Cloudflare is used only by the private loader for telemetry.
-local payloadUrl = "https://raw.githubusercontent.com/rael-kertia/Onyx-Hub/main/onyx_hub.payload?v=github-distribution-r5-20261208"
+local payloadUrl = "https://raw.githubusercontent.com/onyxhub-official/Onyx-Hub/main/onyx_hub.payload?v=github-distribution-r5-20261208"
 
 -- DEBUG TRACE
 -- Sumber setiap chunk disimpan di memori agar bisa diambil tanpa writefile.
@@ -121,14 +121,13 @@ do
 do
     local startMarker = "-- ONYX FARM: decode protected payload, remove its GUI/Clean, bridge 3 controls."
     local endMarker = "-- ONYX PAGE NAVIGATION: real pages, one feature category at a time."
-    local oldFarmUrl = "https://rael-tricks-telemetry.mrifkyaliefpratama-15a.workers.dev/script/rael-tricks"
-    local newFarmUrl = "https://raw.githubusercontent.com/rael-kertia/Onyx-Hub/main/onyx_farm.payload?v=r35"
+    local oldFarmPattern = "https://[^\"%s]+%.workers%.dev/script/[^\"%s]+"
+    local newFarmUrl = "https://raw.githubusercontent.com/onyxhub-official/Onyx-Hub/main/onyx_farm.payload?v=r35"
 
-    local urlAt, urlEnd = response:find(oldFarmUrl, 1, true)
-    if urlAt then
-        response = response:sub(1, urlAt - 1) .. newFarmUrl .. response:sub(urlEnd + 1)
-    else
-        warn("[Onyx Hub] Hotfix r35: URL Farm lama tidak ditemukan.")
+    local replaced
+    response, replaced = response:gsub(oldFarmPattern, newFarmUrl, 1)
+    if replaced == 0 then
+        warn("[Onyx Hub] Hotfix r35: URL Worker lama tidak ditemukan.")
     end
 
     local startAt = response:find(startMarker, 1, true)
@@ -351,7 +350,7 @@ end
 -- MODUL: ONYX AUTO TANAM (dimuat terpisah; kalau gagal, hub tetap jalan)
 task.spawn(function()
     local okGet, moduleSource = pcall(function()
-        return game:HttpGet("https://raw.githubusercontent.com/rael-kertia/Onyx-Hub/main/onyx_auto_tanam.lua?v=" .. tostring(os.time()))
+        return game:HttpGet("https://raw.githubusercontent.com/onyxhub-official/Onyx-Hub/main/onyx_auto_tanam.lua?v=" .. tostring(os.time()))
     end)
     if not okGet or type(moduleSource) ~= "string" or #moduleSource < 1000 then
         warn("[Onyx Hub] Modul Auto Tanam tidak dapat diambil.")

@@ -2,7 +2,7 @@
 -- Memakai test-role-v7.lua sebagai basis; main.lua tidak disentuh.
 -- GetMyBoss menjadi satu-satunya sumber status hubungan kerja aktif.
 
-local url = "https://raw.githubusercontent.com/rael-kertia/Onyx-Hub/main/test-role-v7.lua"
+local url = "https://raw.githubusercontent.com/onyxhub-official/Onyx-Hub/main/test-role-v7.lua"
 local response = game:HttpGet(url)
 assert(type(response) == "string" and #response > 10000,
     "HOMEWORK V8: test-role-v7 gagal diunduh")

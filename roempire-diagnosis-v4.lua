@@ -243,88 +243,66 @@ local function getUpvalues(fn)
     end)
 end
 
-local function summarizeValue(value, label, depth)
+local function describeField(label, value)
     local valueType = typeof and typeof(value) or type(value)
     local summary = tostring(value)
-    if type(value) == "string" then
-        summary = string.sub(value, 1, 120)
-    elseif type(value) == "Instance" then
+    if typeof and typeof(value) == "Instance" then
         summary = tostring(safe(function() return value:GetFullName() end) or value.Name)
             .. " [" .. value.ClassName .. "]"
-    elseif type(value) == "function" then
-        local source = debug and type(debug.info) == "function"
-            and safe(function() return debug.info(value, "s") end) or "?"
-        local name = debug and type(debug.info) == "function"
-            and safe(function() return debug.info(value, "n") end) or "?"
-        summary = "function Name=" .. tostring(name) .. " Source=" .. tostring(source)
     elseif type(value) == "table" then
         local keys, count = {}, 0
         for key in pairs(value) do
             count = count + 1
-            if #keys < 18 then keys[#keys + 1] = tostring(key) end
+            if #keys < 25 then keys[#keys + 1] = tostring(key) end
         end
-        summary = "table totalKeys=" .. tostring(count) .. " keys={" .. table.concat(keys, ",") .. "}"
+        table.sort(keys)
+        summary = "table keys={" .. table.concat(keys, ",") .. "} total=" .. tostring(count)
+    elseif type(value) == "function" then
+        summary = "function Name=" .. tostring(debug and safe(function() return debug.info(value, "n") end) or "?")
+            .. " Source=" .. tostring(debug and safe(function() return debug.info(value, "s") end) or "?")
+    elseif type(value) == "string" then
+        summary = string.sub(value, 1, 140)
     end
     add(label .. " type=" .. tostring(valueType) .. " value=" .. summary)
-
-    if type(value) == "table" and depth < 2 then
-        local entries, count = {}, 0
-        for key, child in pairs(value) do
-            count = count + 1
-            entries[#entries + 1] = {key = key, value = child}
-        end
-        table.sort(entries, function(a, b) return tostring(a.key) < tostring(b.key) end)
-        for i, entry in ipairs(entries) do
-            if i > 70 then
-                add(label .. " ... truncated entries=" .. tostring(count - 70))
-                break
-            end
-            local child = entry.value
-            local childType = type(child)
-            local childSummary = tostring(child)
-            if childType == "table" then
-                local nestedKeys, nestedCount = {}, 0
-                for nestedKey in pairs(child) do
-                    nestedCount = nestedCount + 1
-                    if #nestedKeys < 12 then nestedKeys[#nestedKeys + 1] = tostring(nestedKey) end
-                end
-                childSummary = "table totalKeys=" .. tostring(nestedCount)
-                    .. " keys={" .. table.concat(nestedKeys, ",") .. "}"
-            elseif childType == "function" and debug and type(debug.info) == "function" then
-                childSummary = "function Name=" .. tostring(safe(function() return debug.info(child, "n") end) or "?")
-                    .. " Source=" .. tostring(safe(function() return debug.info(child, "s") end) or "?")
-            elseif childType == "string" then
-                childSummary = string.sub(child, 1, 100)
-            elseif typeof and typeof(child) == "Instance" then
-                childSummary = tostring(safe(function() return child:GetFullName() end) or child.Name)
-                    .. " [" .. child.ClassName .. "]"
-            end
-            add("  " .. label .. "[" .. tostring(entry.key) .. "] type="
-                .. tostring(typeof and typeof(child) or childType) .. " value=" .. childSummary)
-            if childType == "table" and depth < 1 then
-                summarizeValue(child, "    " .. label .. "[" .. tostring(entry.key) .. "]", depth + 1)
-            end
-        end
-    end
 end
 
-local buyConnections = buy and type(getconnections) == "function"
-    and safe(function() return getconnections(buy.Activated) end) or nil
-local sharedState
-if type(buyConnections) == "table" then
-    for _, connection in ipairs(buyConnections) do
-        local fn = safe(function() return connection.Function end)
-        local values = type(fn) == "function" and getUpvalues(fn) or nil
-        if type(values) == "table" then
-            sharedState = values[1]
-            break
-        end
-    end
-end
 if type(sharedState) == "table" then
-    summarizeValue(sharedState, "BuySharedUpvalue1", 0)
+    add("=== TARGETED NODE STATE (READ ONLY) ===")
+    describeField("_gold", sharedState._gold)
+    describeField("_picked", sharedState._picked)
+    describeField("_sel", sharedState._sel)
+    describeField("_seen", sharedState._seen)
+    local records = sharedState._nodes
+    if type(records) == "table" then
+        local indices = {}
+        for index in pairs(records) do
+            if type(index) == "number" then indices[#indices + 1] = index end
+        end
+        table.sort(indices)
+        add("NodeRecordCount=" .. tostring(#indices))
+        for _, index in ipairs(indices) do
+            local record = records[index]
+            add("NODE_RECORD index=" .. tostring(index) .. " type=" .. type(record))
+            if type(record) == "table" then
+                for _, key in ipairs({"can", "state", "level", "price", "lock", "hex", "holder", "coin"}) do
+                    if record[key] ~= nil then describeField("  [" .. index .. "]." .. key, record[key]) end
+                end
+            end
+        end
+    else
+        add("_nodes table unavailable")
+    end
+    local ui = sharedState.ui
+    if type(ui) == "table" then
+        describeField("ui.upgrades", ui.upgrades)
+        if type(ui.upgrades) == "table" then
+            for key, value in pairs(ui.upgrades) do
+                describeField("  ui.upgrades[" .. tostring(key) .. "]", value)
+            end
+        end
+    end
 else
-    add("Buy shared upvalue table unavailable")
+    add("Shared state unavailable")
 end
 
 if tree then

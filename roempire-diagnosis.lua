@@ -164,6 +164,125 @@ else
 end
 
 add("")
+
+add("=== UPGRADE CALLBACK INTERNALS (READ ONLY) ===")
+local inspected = {}
+local function describeFunction(fn, label)
+    if type(fn) ~= "function" then return end
+    if inspected[fn] then return end
+    inspected[fn] = true
+    add(label .. " Function=" .. tostring(fn))
+    if debug and type(debug.info) == "function" then
+        add("  Source=" .. tostring(safe(function() return debug.info(fn, "s") end) or "?")
+            .. " Name=" .. tostring(safe(function() return debug.info(fn, "n") end) or "?"))
+    end
+    local constants = safe(function()
+        if type(debug.getconstants) == "function" then return debug.getconstants(fn) end
+        if type(getconstants) == "function" then return getconstants(fn) end
+    end)
+    if type(constants) == "table" then
+        local out, count = {}, 0
+        for _, value in ipairs(constants) do
+            if type(value) == "string" or type(value) == "number" or type(value) == "boolean" then
+                out[#out + 1] = tostring(value)
+                count = count + 1
+                if count >= 45 then break end
+            end
+        end
+        add("  Constants[" .. tostring(#out) .. "]=" .. table.concat(out, " | "))
+    else
+        add("  Constants=unavailable")
+    end
+    local upvalues = safe(function()
+        if type(debug.getupvalues) == "function" then return debug.getupvalues(fn) end
+        if type(getupvalues) == "function" then return getupvalues(fn) end
+    end)
+    if type(upvalues) == "table" then
+        local count = 0
+        for key, value in pairs(upvalues) do
+            count = count + 1
+            local valueType = typeof and typeof(value) or type(value)
+            local summary = tostring(value)
+            if type(value) == "string" then summary = string.sub(value, 1, 100) end
+            if type(value) == "table" then
+                local keys, n = {}, 0
+                for k in pairs(value) do
+                    n = n + 1
+                    if n <= 12 then keys[#keys + 1] = tostring(k) end
+                end
+                summary = "table(keys=" .. table.concat(keys, ",") .. "; total=" .. tostring(n) .. ")"
+            end
+            add("  Upvalue[" .. tostring(key) .. "] type=" .. tostring(valueType) .. " value=" .. summary)
+            if count >= 25 then break end
+        end
+        if count == 0 then add("  Upvalues=none") end
+    else
+        add("  Upvalues=unavailable")
+    end
+end
+
+local function inspectControlCallback(control, label)
+    if not control or type(getconnections) ~= "function" then return end
+    local signal = safe(function() return control.Activated end)
+    local connections = signal and safe(function() return getconnections(signal) end)
+    if type(connections) == "table" then
+        for i, connection in ipairs(connections) do
+            describeFunction(safe(function() return connection.Function end), label .. ".Activated[" .. i .. "]")
+        end
+    end
+end
+inspectControlCallback(buy, "Detail.Buy")
+
+if tree then
+    for _, node in ipairs(tree:GetChildren()) do
+        inspectControlCallback(findNamed(node, "Hex"), "Node." .. node.Name .. ".Hex")
+    end
+end
+
+add("=== LOADED UPGRADE MODULE REFERENCES (NO REQUIRE) ===")
+local loadedModules = safe(function()
+    if type(getloadedmodules) == "function" then return getloadedmodules() end
+end)
+if type(loadedModules) == "table" then
+    local found = 0
+    for _, module in ipairs(loadedModules) do
+        local moduleName = tostring(safe(function() return module:GetFullName() end) or module.Name)
+        if string.find(string.lower(moduleName), "upgrade", 1, true) then
+            found = found + 1
+            add("LoadedModule[" .. found .. "]=" .. moduleName .. " Class=" .. module.ClassName)
+            if found >= 30 then break end
+        end
+    end
+    add("UpgradeModuleCount=" .. tostring(found))
+else
+    add("getloadedmodules unavailable or failed")
+end
+
+add("=== GC FUNCTIONS FROM UPGRADE TREE (READ ONLY) ===")
+if type(getgc) == "function" and debug and type(debug.info) == "function" then
+    local objects = safe(function() return getgc(true) end)
+    local found, seen = 0, {}
+    if type(objects) == "table" then
+        for _, object in ipairs(objects) do
+            if type(object) == "function" then
+                local source = safe(function() return debug.info(object, "s") end)
+                if type(source) == "string" and string.find(source, "UpgradeTree", 1, true) then
+                    if not seen[object] then
+                        seen[object] = true
+                        found = found + 1
+                        describeFunction(object, "GCUpgradeFunction[" .. found .. "]")
+                        if found >= 20 then break end
+                    end
+                end
+            end
+        end
+    end
+    add("UpgradeTreeGCFunctionCount=" .. tostring(found))
+else
+    add("getgc/debug.info unavailable")
+end
+add("")
+
 add("=== EXECUTOR CAPABILITIES (AVAILABILITY ONLY) ===")
 local capabilities = {
     "getconnections", "getgenv", "getgc", "getloadedmodules",

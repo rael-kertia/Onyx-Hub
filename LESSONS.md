@@ -1,5 +1,7 @@
 # Lessons Learned
 
+- RoEmpire V4 diagnosis printed the shared callback table but never assigned it to `sharedState`, so targeted `_nodes` fields were silently skipped; explicitly capture `Buy.Activated` upvalue 1 before dumping per-node state.
+
 - Rojek diagnostic v2 placed verbose object inventories before module-source extraction, exhausting the 95 KB report limit; prioritize targeted ModuleScript source and keep inventories compact.
 - Rojek vehicle diagnosis must resolve the live vehicle from `Humanoid.SeatPart` and its Model ancestor; a guessed `RojekRuntime.Vehicles.Motor_<UserId>` path can miss the actual seated motor.
 - Rojek diagnostic output kept stale v5.0 labels and scanned bootstrap after verbose collectors; centralize the visible version at v5.2 and run bootstrap first to preserve initialization evidence.

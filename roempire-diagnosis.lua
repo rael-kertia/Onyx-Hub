@@ -1,6 +1,5 @@
--- RoEmpire: Auto Upgrade - Read-only runtime diagnosis
--- Collects upgrade UI, visible controls, player values/attributes, and related object names.
--- Does not click UI, require modules, invoke remotes, or change gameplay.
+-- RoEmpire: Auto Upgrade - Read-only UI and connection diagnosis
+-- Does not click controls, fire signals, invoke remotes, require modules, or mutate UI/game state.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -9,153 +8,196 @@ local player = Players.LocalPlayer
 
 local lines = {}
 local chars = 0
-local LIMIT = 48000
-local function add(v)
-    local s = tostring(v)
-    if chars + #s + 1 > LIMIT then return false end
-    lines[#lines + 1] = s
-    chars = chars + #s + 1
-    return true
+local LIMIT = 42000
+
+local function add(value)
+    local line = tostring(value)
+    if chars + #line + 1 > LIMIT then return end
+    lines[#lines + 1] = line
+    chars = chars + #line + 1
 end
+
 local function safe(fn)
     local ok, result = pcall(fn)
     if ok then return result end
     return nil
 end
-local function fullName(obj)
-    return safe(function() return obj:GetFullName() end) or "?"
-end
-local function getAttrs(obj)
-    local attrs = safe(function() return obj:GetAttributes() end) or {}
-    local out = {}
-    for k, v in pairs(attrs) do
-        out[#out + 1] = tostring(k) .. "=" .. tostring(v)
-    end
-    table.sort(out)
-    return table.concat(out, ", ")
-end
-local function isRelevantName(name)
-    name = string.lower(name)
-    return string.find(name, "upgrad", 1, true)
-        or string.find(name, "tech", 1, true)
-        or string.find(name, "research", 1, true)
-        or string.find(name, "econom", 1, true)
-        or string.find(name, "income", 1, true)
-        or string.find(name, "build", 1, true)
-        or string.find(name, "develop", 1, true)
-        or string.find(name, "level", 1, true)
+
+local function readProp(object, property)
+    local value = safe(function() return object[property] end)
+    if value == nil then return "n/a" end
+    return tostring(value)
 end
 
-add("=== ROEMPIRE AUTO-UPGRADE DIAGNOSIS ===")
-add("Time UTC: " .. os.date("!%Y-%m-%dT%H:%M:%SZ"))
-add("PlaceId: " .. tostring(game.PlaceId) .. " | GameId: " .. tostring(game.GameId) .. " | Version: " .. tostring(game.PlaceVersion))
-add("Player: " .. (player and player.Name or "nil") .. " | UserId: " .. (player and tostring(player.UserId) or "nil"))
-add("Safety: read-only; no clicks, require(), remote calls, or gameplay changes.")
+local function path(object)
+    return safe(function() return object:GetFullName() end) or object.Name
+end
+
+local function textOf(object)
+    if object and (object:IsA("TextLabel") or object:IsA("TextButton") or object:IsA("TextBox")) then
+        return tostring(safe(function() return object.Text end) or "")
+    end
+    return ""
+end
+
+local function findNamed(root, name)
+    return root and root:FindFirstChild(name, true)
+end
+
+local function inspectSignal(owner, signalName)
+    local signal = safe(function() return owner[signalName] end)
+    if not signal then
+        add("  " .. signalName .. ": unavailable")
+        return
+    end
+
+    if type(getconnections) ~= "function" then
+        add("  " .. signalName .. ": getconnections unavailable")
+        return
+    end
+
+    local connections = safe(function() return getconnections(signal) end)
+    if type(connections) ~= "table" then
+        add("  " .. signalName .. ": inspection failed or unsupported")
+        return
+    end
+
+    add("  " .. signalName .. ": connections=" .. tostring(#connections))
+    for index, connection in ipairs(connections) do
+        local enabled = readProp(connection, "Enabled")
+        local fn = safe(function() return connection.Function end)
+        local fnName, fnSource = "?", "?"
+        if type(fn) == "function" and debug and type(debug.info) == "function" then
+            fnName = safe(function() return debug.info(fn, "n") end) or "?"
+            fnSource = safe(function() return debug.info(fn, "s") end) or "?"
+        end
+        add("    [" .. index .. "] Enabled=" .. enabled .. " FunctionType=" .. type(fn)
+            .. " Name=" .. tostring(fnName) .. " Source=" .. tostring(fnSource))
+    end
+end
+
+local function inspectButton(button, label)
+    if not button then
+        add(label .. ": NOT FOUND")
+        return
+    end
+    add(label .. ": " .. path(button) .. " [" .. button.ClassName .. "]")
+    add("  Visible=" .. readProp(button, "Visible")
+        .. " Active=" .. readProp(button, "Active")
+        .. " Interactable=" .. readProp(button, "Interactable")
+        .. " Text=" .. textOf(button))
+    inspectSignal(button, "Activated")
+    inspectSignal(button, "MouseButton1Click")
+end
+
+add("=== ROEMPIRE UPGRADE UI DIAGNOSIS ===")
+add("UTC: " .. os.date("!%Y-%m-%dT%H:%M:%SZ"))
+add("PlaceId=" .. tostring(game.PlaceId) .. " GameId=" .. tostring(game.GameId) .. " Version=" .. tostring(game.PlaceVersion))
+add("Player=" .. tostring(player and player.Name) .. " UserId=" .. tostring(player and player.UserId))
+add("MODE=READ ONLY; no clicks, signal firing, remote calls, require(), or UI changes.")
 add("")
 
-if player then
-    add("=== PLAYER ATTRIBUTES ===")
-    add(getAttrs(player))
-    add("=== PLAYER VALUE OBJECTS ===")
-    for _, obj in ipairs(player:GetDescendants()) do
-        if obj:IsA("ValueBase") then
-            add(fullName(obj) .. " [" .. obj.ClassName .. "] = " .. tostring(obj.Value))
+local playerGui = player and safe(function() return player:FindFirstChildOfClass("PlayerGui") end)
+local screen = playerGui and findNamed(playerGui, "RoEmpireUpgrades")
+local upgradeScreen = screen and findNamed(screen, "UpgradeScreen")
+local detail = upgradeScreen and findNamed(upgradeScreen, "Detail")
+local buy = detail and findNamed(detail, "Buy")
+local tree = upgradeScreen and findNamed(upgradeScreen, "Tree")
+
+add("=== SCREEN STATE ===")
+add("RoEmpireUpgrades=" .. tostring(screen and path(screen) or "NOT FOUND"))
+if screen then
+    add("ScreenGui.Enabled=" .. readProp(screen, "Enabled"))
+end
+if upgradeScreen then
+    add("UpgradeScreen.Visible=" .. readProp(upgradeScreen, "Visible"))
+    add("UpgradeScreen.Active=" .. readProp(upgradeScreen, "Active"))
+else
+    add("UpgradeScreen=NOT FOUND")
+end
+if detail then
+    add("Detail.Visible=" .. readProp(detail, "Visible") .. " Active=" .. readProp(detail, "Active"))
+    for _, item in ipairs(detail:GetDescendants()) do
+        if item:IsA("TextLabel") or item:IsA("TextButton") or item:IsA("TextBox") then
+            add("DETAIL TEXT " .. path(item) .. " = " .. string.sub(textOf(item), 1, 180))
         end
     end
+else
+    add("Detail=NOT FOUND")
 end
-
 add("")
-add("=== UPGRADE / ECONOMY RELATED INSTANCES ===")
-local roots = {ReplicatedStorage}
-if player then
-    local pg = safe(function() return player:FindFirstChildOfClass("PlayerGui") end)
-    if pg then roots[#roots + 1] = pg end
-end
-local relatedCount = 0
-for _, root in ipairs(roots) do
-    for _, obj in ipairs(root:GetDescendants()) do
-        if isRelevantName(obj.Name) then
-            relatedCount = relatedCount + 1
-            local extra = ""
-            if obj:IsA("TextLabel") or obj:IsA("TextButton") or obj:IsA("TextBox") then
-                extra = " | Text=" .. string.sub(tostring(obj.Text), 1, 180)
-            elseif obj:IsA("GuiObject") then
-                extra = " | Visible=" .. tostring(obj.Visible)
-            end
-            add(fullName(obj) .. " [" .. obj.ClassName .. "]" .. extra .. " | Attr={" .. getAttrs(obj) .. "}")
+
+add("=== BUY BUTTON ===")
+inspectButton(buy, "Detail.Buy")
+add("")
+
+add("=== UPGRADE TREE NODES ===")
+if tree then
+    local nodes = {}
+    for _, child in ipairs(tree:GetChildren()) do
+        if child:IsA("GuiObject") then
+            nodes[#nodes + 1] = child
         end
     end
-end
-add("Related instance count: " .. relatedCount)
-
-add("")
-add("=== UPGRADE GUI TREE ===")
-if player then
-    local pg = safe(function() return player:FindFirstChildOfClass("PlayerGui") end)
-    local gui = pg and pg:FindFirstChild("RoEmpireUpgrades", true)
-    if gui then
-        add("Found: " .. fullName(gui) .. " [" .. gui.ClassName .. "]")
-        for _, obj in ipairs(gui:GetDescendants()) do
-            local line = fullName(obj) .. " [" .. obj.ClassName .. "]"
-            if obj:IsA("TextLabel") or obj:IsA("TextButton") or obj:IsA("TextBox") then
-                line = line .. " | Text=" .. string.sub(tostring(obj.Text), 1, 220)
-            end
-            if obj:IsA("GuiObject") then
-                line = line .. " | Visible=" .. tostring(obj.Visible) .. " | Active=" .. tostring(obj.Active)
-            end
-            if obj:IsA("GuiButton") then
-                line = line .. " | Interactable=" .. tostring(safe(function() return obj.Interactable end))
-            end
-            add(line)
+    table.sort(nodes, function(a, b) return a.Name < b.Name end)
+    add("Tree=" .. path(tree) .. " NodeCount=" .. tostring(#nodes))
+    for _, node in ipairs(nodes) do
+        add("")
+        add("NODE " .. node.Name .. " Visible=" .. readProp(node, "Visible") .. " Class=" .. node.ClassName)
+        local hex = findNamed(node, "Hex")
+        local level = findNamed(node, "Level")
+        local title = findNamed(node, "Title")
+        local price = findNamed(node, "Price")
+        local lock = findNamed(node, "Lock")
+        add("  Level=" .. (level and textOf(level) or "n/a")
+            .. " Title=" .. (title and textOf(title) or "n/a")
+            .. " Price=" .. (price and textOf(price) or "n/a"))
+        if lock then
+            add("  Lock.Visible=" .. readProp(lock, "Visible") .. " Lock.Text=" .. textOf(lock))
+        else
+            add("  Lock=not found")
         end
-    else
-        add("RoEmpireUpgrades GUI not found in PlayerGui.")
+        inspectButton(hex, "  Hex")
     end
+else
+    add("Tree=NOT FOUND")
 end
 
 add("")
-add("=== REPLICATED REMOTE INVENTORY (NAMES ONLY) ===")
+add("=== EXECUTOR CAPABILITIES (AVAILABILITY ONLY) ===")
+local capabilities = {
+    "getconnections", "getgenv", "getgc", "getloadedmodules",
+    "setclipboard", "toclipboard", "identifyexecutor", "gethui",
+    "firesignal", "fireclickdetector", "hookfunction"
+}
+for _, name in ipairs(capabilities) do
+    add(name .. "=" .. tostring(type(getfenv and getfenv()[name]) == "function" or type(_G[name]) == "function"))
+end
+add("debug.info=" .. tostring(debug and type(debug.info) == "function"))
+add("")
+
+add("=== REMOTE INVENTORY (NAMES ONLY; NOT CALLED) ===")
 local remoteCount = 0
-for _, obj in ipairs(ReplicatedStorage:GetDescendants()) do
-    if obj:IsA("RemoteEvent") or obj:IsA("RemoteFunction") or false then
+for _, object in ipairs(ReplicatedStorage:GetDescendants()) do
+    if object:IsA("RemoteEvent") or object:IsA("RemoteFunction") then
         remoteCount = remoteCount + 1
-        add(fullName(obj) .. " [" .. obj.ClassName .. "]")
+        add(path(object) .. " [" .. object.ClassName .. "]")
     end
 end
-add("Remote count: " .. remoteCount)
-
-add("")
-add("=== RELEVANT MODULE INVENTORY (NO SOURCE / NO REQUIRE) ===")
-local moduleCount = 0
-for _, obj in ipairs(ReplicatedStorage:GetDescendants()) do
-    if obj:IsA("ModuleScript") and isRelevantName(obj.Name) then
-        moduleCount = moduleCount + 1
-        add(fullName(obj) .. " [ModuleScript]")
-    end
-end
-add("Relevant modules: " .. moduleCount)
-
-add("")
-add("=== EXECUTOR CAPABILITY CHECK ===")
-local env = safe(function() return getgenv() end)
-add("getgenv: " .. tostring(type(getgenv) == "function"))
-add("getloadedmodules: " .. tostring(type(getloadedmodules) == "function"))
-add("getgc: " .. tostring(type(getgc) == "function"))
-add("getupvalues: " .. tostring(debug and type(debug.getupvalues) == "function"))
-add("getconstants: " .. tostring(debug and type(debug.getconstants) == "function"))
-add("getconnections: " .. tostring(type(getconnections) == "function"))
-add("setclipboard: " .. tostring(type(setclipboard) == "function"))
-
+add("RemoteCount=" .. tostring(remoteCount))
 add("")
 add("=== END ===")
+
 local report = table.concat(lines, "\n")
 _G.__ROEMPIRE_AUTO_UPGRADE_DIAGNOSIS = report
 local copied = false
-if type(setclipboard) == "function" then copied = pcall(setclipboard, report) end
+if type(setclipboard) == "function" then
+    copied = pcall(setclipboard, report)
+end
 pcall(function()
     StarterGui:SetCore("SendNotification", {
-        Title = "RoEmpire Auto Upgrade",
-        Text = copied and "Diagnosis disalin ke clipboard." or "Laporan tersimpan di _G.__ROEMPIRE_AUTO_UPGRADE_DIAGNOSIS",
+        Title = "RoEmpire Diagnosis",
+        Text = copied and "Laporan disalin ke clipboard." or "Laporan tersimpan di _G.__ROEMPIRE_AUTO_UPGRADE_DIAGNOSIS",
         Duration = 7
     })
 end)
